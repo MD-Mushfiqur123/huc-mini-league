@@ -17,7 +17,7 @@ export function deriveMatchMvp(
   const scored = rows.map(r => ({
     row: r,
     score: computeMatchScore({
-      g: r.g, a: r.a, b: r.b, ta: r.ta, d: r.d, stl: r.stl,
+      g: r.g, a: r.a, b: r.b, ta: r.ta, d: r.d, stl: r.stl, c: 0,
       team_score: r.team === 'green' ? greenScore : redScore,
       opp_score:  r.team === 'green' ? redScore   : greenScore,
     }),
