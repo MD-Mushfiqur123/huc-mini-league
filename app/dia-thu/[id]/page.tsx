@@ -26,7 +26,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
     team: l.team,
     green_score: l.green_score,
     red_score: l.red_score,
-    g: l.g, a: l.a, b: l.b, ta: l.ta, d: l.d, stl: l.stl, pp: l.pp,
+    g: l.g, a: l.a, b: l.b, ta: l.ta, d: l.d, stl: l.stl, c: l.c, pp: l.pp,
   }));
 
   return (
