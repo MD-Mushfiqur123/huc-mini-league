@@ -282,6 +282,29 @@ export type PlayerMatch = {
   g: number; a: number; b: number; ta: number; d: number; stl: number; c: number; pp: number;
 };
 
+export type PointTally = { g: number; a: number; b: number; ta: number; d: number; stl: number; c: number };
+
+export type PointEventRow = {
+  id: number;
+  match_id: number;
+  point_number: number;
+  scoring_team: 'green' | 'red';
+  is_callahan: 0 | 1;
+  participants_green: string[];
+  participants_red: string[];
+  tallies: Record<string, PointTally>;
+  client_uuid: string;
+  created_at: string;
+};
+
+export type PointEventInput = Omit<PointEventRow, 'id' | 'point_number' | 'created_at'> & {
+  point_number?: number;
+};
+
+export function emptyTally(): PointTally {
+  return { g: 0, a: 0, b: 0, ta: 0, d: 0, stl: 0, c: 0 };
+}
+
 export function getRoster(matchId: number): (PlayerMatch & { name: string; gender: Gender; role: string; number: number | null })[] {
   return getDb().prepare(`
     SELECT pm.*, p.name, p.gender, p.role, p.number
@@ -290,6 +313,13 @@ export function getRoster(matchId: number): (PlayerMatch & { name: string; gende
     WHERE pm.match_id = ?
     ORDER BY pm.team, p.name
   `).all(matchId) as (PlayerMatch & { name: string; gender: Gender; role: string; number: number | null })[];
+}
+
+export function getRosterTeamMap(matchId: number): Map<string, 'green' | 'red'> {
+  const rows = getDb().prepare(
+    'SELECT player_id, team FROM player_match WHERE match_id = ?'
+  ).all(matchId) as Array<{ player_id: string; team: 'green' | 'red' }>;
+  return new Map(rows.map(r => [r.player_id, r.team]));
 }
 
 export function setRoster(matchId: number, rows: { player_id: string; team: 'green' | 'red' }[]): void {
