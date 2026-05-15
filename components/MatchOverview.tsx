@@ -40,9 +40,9 @@ export default function MatchOverview({ matchday, match, roster }: Props) {
           VÒNG {matchday.round_number} · TRẬN {match.match_number} · {matchday.date}
         </div>
         <div className="mt-1.5 flex items-baseline gap-4 md:gap-5">
-          <ScoreBadge color="bg-green-500" win={greenWon} value={match.status === 'completed' ? gs : null} />
+          <ScoreBadge bg="bg-green-500" win={greenWon} value={match.status === 'completed' ? gs : null} />
           <span className="font-display text-2xl font-black italic text-ink-500">vs</span>
-          <ScoreBadge color="bg-red-500" win={redWon} value={match.status === 'completed' ? rs : null} />
+          <ScoreBadge bg="bg-red-500" win={redWon} value={match.status === 'completed' ? rs : null} />
         </div>
         <div className="mt-2 font-sans text-xs font-medium text-ink-500">{matchday.venue}</div>
         {mvp && (
@@ -67,10 +67,10 @@ export default function MatchOverview({ matchday, match, roster }: Props) {
   );
 }
 
-function ScoreBadge({ color, win, value }: { color: string; win: boolean; value: number | null }) {
+function ScoreBadge({ bg, win, value }: { bg: string; win: boolean; value: number | null }) {
   return (
     <div className="flex items-center gap-2.5">
-      <span className={`h-8 w-8 rounded-full border-2 border-ink-900 ${color} ${value !== null && !win ? 'opacity-50' : ''}`} />
+      <span className={`h-8 w-8 rounded-full border-2 border-ink-900 ${bg} ${value !== null && !win ? 'opacity-50' : ''}`} />
       <span className={`font-num text-4xl font-black italic tabular-nums ${value !== null && win ? 'text-ink-900' : 'text-ink-500'}`}>
         {value ?? '—'}
       </span>

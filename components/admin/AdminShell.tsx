@@ -109,7 +109,6 @@ export function AdminField({ label, hint, value, placeholder, type = 'text', suf
             defaultValue={defaultValue}
             placeholder={placeholder}
             className="h-20 flex-1 resize-none border-0 bg-transparent p-0 py-3.5 font-sans text-[15px] font-medium text-ink-900 outline-none"
-            style={{ height: 80 }}
           />
         ) : (
           <input

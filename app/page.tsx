@@ -78,7 +78,7 @@ export default function HomePage() {
           <aside className="flex flex-col gap-5">
             <KingQueenPanel king={king} queen={queen} />
 
-            <TopStatsPanel topG={topG} topA={topA} topB={topB} />
+            {(topG || topA || topB) && <TopStatsPanel topG={topG} topA={topA} topB={topB} />}
 
             {topPP3.length > 0 && <TopPPPanel leaders={topPP3} />}
 

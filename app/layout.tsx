@@ -20,7 +20,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi">
-      <body className="min-h-screen flex flex-col pb-16 md:pb-0">
+      <body className="min-h-screen flex flex-col">
         {children}
         <BottomTabBar />
       </body>

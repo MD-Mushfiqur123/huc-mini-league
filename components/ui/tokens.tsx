@@ -27,7 +27,10 @@ export function WLDChip({ kind, label }: { kind: 'W' | 'L' | 'D'; label: string 
 
 export function Eyebrow({ children, color }: { children: React.ReactNode; color?: string }) {
   return (
-    <div className="font-sans text-[11px] font-extrabold uppercase tracking-wider" style={color ? { color } : { color: 'var(--color-green-700)' }}>
+    <div
+      className={`font-sans text-[11px] font-extrabold uppercase tracking-wider ${color ? '' : 'text-green-700'}`}
+      style={color ? { color } : undefined}
+    >
       {children}
     </div>
   );
