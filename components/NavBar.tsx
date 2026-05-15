@@ -18,56 +18,40 @@ export default function NavBar({ season, nextGame }: Props) {
   ];
 
   return (
-    <header style={{
-      position: 'sticky', top: 0, zIndex: 10,
-      background: 'var(--paper)',
-      borderBottom: '1px solid var(--ink-200)',
-      padding: '0 24px', height: 68,
-      display: 'flex', alignItems: 'center', gap: 24,
-    }}>
-      {/* Logo */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <div style={{
-          width: 36, height: 36, borderRadius: 999, background: 'var(--green-500)',
-          border: '2px solid var(--ink-900)', boxShadow: '0 2px 0 var(--ink-900)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-        }}>
+    <header className="sticky top-0 z-10 flex h-[68px] items-center gap-6 border-b border-ink-200 bg-paper px-4 md:px-6">
+      <div className="flex items-center gap-2.5">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-ink-900 bg-green-500 shadow-[0_2px_0_var(--color-ink-900)]">
           <Image src="/assets/turtle-logo.svg" width={28} height={28} alt="HUC" />
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1 }}>
-          <span style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 18, letterSpacing: '-0.02em', color: 'var(--ink-900)' }}>
-            HUC<span style={{ color: 'var(--green-500)' }}>.</span>5v5
+        <div className="flex flex-col leading-none">
+          <span className="font-display text-lg font-black italic tracking-tight text-ink-900">
+            HUC<span className="text-green-500">.</span>5v5
           </span>
-          <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--ink-500)', marginTop: 2 }}>
+          <span className="mt-0.5 font-sans text-[9px] font-bold uppercase tracking-widest text-ink-500">
             HAT LEAGUE · {season}
           </span>
         </div>
       </div>
 
-      {/* Tabs */}
-      <nav style={{ display: 'flex', gap: 4, marginLeft: 24 }}>
+      <nav className="ml-6 hidden gap-1 md:flex">
         {tabs.map(t => {
           const active = t.href === '/' ? path === '/' : path.startsWith(t.href);
           return (
-            <Link key={t.href} href={t.href} style={{
-              display: 'inline-block',
-              padding: '8px 14px', borderRadius: 999,
-              border: active ? '2px solid var(--ink-900)' : '2px solid transparent',
-              background: active ? '#fff' : 'transparent',
-              boxShadow: active ? '0 2px 0 var(--ink-900)' : 'none',
-              fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 13,
-              color: active ? 'var(--ink-900)' : 'var(--ink-500)',
-              letterSpacing: '-0.01em', textDecoration: 'none',
-            }}>{t.label}</Link>
+            <Link
+              key={t.href}
+              href={t.href}
+              className={`inline-block rounded-full border-2 px-3.5 py-2 font-sans text-[13px] font-bold tracking-tight no-underline ${active ? 'border-ink-900 bg-white text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]' : 'border-transparent text-ink-500'}`}
+            >
+              {t.label}
+            </Link>
           );
         })}
       </nav>
 
-      {/* Right side */}
       {nextGame && (
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 12, color: 'var(--ink-500)' }}>
-            Trận tới: <strong style={{ color: 'var(--ink-900)' }}>{nextGame}</strong>
+        <div className="ml-auto hidden items-center gap-2.5 md:flex">
+          <span className="font-sans text-xs font-bold text-ink-500">
+            Trận tới: <strong className="text-ink-900">{nextGame}</strong>
           </span>
         </div>
       )}
