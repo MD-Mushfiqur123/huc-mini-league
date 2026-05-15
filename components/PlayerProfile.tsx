@@ -2,23 +2,14 @@
 
 import Link from 'next/link';
 import { Eyebrow, WLDChip, ScoreFormula } from './ui/tokens';
-import { computeScore, computeGameScore, formatScore } from '@/lib/scoring';
+import { computeScore, computeMatchScore, formatScore } from '@/lib/scoring';
 
-type SeasonTotals = {
-  name: string; role: string; gp: number;
-  g: number; a: number; b: number; d: number; t: number; stl: number; pp: number; pd: number;
-  apps_green: number; apps_red: number;
-};
+type SeasonTotals = { name: string; role: string; matches_played: number; g: number; a: number; b: number; ta: number; d: number; stl: number; pp: number; pd: number; apps_green: number; apps_red: number; };
+type MatchLog = { match_id: number; round_number: number; match_number: number; date: string; team: 'green' | 'red'; green_score: number | null; red_score: number | null; g: number; a: number; b: number; ta: number; d: number; stl: number; pp: number; };
 
-type GameLog = {
-  matchday_id: number; round_number: number; date: string;
-  team: string; green_score: number | null; red_score: number | null;
-  g: number; a: number; b: number; d: number; t: number; stl: number; pp: number; is_mvp: number;
-};
-
-export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; log: GameLog[] }) {
+export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; log: MatchLog[] }) {
   const score = computeScore(totals);
-  const perGame = (n: number) => (n / Math.max(totals.gp, 1)).toFixed(1);
+  const perGame = (n: number) => (n / Math.max(totals.matches_played, 1)).toFixed(1);
 
   const points = log.map(g => g.g + g.a);
   const maxPt = Math.max(...points, 1);
@@ -43,7 +34,7 @@ export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; l
         <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-end' }}>
           <span style={{ fontFamily: 'var(--font-num)', fontWeight: 900, fontStyle: 'italic', fontSize: 80, lineHeight: 0.85, letterSpacing: '-0.03em', color: 'var(--ink-900)', fontVariantNumeric: 'tabular-nums' }}>{formatScore(score)}</span>
           <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink-900)' }}>ĐIỂM · MÙA</span>
-          <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 11, color: 'var(--ink-900)', opacity: 0.7 }}>{totals.gp} trận đã đấu</span>
+          <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 11, color: 'var(--ink-900)', opacity: 0.7 }}>{totals.matches_played} trận đã đấu</span>
         </div>
       </section>
 
@@ -52,7 +43,7 @@ export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; l
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 12 }}>
           <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 28, letterSpacing: '-0.02em' }}>Cả mùa.</h2>
           <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 600, fontSize: 13, color: 'var(--ink-500)' }}>
-            Trung bình {perGame(totals.g)} G · {perGame(totals.a)} A · {perGame(totals.t)} T mỗi trận
+            Trung bình {perGame(totals.g)} G · {perGame(totals.a)} A · {perGame(totals.ta)} TA mỗi trận
           </span>
         </div>
         <div style={{ background: '#fff', border: '1px solid var(--ink-200)', borderRadius: 12, boxShadow: '0 4px 0 var(--ink-900)', padding: '20px 24px', display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 12 }}>
@@ -60,7 +51,7 @@ export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; l
           <SeasonTile label="Assists" value={totals.a} />
           <SeasonTile label="Blocks"  value={totals.b} />
           <SeasonTile label="Drops"   value={totals.d} accent={totals.d > 6 ? 'var(--red-500)' : undefined} />
-          <SeasonTile label="Turns"   value={totals.t} accent={totals.t > 8 ? 'var(--red-500)' : undefined} />
+          <SeasonTile label="TA"      value={totals.ta} accent={totals.ta > 8 ? 'var(--red-500)' : undefined} />
           <SeasonTile label="Stalled" value={totals.stl} accent={totals.stl > 2 ? 'var(--red-500)' : undefined} />
         </div>
       </section>
@@ -119,7 +110,7 @@ function SeasonTile({ label, value, accent }: { label: string; value: number; ac
   );
 }
 
-function Sparkline({ log, maxPt }: { log: GameLog[]; maxPt: number }) {
+function Sparkline({ log, maxPt }: { log: MatchLog[]; maxPt: number }) {
   const W = 800, H = 110, padX = 14, padY = 12;
   const w = W - padX * 2, h = H - padY * 2;
   const pts = log.map((g, i) => ({
@@ -144,26 +135,30 @@ function Sparkline({ log, maxPt }: { log: GameLog[]; maxPt: number }) {
   );
 }
 
-function GameHistoryCard({ g }: { g: GameLog }) {
+function GameHistoryCard({ g }: { g: MatchLog }) {
   const teamColor = g.team === 'green' ? 'var(--green-500)' : 'var(--red-500)';
   const oppColor  = g.team === 'green' ? 'var(--red-500)'   : 'var(--green-500)';
   const myScore   = (g.team === 'green' ? g.green_score : g.red_score) ?? 0;
   const oppScore  = (g.team === 'green' ? g.red_score   : g.green_score) ?? 0;
   const result    = myScore > oppScore ? 'W' : myScore === oppScore ? 'D' : 'L';
   const label     = result === 'W' ? 'THẮNG' : result === 'L' ? 'THUA' : 'HÒA';
-  const gameScore = computeGameScore({ teamPts: myScore, oppPts: oppScore, g: g.g, a: g.a, b: g.b, d: g.d, t: g.t, stl: g.stl });
+  const gameScore = computeMatchScore({
+    g: g.g, a: g.a, b: g.b, ta: g.ta, d: g.d, stl: g.stl,
+    team_score: g.team === 'green' ? (g.green_score ?? 0) : (g.red_score ?? 0),
+    opp_score:  g.team === 'green' ? (g.red_score ?? 0)   : (g.green_score ?? 0),
+  });
   const stats = [
     { label: 'G', v: g.g, accent: 'var(--green-700)' },
     { label: 'A', v: g.a },
     { label: 'B', v: g.b },
     { label: 'D', v: g.d, accent: g.d > 1 ? 'var(--red-500)' : undefined },
-    { label: 'T', v: g.t, accent: g.t > 2 ? 'var(--red-500)' : undefined },
+    { label: 'TA', v: g.ta, accent: g.ta > 2 ? 'var(--red-500)' : undefined },
     { label: 'STL', v: g.stl, accent: g.stl > 0 ? 'var(--red-500)' : undefined },
   ];
   return (
     <article style={{ background: '#fff', border: '1px solid var(--ink-200)', borderRadius: 12, boxShadow: '0 4px 0 var(--ink-900)', overflow: 'hidden' }}>
       <div style={{ background: teamColor, borderBottom: '2px solid var(--ink-900)', padding: '12px 20px', display: 'grid', gridTemplateColumns: 'auto 1fr auto', gap: 16, alignItems: 'center' }}>
-        <span style={{ padding: '4px 10px', background: 'var(--ink-900)', color: '#fff', borderRadius: 4, fontFamily: 'var(--font-sans)', fontWeight: 900, fontSize: 11, letterSpacing: '0.14em' }}>VÒNG {g.round_number}</span>
+        <span style={{ padding: '4px 10px', background: 'var(--ink-900)', color: '#fff', borderRadius: 4, fontFamily: 'var(--font-sans)', fontWeight: 900, fontSize: 11, letterSpacing: '0.14em' }}>VÒNG {g.round_number} · T{g.match_number}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'var(--ink-900)' }}>
           <span style={{ width: 22, height: 22, borderRadius: 999, background: teamColor, border: '2px solid var(--ink-900)', boxShadow: '0 2px 0 var(--ink-900)', flexShrink: 0 }} />
           <span style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 18, letterSpacing: '-0.02em' }}>vs</span>
@@ -171,7 +166,6 @@ function GameHistoryCard({ g }: { g: GameLog }) {
           <span style={{ fontFamily: 'var(--font-num)', fontWeight: 800, fontVariantNumeric: 'tabular-nums', fontSize: 16 }}>{myScore}–{oppScore}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {g.is_mvp === 1 && <span style={{ padding: '4px 10px', background: 'var(--yellow-500)', color: 'var(--ink-900)', border: '2px solid var(--ink-900)', borderRadius: 999, fontFamily: 'var(--font-sans)', fontWeight: 900, fontSize: 11 }}>★ MVP</span>}
           <WLDChip kind={result} label={label} />
         </div>
       </div>
