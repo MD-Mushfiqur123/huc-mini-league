@@ -77,11 +77,36 @@ function initSchema(db: Database.Database) {
       UNIQUE(match_id, player_id)
     );
 
+    CREATE TABLE IF NOT EXISTS point_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      match_id INTEGER NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+      point_number INTEGER NOT NULL,
+      scoring_team TEXT NOT NULL CHECK(scoring_team IN ('green','red')),
+      is_callahan INTEGER NOT NULL DEFAULT 0 CHECK(is_callahan IN (0,1)),
+      participants_green_json TEXT NOT NULL,
+      participants_red_json TEXT NOT NULL,
+      tallies_json TEXT NOT NULL,
+      client_uuid TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(match_id, point_number)
+    );
+
     CREATE INDEX IF NOT EXISTS idx_player_match_player ON player_match(player_id);
     CREATE INDEX IF NOT EXISTS idx_player_match_match  ON player_match(match_id);
     CREATE INDEX IF NOT EXISTS idx_matches_matchday    ON matches(matchday_id);
     CREATE INDEX IF NOT EXISTS idx_matchdays_season    ON matchdays(season_id);
+    CREATE INDEX IF NOT EXISTS idx_point_events_match  ON point_events(match_id, point_number);
   `);
+
+  // Additive column migrations (idempotent)
+  addColumnIfMissing(db, 'player_match', 'c', 'INTEGER NOT NULL DEFAULT 0');
+  addColumnIfMissing(db, 'matches', 'has_point_log', 'INTEGER NOT NULL DEFAULT 0');
+}
+
+function addColumnIfMissing(db: Database.Database, table: string, column: string, defSql: string) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (cols.some(c => c.name === column)) return;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${defSql}`);
 }
 
 // ── Season ──────────────────────────────────────────────────
