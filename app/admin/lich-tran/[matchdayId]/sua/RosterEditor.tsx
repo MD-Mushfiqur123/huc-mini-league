@@ -25,6 +25,7 @@ export default function RosterEditor({
   });
   const [saving, setSaving] = useState<number | null>(null);
   const [error, setError] = useState('');
+  const [activeIdx, setActiveIdx] = useState(0);
 
   function setAssignment(matchId: number, playerId: string, team: 'green' | 'red' | 'off') {
     setState(s => ({ ...s, [matchId]: { ...s[matchId], [playerId]: team } }));
@@ -47,53 +48,72 @@ export default function RosterEditor({
   void matchday;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-      {rosters.map(({ match }) => (
-        <section key={match.id} style={{ background: '#fff', border: '2px solid var(--ink-900)', borderRadius: 14, boxShadow: '0 4px 0 var(--ink-900)', padding: '14px 16px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <strong style={{ fontFamily: 'var(--font-sans)', fontWeight: 900, fontSize: 14, color: 'var(--ink-900)' }}>TRẬN {match.match_number}</strong>
-            <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 11, color: 'var(--ink-500)' }}>{match.status === 'completed' ? 'ĐÃ KẾT THÚC — khoá roster' : 'CHỌN ĐỘI CHO TỪNG ĐĨA THỦ'}</span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {allPlayers.map(p => {
-              const cur = state[match.id][p.id];
-              return (
-                <div key={p.id} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto auto', gap: 8, alignItems: 'center', padding: '6px 0' }}>
-                  <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 13, color: 'var(--ink-900)' }}>{p.name}</span>
-                  <TeamButton label="GREEN" color="var(--green-500)" active={cur === 'green'} disabled={match.status === 'completed'} onClick={() => setAssignment(match.id, p.id, 'green')} />
-                  <TeamButton label="RED"   color="var(--red-500)"   active={cur === 'red'}   disabled={match.status === 'completed'} onClick={() => setAssignment(match.id, p.id, 'red')} />
-                  <TeamButton label="OFF"   color="var(--ink-100)"   active={cur === 'off'}   disabled={match.status === 'completed'} onClick={() => setAssignment(match.id, p.id, 'off')} />
-                </div>
-              );
-            })}
-          </div>
-          {match.status !== 'completed' && (
-            <div style={{ marginTop: 12 }}>
-              <AdminButton fullWidth variant="primary" onClick={() => save(match.id)}>
-                {saving === match.id ? 'Đang lưu…' : `Lưu roster trận ${match.match_number}`}
-              </AdminButton>
+    <div className="flex flex-col gap-4">
+      {rosters.length > 1 && (
+        <div className="flex gap-2 md:hidden">
+          {rosters.map(({ match }, i) => (
+            <button
+              key={match.id}
+              type="button"
+              onClick={() => setActiveIdx(i)}
+              className={`flex-1 cursor-pointer rounded-xl border-2 border-ink-900 px-3 py-2.5 font-sans text-[12px] font-black tracking-wider ${activeIdx === i ? 'bg-ink-900 text-white' : 'bg-white text-ink-900'}`}
+              style={{ all: 'unset' }}
+            >
+              TRẬN {match.match_number}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="flex flex-col gap-5 md:flex-row md:gap-4">
+        {rosters.map(({ match }, i) => (
+          <section
+            key={match.id}
+            className={`rounded-2xl border-2 border-ink-900 bg-white p-4 shadow-[0_4px_0_var(--color-ink-900)] md:flex-1 md:p-4 ${i === activeIdx ? '' : 'hidden md:block'}`}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <strong className="font-sans text-sm font-black text-ink-900">TRẬN {match.match_number}</strong>
+              <span className="font-sans text-[11px] font-bold text-ink-500">{match.status === 'completed' ? 'ĐÃ KẾT THÚC — khoá roster' : 'CHỌN ĐỘI CHO TỪNG ĐĨA THỦ'}</span>
             </div>
-          )}
-        </section>
-      ))}
-      {error && <div style={{ padding: '10px 14px', background: 'var(--red-100)', border: '1px solid var(--red-500)', borderRadius: 8, color: 'var(--red-600)', fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 13 }}>{error}</div>}
+            <div className="flex flex-col gap-1.5">
+              {allPlayers.map(p => {
+                const cur = state[match.id][p.id];
+                return (
+                  <div key={p.id} className="grid items-center gap-2 py-1.5" style={{ gridTemplateColumns: '1fr auto auto auto' }}>
+                    <span className="font-sans text-[13px] font-bold text-ink-900">{p.name}</span>
+                    <TeamButton label="GREEN" tone="green" active={cur === 'green'} disabled={match.status === 'completed'} onClick={() => setAssignment(match.id, p.id, 'green')} />
+                    <TeamButton label="RED"   tone="red"   active={cur === 'red'}   disabled={match.status === 'completed'} onClick={() => setAssignment(match.id, p.id, 'red')} />
+                    <TeamButton label="OFF"   tone="off"   active={cur === 'off'}   disabled={match.status === 'completed'} onClick={() => setAssignment(match.id, p.id, 'off')} />
+                  </div>
+                );
+              })}
+            </div>
+            {match.status !== 'completed' && (
+              <div className="mt-3">
+                <AdminButton fullWidth variant="primary" onClick={() => save(match.id)}>
+                  {saving === match.id ? 'Đang lưu…' : `Lưu roster trận ${match.match_number}`}
+                </AdminButton>
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
+
+      {error && <div className="rounded-lg border border-red-500 bg-red-100 px-3.5 py-2.5 font-sans text-[13px] font-bold text-red-600">{error}</div>}
     </div>
   );
 }
 
-function TeamButton({ label, color, active, disabled, onClick }: { label: string; color: string; active: boolean; disabled: boolean; onClick: () => void }) {
+function TeamButton({ label, tone, active, disabled, onClick }: { label: string; tone: 'green' | 'red' | 'off'; active: boolean; disabled: boolean; onClick: () => void }) {
+  const activeBg = tone === 'green' ? 'bg-green-500' : tone === 'red' ? 'bg-red-500' : 'bg-ink-100';
+  const activeText = tone === 'red' && active ? 'text-white' : 'text-ink-900';
   return (
     <button
+      type="button"
       onClick={onClick}
       disabled={disabled}
-      style={{
-        all: 'unset', cursor: disabled ? 'not-allowed' : 'pointer',
-        padding: '4px 10px', borderRadius: 999,
-        border: '2px solid var(--ink-900)', background: active ? color : '#fff',
-        fontFamily: 'var(--font-sans)', fontWeight: 900, fontSize: 10, letterSpacing: '0.12em',
-        color: active && label === 'RED' ? '#fff' : 'var(--ink-900)',
-        opacity: disabled ? 0.5 : 1,
-      }}
+      className={`min-h-[44px] min-w-[44px] cursor-pointer rounded-full border-2 border-ink-900 px-3 py-1 font-sans text-[10px] font-black tracking-wider ${active ? `${activeBg} ${activeText}` : 'bg-white text-ink-900'} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+      style={{ all: 'unset' }}
     >{label}</button>
   );
 }
