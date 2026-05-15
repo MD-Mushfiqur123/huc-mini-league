@@ -31,6 +31,14 @@ export default function HomePage() {
   const king  = ranked.find(r => r.gender === 'male')   ?? null;
   const queen = ranked.find(r => r.gender === 'female') ?? null;
 
+  const topBy = (key: 'g' | 'a' | 'b') => {
+    const sorted = [...rows].sort((a, b) => b[key] - a[key]);
+    return sorted[0] && sorted[0][key] > 0 ? sorted[0] : null;
+  };
+  const topG = topBy('g');
+  const topA = topBy('a');
+  const topB = topBy('b');
+
   const matchdays = getMatchdays(season.id);
   const completed = matchdays.filter(m => m.status === 'completed');
   const upcoming  = matchdays.filter(m => m.status === 'upcoming').sort((a, b) => a.round_number - b.round_number);
@@ -66,6 +74,8 @@ export default function HomePage() {
 
           <aside className="flex flex-col gap-5">
             <KingQueenPanel king={king} queen={queen} />
+
+            <TopStatsPanel topG={topG} topA={topA} topB={topB} />
 
             {matchdaySummaries.length > 0 && (
               <div className="flex flex-col gap-3">
@@ -117,6 +127,38 @@ function RoyalRow({ label, emoji, royal }: { label: string; emoji: string; royal
       </div>
       {royal && (
         <span className="font-num text-xl font-black italic tabular-nums text-green-700">{formatScore(royal.score)}</span>
+      )}
+    </Link>
+  );
+}
+
+type TopLeader = { player_id: string; name: string; g: number; a: number; b: number } | null;
+
+function TopStatsPanel({ topG, topA, topB }: { topG: TopLeader; topA: TopLeader; topB: TopLeader }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <SidebarHeader title="Top thống kê" sub="Mùa hiện tại" />
+      <div className="overflow-hidden rounded-xl border border-ink-200 bg-white shadow-[0_4px_0_var(--color-ink-900)]">
+        <TopStatRow label="GOAL"   abbr="G" leader={topG} value={topG?.g} />
+        <div className="h-px bg-ink-200" />
+        <TopStatRow label="ASSIST" abbr="A" leader={topA} value={topA?.a} />
+        <div className="h-px bg-ink-200" />
+        <TopStatRow label="BLOCK"  abbr="B" leader={topB} value={topB?.b} />
+      </div>
+    </div>
+  );
+}
+
+function TopStatRow({ label, abbr, leader, value }: { label: string; abbr: string; leader: TopLeader; value: number | undefined }) {
+  return (
+    <Link href={leader ? `/dia-thu/${leader.player_id}` : '#'} className="flex items-center gap-3 p-4 no-underline">
+      <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-ink-900 bg-green-500 font-num text-base font-black italic text-white">{abbr}</span>
+      <div className="min-w-0 flex-1">
+        <div className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500">{label}</div>
+        <div className="truncate font-sans text-sm font-extrabold text-ink-900">{leader?.name ?? '—'}</div>
+      </div>
+      {value !== undefined && (
+        <span className="font-num text-xl font-black italic tabular-nums text-green-700">{value}</span>
       )}
     </Link>
   );
