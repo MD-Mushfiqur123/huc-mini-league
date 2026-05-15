@@ -18,7 +18,7 @@ export default async function MatchPage({ params }: { params: Promise<{ matchId:
   return (
     <>
       <NavBar season={season ? `MÙA ${season.number}` : ''} nextGame={null} />
-      <main style={{ maxWidth: 1080, margin: '0 auto', padding: '28px 24px 56px' }}>
+      <main className="mx-auto w-full max-w-[1080px] px-4 pt-7 pb-14 md:px-6">
         <MatchOverview matchday={matchday} match={match} roster={roster} />
       </main>
       <Footer />
