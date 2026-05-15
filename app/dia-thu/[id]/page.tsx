@@ -32,7 +32,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   return (
     <>
       <NavBar season={`MÙA ${season.number}`} nextGame={null} />
-      <main style={{ maxWidth: 1240, margin: '0 auto', padding: '28px 24px 56px' }}>
+      <main className="mx-auto w-full max-w-[1240px] px-4 pt-7 pb-14 md:px-6">
         <PlayerProfile totals={totalsRow} log={log} />
       </main>
       <Footer />
