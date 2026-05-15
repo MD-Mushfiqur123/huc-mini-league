@@ -3,29 +3,20 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { RankChip, ScoreFormula } from './ui/tokens';
-import { computeScore, formatScore } from '@/lib/scoring';
+import { formatScore } from '@/lib/scoring';
+import { sortLeaderboard, type LeaderboardEntry, type RankedEntry } from '@/lib/leaderboard';
 
-type LeaderboardRow = {
-  player_id: string;
-  name: string;
-  role: string;
-  gp: number;
-  g: number; a: number; b: number; d: number; t: number; stl: number; pp: number;
-  pd: number;
-  apps_green: number;
-  apps_red: number;
-  lastRank?: number;
-};
+type LeaderboardRow = LeaderboardEntry & { lastRank?: number };
 
 const COLS = [
-  { key: 'gp',  label: 'GP',  name: 'Games Played',   desc: 'Số trận đã ra sân cả mùa.' },
-  { key: 'g',   label: 'G',   name: 'Goals',           desc: 'Số lần bắt đĩa trong end zone để ghi điểm.' },
-  { key: 'a',   label: 'A',   name: 'Assists',         desc: 'Đường chuyền cuối cho đồng đội ghi goal.' },
-  { key: 'b',   label: 'B',   name: 'Blocks',          desc: 'Chặn đứng đường chuyền của đối phương.' },
-  { key: 'd',   label: 'D',   name: 'Drops',           desc: 'Để tuột đĩa khi bắt — pha tấn công bị mất.' },
-  { key: 't',   label: 'T',   name: 'Turnovers',       desc: 'Mất đĩa từ chuyền hỏng hoặc bắt hụt.' },
-  { key: 'stl', label: 'STL', name: 'Stalled',         desc: 'Bị đếm hết stall count (10 giây) khi đang cầm đĩa.' },
-  { key: 'pp',  label: 'PP',  name: 'Points Played',   desc: 'Tổng số points đĩa thủ có mặt trên sân cả mùa.' },
+  { key: 'matches_played', label: 'MP',  name: 'Matches Played', desc: 'Số trận đã ra sân cả mùa.' },
+  { key: 'g',   label: 'G',   name: 'Goals',         desc: 'Số lần bắt đĩa trong end zone để ghi điểm.' },
+  { key: 'a',   label: 'A',   name: 'Assists',       desc: 'Đường chuyền cuối cho đồng đội ghi goal.' },
+  { key: 'b',   label: 'B',   name: 'Blocks',        desc: 'Chặn đứng đường chuyền của đối phương.' },
+  { key: 'd',   label: 'D',   name: 'Drops',         desc: 'Để tuột đĩa khi bắt — pha tấn công bị mất.' },
+  { key: 'ta',  label: 'TA',  name: 'Throwaways',    desc: 'Chuyền hỏng — đối phương lấy được đĩa.' },
+  { key: 'stl', label: 'STL', name: 'Stalled',       desc: 'Bị đếm hết stall count khi đang cầm đĩa.' },
+  { key: 'pp',  label: 'PP',  name: 'Points Played', desc: 'Tổng số points đĩa thủ có mặt trên sân cả mùa.' },
 ] as const;
 
 type ColKey = (typeof COLS)[number]['key'] | 'score';
@@ -33,15 +24,19 @@ type ColKey = (typeof COLS)[number]['key'] | 'score';
 export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; season: string }) {
   const [sortKey, setSortKey] = useState<ColKey>('score');
 
-  const getVal = (r: LeaderboardRow, key: ColKey): number =>
-    key === 'score' ? computeScore(r) : (r as unknown as Record<string, number>)[key] ?? 0;
-  const sorted = [...rows].sort((a, b) => getVal(b, sortKey) - getVal(a, sortKey));
+  const ranked: (RankedEntry & { lastRank?: number })[] = sortLeaderboard(rows).map(r => {
+    const orig = rows.find(o => o.player_id === r.player_id);
+    return { ...r, lastRank: orig?.lastRank };
+  });
+
+  const sorted = sortKey === 'score'
+    ? ranked
+    : [...ranked].sort((a, b) => (b[sortKey as keyof RankedEntry] as number) - (a[sortKey as keyof RankedEntry] as number));
 
   const gridCols = '36px 44px minmax(0,1fr) 64px 40px 40px 40px 40px 40px 40px 40px 40px';
 
   return (
     <section style={{ background: '#fff', border: '1px solid var(--ink-200)', borderRadius: 14, boxShadow: '0 4px 0 var(--ink-900)', overflow: 'hidden' }}>
-      {/* Header */}
       <div style={{ padding: '18px 22px', borderBottom: '2px solid var(--ink-900)', background: 'var(--green-500)', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 }}>
         <div>
           <div style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-900)' }}>{season} · HAT LEAGUE</div>
@@ -55,22 +50,19 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
         </div>
       </div>
 
-      {/* Column headers */}
       <div style={{ display: 'grid', gridTemplateColumns: gridCols, gap: 8, alignItems: 'center', padding: '12px 22px', background: 'var(--green-050)', borderBottom: '1px solid var(--ink-200)', fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-500)' }}>
         <div>#</div>
         <div style={{ textAlign: 'center' }} title="Mức thay đổi so với vòng trước">±</div>
         <div>Đĩa thủ</div>
         <ScoreColHeader active={sortKey === 'score'} onClick={() => setSortKey('score')} />
         {COLS.map(c => (
-          <ColHeader key={c.key} col={c} active={sortKey === c.key} onClick={() => setSortKey(c.key)} />
+          <ColHeader key={c.key} col={c} active={sortKey === c.key} onClick={() => setSortKey(c.key as ColKey)} />
         ))}
       </div>
 
-      {/* Rows */}
       <div>
         {sorted.map((p, i) => {
           const rank = i + 1;
-          const score = computeScore(p);
           const delta = p.lastRank !== undefined ? p.lastRank - rank : 0;
           return (
             <Link key={p.player_id} href={`/dia-thu/${p.player_id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
@@ -81,7 +73,7 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
                   <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 14, letterSpacing: '-0.01em', color: 'var(--ink-900)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
                   <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-500)' }}>{p.role}</span>
                 </div>
-                <div style={{ textAlign: 'right', fontFamily: 'var(--font-num)', fontVariantNumeric: 'tabular-nums', fontWeight: 900, fontStyle: 'italic', fontSize: 22, lineHeight: 1, color: rank === 1 ? 'var(--green-700)' : 'var(--ink-900)' }}>{formatScore(score)}</div>
+                <div style={{ textAlign: 'right', fontFamily: 'var(--font-num)', fontVariantNumeric: 'tabular-nums', fontWeight: 900, fontStyle: 'italic', fontSize: 22, lineHeight: 1, color: rank === 1 ? 'var(--green-700)' : 'var(--ink-900)' }}>{formatScore(p.score)}</div>
                 {COLS.map(c => {
                   const v = (p as unknown as Record<string, number>)[c.key] ?? 0;
                   const active = sortKey === c.key;
@@ -93,7 +85,6 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
         })}
       </div>
 
-      {/* Footer */}
       <div style={{ padding: '14px 22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: 'var(--font-sans)', fontWeight: 500, fontSize: 12, color: 'var(--ink-500)', background: 'var(--green-050)' }}>
         <span>Dữ liệu cập nhật sau mỗi trận</span>
         <span>Nhấn vào hàng → hồ sơ đĩa thủ</span>
@@ -103,8 +94,7 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
 }
 
 function RankMovement({ delta, showDelta }: { delta: number; showDelta: boolean }) {
-  if (!showDelta) return <div style={{ display: 'flex', justifyContent: 'center', color: 'var(--ink-300)', fontFamily: 'var(--font-num)', fontWeight: 800, fontSize: 14 }}>—</div>;
-  if (delta === 0) return <div style={{ display: 'flex', justifyContent: 'center', color: 'var(--ink-300)', fontFamily: 'var(--font-num)', fontWeight: 800, fontSize: 14 }}>—</div>;
+  if (!showDelta || delta === 0) return <div style={{ display: 'flex', justifyContent: 'center', color: 'var(--ink-300)', fontFamily: 'var(--font-num)', fontWeight: 800, fontSize: 14 }}>—</div>;
   const climbed = delta > 0;
   const palette = climbed
     ? { bg: 'var(--green-100)', fg: 'var(--green-700)', border: 'var(--green-700)', icon: '▲' }
