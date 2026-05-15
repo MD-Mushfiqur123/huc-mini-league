@@ -208,10 +208,12 @@ export function createMatchdayWithMatches(
 
 export function updateMatchdayStatus(id: number, status: Matchday['status']): void {
   const db = getDb();
-  db.prepare('UPDATE matchdays SET status = ? WHERE id = ?').run(status, id);
-  if (status === 'cancelled') {
-    db.prepare(`UPDATE matches SET status = 'cancelled' WHERE matchday_id = ?`).run(id);
-  }
+  db.transaction(() => {
+    db.prepare('UPDATE matchdays SET status = ? WHERE id = ?').run(status, id);
+    if (status === 'cancelled') {
+      db.prepare(`UPDATE matches SET status = 'cancelled' WHERE matchday_id = ?`).run(id);
+    }
+  })();
 }
 
 // ── Matches ─────────────────────────────────────────────────
