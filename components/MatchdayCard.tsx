@@ -20,12 +20,12 @@ export default function MatchdayCard({ matchday }: { matchday: MatchdaySummary }
   const label = labelForStatus(matchday.status);
 
   return (
-    <article style={{ background: '#fff', border: '1px solid var(--ink-200)', borderRadius: 12, boxShadow: '0 4px 0 var(--ink-900)', padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--green-700)' }}>
+    <article className="flex flex-col gap-3 rounded-xl border border-ink-200 bg-white p-4 shadow-[0_4px_0_var(--color-ink-900)] md:p-5">
+      <div className="flex items-center justify-between">
+        <div className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-green-700">
           VÒNG {matchday.round_number} · {matchday.date.toUpperCase()}
         </div>
-        <span style={{ padding: '3px 8px', border: '1.5px solid var(--ink-300)', borderRadius: 4, fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 9, letterSpacing: '0.14em', color: 'var(--ink-500)', textTransform: 'uppercase' }}>
+        <span className="rounded border-[1.5px] border-ink-300 px-2 py-0.5 font-sans text-[9px] font-extrabold uppercase tracking-wider text-ink-500">
           {label}
         </span>
       </div>
@@ -33,11 +33,11 @@ export default function MatchdayCard({ matchday }: { matchday: MatchdaySummary }
       {matchday.matches.map(m => <MatchRow key={m.id} match={m} />)}
 
       {isCompleted && (
-        <div style={{ paddingTop: 8, borderTop: '1px dashed var(--ink-200)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div className="flex flex-col gap-1.5 border-t border-dashed border-ink-200 pt-2">
           {matchday.matches.filter(m => m.status === 'completed' && m.mvp_name).map(m => (
-            <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ padding: '3px 8px', background: 'var(--ink-900)', color: 'var(--yellow-500)', borderRadius: 4, fontFamily: 'var(--font-sans)', fontWeight: 900, fontSize: 10, letterSpacing: '0.08em' }}>★ MVP T{m.match_number}</span>
-              <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 13, color: 'var(--ink-900)' }}>{m.mvp_name}</span>
+            <div key={m.id} className="flex items-center gap-2.5">
+              <span className="rounded bg-ink-900 px-2 py-0.5 font-sans text-[10px] font-black tracking-wider text-yellow-500">★ MVP T{m.match_number}</span>
+              <span className="font-sans text-[13px] font-bold text-ink-900">{m.mvp_name}</span>
             </div>
           ))}
         </div>
@@ -49,25 +49,25 @@ export default function MatchdayCard({ matchday }: { matchday: MatchdaySummary }
 function MatchRow({ match }: { match: MatchSummary }) {
   if (match.status !== 'completed' || match.green_score === null || match.red_score === null) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, opacity: match.status === 'cancelled' ? 0.4 : 1 }}>
-        <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 10, letterSpacing: '0.12em', color: 'var(--ink-500)' }}>T{match.match_number}</span>
-        <span style={{ width: 22, height: 22, borderRadius: 999, background: 'var(--green-500)', border: '2px solid var(--ink-900)' }} />
-        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 18, color: 'var(--ink-500)' }}>vs</span>
-        <span style={{ width: 22, height: 22, borderRadius: 999, background: 'var(--red-500)', border: '2px solid var(--ink-900)' }} />
+      <div className={`flex items-center gap-2.5 ${match.status === 'cancelled' ? 'opacity-40' : ''}`}>
+        <span className="font-sans text-[10px] font-extrabold tracking-wider text-ink-500">T{match.match_number}</span>
+        <span className="h-[22px] w-[22px] rounded-full border-2 border-ink-900 bg-green-500" />
+        <span className="font-display text-lg font-black italic text-ink-500">vs</span>
+        <span className="h-[22px] w-[22px] rounded-full border-2 border-ink-900 bg-red-500" />
       </div>
     );
   }
   const greenWon = match.green_score > match.red_score;
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-      <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 10, letterSpacing: '0.12em', color: 'var(--ink-500)' }}>T{match.match_number}</span>
-      <span style={{ width: 28, height: 28, borderRadius: 999, background: 'var(--green-500)', border: '2px solid var(--ink-900)', opacity: greenWon ? 1 : 0.4 }} />
-      <span style={{ fontFamily: 'var(--font-num)', fontVariantNumeric: 'tabular-nums', fontWeight: 900, fontStyle: 'italic', fontSize: 22, lineHeight: 1, display: 'flex', alignItems: 'baseline', gap: 4 }}>
-        <span style={{ color: greenWon ? 'var(--ink-900)' : 'var(--ink-500)' }}>{match.green_score}</span>
-        <span style={{ color: 'var(--ink-300)', fontStyle: 'normal', fontWeight: 700, fontSize: 16 }}>–</span>
-        <span style={{ color: !greenWon ? 'var(--ink-900)' : 'var(--ink-500)' }}>{match.red_score}</span>
+    <div className="flex flex-wrap items-center gap-3">
+      <span className="font-sans text-[10px] font-extrabold tracking-wider text-ink-500">T{match.match_number}</span>
+      <span className={`h-7 w-7 rounded-full border-2 border-ink-900 bg-green-500 ${greenWon ? '' : 'opacity-40'}`} />
+      <span className="flex items-baseline gap-1 font-num text-[22px] font-black italic leading-none tabular-nums">
+        <span className={greenWon ? 'text-ink-900' : 'text-ink-500'}>{match.green_score}</span>
+        <span className="text-base font-bold not-italic text-ink-300">–</span>
+        <span className={!greenWon ? 'text-ink-900' : 'text-ink-500'}>{match.red_score}</span>
       </span>
-      <span style={{ width: 28, height: 28, borderRadius: 999, background: 'var(--red-500)', border: '2px solid var(--ink-900)', opacity: !greenWon ? 1 : 0.4 }} />
+      <span className={`h-7 w-7 rounded-full border-2 border-ink-900 bg-red-500 ${!greenWon ? '' : 'opacity-40'}`} />
     </div>
   );
 }
