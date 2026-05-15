@@ -1,0 +1,15 @@
+services:
+  huc-league:
+    build: .
+    image: huc-league:latest
+    container_name: huc-league
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-huc2026}
+    volumes:
+      - huc-data:/app/data
+
+volumes:
+  huc-data:
