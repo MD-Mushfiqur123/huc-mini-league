@@ -1,5 +1,5 @@
 import { requireAdmin } from '@/lib/auth';
-import { getActiveSeason, getMatchdays } from '@/lib/db';
+import { getActiveSeason, getMatchdays, getMatchesForMatchday } from '@/lib/db';
 import { AdminShell, AdminChip, SectionHead } from '@/components/admin/AdminShell';
 import Link from 'next/link';
 
@@ -63,23 +63,33 @@ export default async function SchedulePage() {
               <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-500)' }}>ĐÃ DIỄN RA</span>
               <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 11, color: 'var(--ink-500)' }}>{past.length} vòng</span>
             </div>
-            {past.map(m => (
-              <div key={m.id} style={{ background: '#fff', border: '1px solid var(--ink-200)', borderRadius: 12, boxShadow: '0 2px 0 var(--ink-900)', padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
-                <div style={{ width: 40, height: 40, borderRadius: 8, background: 'var(--green-050)', border: '1.5px solid var(--ink-200)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 7, letterSpacing: '0.12em', color: 'var(--ink-500)' }}>VÒNG</span>
-                  <span style={{ fontFamily: 'var(--font-num)', fontWeight: 900, fontStyle: 'italic', fontSize: 18, lineHeight: 1, color: 'var(--ink-900)' }}>{m.round_number}</span>
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 14, color: 'var(--ink-900)' }}>{m.date}</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                    <span style={{ width: 8, height: 8, borderRadius: 999, background: 'var(--green-500)', border: '1.5px solid var(--ink-900)' }} />
-                    <span style={{ fontFamily: 'var(--font-num)', fontWeight: 800, fontStyle: 'italic', fontSize: 13, color: 'var(--ink-700)' }}>{m.green_score}–{m.red_score}</span>
-                    <span style={{ width: 8, height: 8, borderRadius: 999, background: 'var(--red-500)', border: '1.5px solid var(--ink-900)' }} />
+            {past.map(m => {
+              const matches = getMatchesForMatchday(m.id);
+              return (
+                <div key={m.id} style={{ background: '#fff', border: '1px solid var(--ink-200)', borderRadius: 12, boxShadow: '0 2px 0 var(--ink-900)', padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+                  <div style={{ width: 40, height: 40, borderRadius: 8, background: 'var(--green-050)', border: '1.5px solid var(--ink-200)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 7, letterSpacing: '0.12em', color: 'var(--ink-500)' }}>VÒNG</span>
+                    <span style={{ fontFamily: 'var(--font-num)', fontWeight: 900, fontStyle: 'italic', fontSize: 18, lineHeight: 1, color: 'var(--ink-900)' }}>{m.round_number}</span>
                   </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 14, color: 'var(--ink-900)' }}>{m.date}</div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 2 }}>
+                      {matches.map(mt => (
+                        <div key={mt.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 9, color: 'var(--ink-500)' }}>T{mt.match_number}</span>
+                          <span style={{ width: 8, height: 8, borderRadius: 999, background: 'var(--green-500)', border: '1.5px solid var(--ink-900)' }} />
+                          <span style={{ fontFamily: 'var(--font-num)', fontWeight: 800, fontStyle: 'italic', fontSize: 13, color: 'var(--ink-700)' }}>
+                            {mt.green_score ?? '—'}–{mt.red_score ?? '—'}
+                          </span>
+                          <span style={{ width: 8, height: 8, borderRadius: 999, background: 'var(--red-500)', border: '1.5px solid var(--ink-900)' }} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <AdminChip variant="soft">{matches.filter(mt => mt.status === 'completed').length}/{matches.length}</AdminChip>
                 </div>
-                <AdminChip variant="soft">ĐÃ GHI</AdminChip>
-              </div>
-            ))}
+              );
+            })}
           </>
         )}
 
