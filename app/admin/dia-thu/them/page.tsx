@@ -7,7 +7,7 @@ import { AdminShell, AdminButton, AdminField } from '@/components/admin/AdminShe
 export default function AddPlayerPage() {
   const router = useRouter();
   const [role, setRole] = useState('HANDLER');
-  const [status, setStatus] = useState('active');
+  const [gender, setGender] = useState<'male'|'female'>('male');
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState('');
 
@@ -18,7 +18,7 @@ export default function AddPlayerPage() {
     const res = await fetch('/api/players', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: fd.get('name'), number: fd.get('number') ? Number(fd.get('number')) : null, role, status }),
+      body: JSON.stringify({ name: fd.get('name'), number: fd.get('number') ? Number(fd.get('number')) : null, role, gender }),
     });
     if (res.ok) {
       setMsg('Đã thêm đĩa thủ!');
@@ -29,11 +29,6 @@ export default function AddPlayerPage() {
     }
   }
 
-  const STATUSES = [
-    { id: 'active',   label: 'Đang đấu' },
-    { id: 'injured',  label: 'Chấn thương' },
-    { id: 'archived', label: 'Lưu trữ' },
-  ];
   const ROLES = ['HANDLER', 'CUTTER'];
 
   return (
@@ -55,12 +50,14 @@ export default function AddPlayerPage() {
             </div>
           </div>
 
-          {/* Status */}
+          {/* gender */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <label style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-500)' }}>TRẠNG THÁI</label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', background: '#fff', border: '2px solid var(--ink-900)', borderRadius: 10, boxShadow: '0 2px 0 var(--ink-900)', padding: 4, gap: 4 }}>
-              {STATUSES.map(s => (
-                <button key={s.id} type="button" onClick={() => setStatus(s.id)} style={{ all: 'unset', cursor: 'pointer', textAlign: 'center', padding: '8px 4px', background: status === s.id ? 'var(--green-500)' : 'transparent', color: status === s.id ? '#fff' : 'var(--ink-700)', border: '2px solid ' + (status === s.id ? 'var(--ink-900)' : 'transparent'), borderRadius: 6, fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 11 }}>{s.label}</button>
+            <label style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-500)' }}>GIỚI TÍNH</label>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', background: '#fff', border: '2px solid var(--ink-900)', borderRadius: 10, boxShadow: '0 2px 0 var(--ink-900)', padding: 4, gap: 4 }}>
+              {(['male','female'] as const).map(g => (
+                <button key={g} type="button" onClick={() => setGender(g)} style={{ all: 'unset', cursor: 'pointer', textAlign: 'center', padding: '8px 4px', background: gender === g ? 'var(--green-500)' : 'transparent', color: gender === g ? '#fff' : 'var(--ink-700)', border: '2px solid ' + (gender === g ? 'var(--ink-900)' : 'transparent'), borderRadius: 6, fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 11 }}>
+                  {g === 'male' ? 'NAM' : 'NỮ'}
+                </button>
               ))}
             </div>
           </div>
