@@ -33,8 +33,7 @@ export default function LoginForm() {
             onChange={e => setPassword(e.target.value)}
             placeholder="••••••••"
             autoFocus
-            className="flex-1 font-sans text-[15px] font-medium text-ink-900 outline-none"
-            style={{ all: 'unset' }}
+            className="flex-1 border-0 bg-transparent p-0 font-sans text-[15px] font-medium text-ink-900 outline-none"
           />
         </div>
         {error && <span className="font-sans text-xs font-semibold text-red-600">{error}</span>}
@@ -44,7 +43,6 @@ export default function LoginForm() {
         type="submit"
         disabled={loading}
         className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-ink-900 bg-green-500 px-5 py-3.5 font-sans text-[15px] font-extrabold text-white shadow-[0_2px_0_var(--color-ink-900)] ${loading ? 'opacity-70' : ''}`}
-        style={{ all: 'unset' }}
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
         {loading ? 'Đang đăng nhập…' : 'Đăng nhập'}

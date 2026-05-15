@@ -44,7 +44,7 @@ export default function UploadForm({ openMatches }: { openMatches: OpenMatch[] }
     <div className="px-5 py-10 text-center">
       <div className="font-display text-2xl font-black italic text-green-700">Ghi trận xong!</div>
       <div className="mt-2 font-sans text-sm font-medium text-ink-500">Bảng xếp hạng đã được cập nhật.</div>
-      <button onClick={() => { setPreview(null); setSaved(false); }} className="mt-5 cursor-pointer rounded-xl border-2 border-ink-900 bg-white px-4 py-2.5 font-sans text-[13px] font-extrabold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]" style={{ all: 'unset' }}>Ghi trận khác</button>
+      <button onClick={() => { setPreview(null); setSaved(false); }} className="mt-5 cursor-pointer rounded-xl border-2 border-ink-900 bg-white px-4 py-2.5 font-sans text-[13px] font-extrabold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]">Ghi trận khác</button>
     </div>
   );
 

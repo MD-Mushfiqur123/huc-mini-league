@@ -127,7 +127,7 @@ function RankMovement({ delta, showDelta }: { delta: number; showDelta: boolean 
 function ScoreColHeader({ active, onClick }: { active: boolean; onClick: () => void }) {
   return (
     <div className="huc-tip relative flex justify-end">
-      <button onClick={onClick} className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2 py-1 font-sans text-[10px] font-black tracking-wider ${active ? 'border-ink-900 bg-ink-900 text-yellow-500' : 'border-dashed border-ink-500 bg-transparent text-ink-900'}`} style={{ all: 'unset' }}>
+      <button onClick={onClick} className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2 py-1 font-sans text-[10px] font-black tracking-wider ${active ? 'border-ink-900 bg-ink-900 text-yellow-500' : 'border-dashed border-ink-500 bg-transparent text-ink-900'}`}>
         ĐIỂM
         <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="8" cy="8" r="6.5"/><path d="M8 6.5v.5M8 9v3" strokeLinecap="round"/><circle cx="8" cy="5.2" r="0.8" fill="currentColor"/></svg>
         {active && <span className="text-[9px]">▼</span>}
@@ -143,7 +143,7 @@ function ScoreColHeader({ active, onClick }: { active: boolean; onClick: () => v
 function ColHeader({ col, active, onClick }: { col: (typeof COLS)[number]; active: boolean; onClick: () => void }) {
   return (
     <div className="huc-tip relative flex justify-end">
-      <button onClick={onClick} className={`flex cursor-pointer items-center justify-end gap-1 rounded px-1.5 py-1 text-right font-sans text-[10px] tracking-wider ${active ? 'bg-ink-900 font-black text-yellow-500' : 'bg-transparent font-extrabold text-ink-500'}`} style={{ all: 'unset' }}>
+      <button onClick={onClick} className={`flex cursor-pointer items-center justify-end gap-1 rounded px-1.5 py-1 text-right font-sans text-[10px] tracking-wider ${active ? 'bg-ink-900 font-black text-yellow-500' : 'bg-transparent font-extrabold text-ink-500'}`}>
         {col.label}{active && <span className="text-[9px]">▼</span>}
       </button>
       <div className="huc-tip-content">

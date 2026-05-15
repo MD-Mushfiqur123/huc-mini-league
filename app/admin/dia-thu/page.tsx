@@ -18,7 +18,7 @@ export default async function PlayersPage() {
       <div className="px-4 pt-5 md:px-6">
         <div className="mb-4 flex items-end justify-between">
           <SectionHead eyebrow="ROSTER" title="Đĩa thủ" />
-          <Link href="/admin/dia-thu/them" className="flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-full border-2 border-ink-900 bg-ink-900 text-yellow-500 shadow-[0_2px_0_var(--color-ink-900)]" style={{ all: 'unset' }}>
+          <Link href="/admin/dia-thu/them" className="flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-full border-2 border-ink-900 bg-ink-900 text-yellow-500 shadow-[0_2px_0_var(--color-ink-900)]">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
           </Link>
         </div>
@@ -37,7 +37,7 @@ export default async function PlayersPage() {
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-sans text-sm font-extrabold text-ink-900">{p.name}</div>
                   <div className="mt-0.5 flex items-center gap-1.5 font-sans text-[11px] text-ink-500">
-                    {p.number && <span className="font-extrabold tracking-tight">#{p.number}</span>}
+                    {p.number && <span className="font-extrabold tracking-[0.06em]">#{p.number}</span>}
                     {p.number && <span>·</span>}
                     <span className="font-bold tracking-wider">{p.role}</span>
                   </div>

@@ -21,7 +21,7 @@ export default async function SeasonsPage() {
         {!active ? (
           <div>
             <div className="relative mb-5 overflow-hidden rounded-2xl border-2 border-dashed border-ink-900 bg-paper p-5">
-              <div aria-hidden className="pointer-events-none absolute top-3.5 -right-3.5 origin-top-right rotate-90 font-num text-[13px] font-black italic tracking-[0.3em] text-ink-200">1 · 2 · 3 · 4 · 5 · 6 · …</div>
+              <div aria-hidden className="pointer-events-none absolute top-3.5 -right-3.5 origin-top-right rotate-90 whitespace-nowrap select-none font-num text-[13px] font-black italic tracking-[0.3em] text-ink-200">1 · 2 · 3 · 4 · 5 · 6 · …</div>
               <div className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500">SẴN SÀNG</div>
               <h2 className="m-0 mt-1 font-display text-[64px] font-black italic leading-[0.9] tracking-tight text-ink-300">Mùa <span className="text-ink-900">0</span></h2>
               <div className="mt-1.5 font-sans text-xs font-bold text-ink-500">Chưa khởi động · sẽ thành <strong className="text-green-700">Mùa 1</strong> khi bạn bắt đầu.</div>

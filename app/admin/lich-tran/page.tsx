@@ -17,7 +17,7 @@ export default async function SchedulePage() {
       <div className="px-4 pt-5 md:px-6">
         <div className="mb-4 flex items-end justify-between">
           <SectionHead eyebrow={season ? `MÙA ${season.number} · ${past.length}/${season.total_rounds} VÒNG` : 'CHƯA CÓ MÙA'} title="Lịch trận" />
-          <Link href="/admin/lich-tran/them" className="flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-full border-2 border-ink-900 bg-ink-900 text-yellow-500 shadow-[0_2px_0_var(--color-ink-900)]" style={{ all: 'unset' }}>
+          <Link href="/admin/lich-tran/them" className="flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-full border-2 border-ink-900 bg-ink-900 text-yellow-500 shadow-[0_2px_0_var(--color-ink-900)]">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
           </Link>
         </div>
@@ -32,7 +32,7 @@ export default async function SchedulePage() {
                     <div className="font-sans text-[9px] font-extrabold uppercase tracking-wider text-ink-900">SẮP TỚI</div>
                     <div className="mt-1.5 font-display text-3xl font-black italic leading-none tracking-tight">Vòng {m.round_number}</div>
                   </div>
-                  <Link href={`/admin/lich-tran/${m.id}/sua`} className="cursor-pointer" style={{ all: 'unset' }}>
+                  <Link href={`/admin/lich-tran/${m.id}/sua`} className="cursor-pointer">
                     <AdminChip variant="paper">CHỈNH SỬA</AdminChip>
                   </Link>
                 </div>

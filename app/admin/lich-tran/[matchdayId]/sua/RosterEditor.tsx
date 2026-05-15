@@ -57,7 +57,6 @@ export default function RosterEditor({
               type="button"
               onClick={() => setActiveIdx(i)}
               className={`flex-1 cursor-pointer rounded-xl border-2 border-ink-900 px-3 py-2.5 font-sans text-[12px] font-black tracking-wider ${activeIdx === i ? 'bg-ink-900 text-white' : 'bg-white text-ink-900'}`}
-              style={{ all: 'unset' }}
             >
               TRẬN {match.match_number}
             </button>
@@ -113,7 +112,6 @@ function TeamButton({ label, tone, active, disabled, onClick }: { label: string;
       onClick={onClick}
       disabled={disabled}
       className={`min-h-[44px] min-w-[44px] cursor-pointer rounded-full border-2 border-ink-900 px-3 py-1 font-sans text-[10px] font-black tracking-wider ${active ? `${activeBg} ${activeText}` : 'bg-white text-ink-900'} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
-      style={{ all: 'unset' }}
     >{label}</button>
   );
 }

@@ -7,7 +7,7 @@ export default async function LoginPage() {
   if (ok) redirect('/admin/lich-tran');
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-[480px] flex-col bg-paper px-6 pt-[74px] pb-8 md:max-w-[640px]">
+    <div className="mx-auto flex min-h-screen max-w-[480px] flex-col bg-paper px-6 pt-[74px] pb-8">
       <div className="mb-10 flex flex-col items-start gap-3.5">
         <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-ink-900 bg-green-500 shadow-[0_4px_0_var(--color-ink-900)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}

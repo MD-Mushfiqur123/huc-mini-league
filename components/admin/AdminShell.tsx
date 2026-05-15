@@ -89,7 +89,6 @@ export function AdminButton({ variant = 'primary', children, onClick, icon, full
       type={type}
       onClick={onClick}
       className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl text-center font-sans font-extrabold tracking-tight ${sizeCls} ${variantCls} ${fullWidth ? 'w-full' : ''}`}
-      style={{ all: 'unset' }}
     >
       {icon}{children}
     </button>
@@ -109,8 +108,8 @@ export function AdminField({ label, hint, value, placeholder, type = 'text', suf
             name={name}
             defaultValue={defaultValue}
             placeholder={placeholder}
-            className="h-20 flex-1 resize-none py-3.5 font-sans text-[15px] font-medium text-ink-900 outline-none"
-            style={{ all: 'unset', height: 80 }}
+            className="h-20 flex-1 resize-none border-0 bg-transparent p-0 py-3.5 font-sans text-[15px] font-medium text-ink-900 outline-none"
+            style={{ height: 80 }}
           />
         ) : (
           <input
@@ -118,8 +117,7 @@ export function AdminField({ label, hint, value, placeholder, type = 'text', suf
             type={type}
             defaultValue={defaultValue ?? value}
             placeholder={placeholder}
-            className={`flex-1 font-medium text-[15px] tracking-tight text-ink-900 outline-none ${type === 'number' ? 'font-num' : 'font-sans'}`}
-            style={{ all: 'unset' }}
+            className={`flex-1 border-0 bg-transparent p-0 font-medium text-[15px] tracking-tight text-ink-900 outline-none ${type === 'number' ? 'font-num' : 'font-sans'}`}
           />
         )}
         {suffix && <span className="ml-2 font-sans text-[13px] font-bold uppercase text-ink-500">{suffix}</span>}

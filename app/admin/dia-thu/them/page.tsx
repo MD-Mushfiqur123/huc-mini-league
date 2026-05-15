@@ -49,7 +49,6 @@ export default function AddPlayerPage() {
                     type="button"
                     onClick={() => setRole(r)}
                     className={`cursor-pointer rounded-md px-1 py-2 text-center font-sans text-[11px] font-extrabold ${role === r ? 'border-2 border-ink-900 bg-green-500 text-white' : 'border-2 border-transparent bg-transparent text-ink-700'}`}
-                    style={{ all: 'unset' }}
                   >{r}</button>
                 ))}
               </div>
@@ -65,7 +64,6 @@ export default function AddPlayerPage() {
                   type="button"
                   onClick={() => setGender(g)}
                   className={`cursor-pointer rounded-md px-1 py-2 text-center font-sans text-[11px] font-extrabold ${gender === g ? 'border-2 border-ink-900 bg-green-500 text-white' : 'border-2 border-transparent bg-transparent text-ink-700'}`}
-                  style={{ all: 'unset' }}
                 >
                   {g === 'male' ? 'NAM' : 'NỮ'}
                 </button>
