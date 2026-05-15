@@ -1,6 +1,8 @@
 import Database from 'better-sqlite3';
 import path from 'path';
 import fs from 'fs';
+import { deriveMatchMvp, type MatchPlayerRow } from './mvp';
+import type { Gender, LeaderboardEntry } from './leaderboard';
 
 const DB_PATH = path.join(process.cwd(), 'data', 'huc.db');
 
@@ -18,21 +20,23 @@ export function getDb(): Database.Database {
 
 function initSchema(db: Database.Database) {
   db.exec(`
+    CREATE TABLE IF NOT EXISTS players (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      gender TEXT NOT NULL CHECK(gender IN ('male','female')),
+      role TEXT NOT NULL DEFAULT 'HANDLER',
+      number INTEGER
+    );
+
     CREATE TABLE IF NOT EXISTS seasons (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       number INTEGER NOT NULL UNIQUE,
       total_rounds INTEGER NOT NULL DEFAULT 8,
       started_at TEXT,
       ended_at TEXT,
-      is_active INTEGER NOT NULL DEFAULT 1
-    );
-
-    CREATE TABLE IF NOT EXISTS players (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      role TEXT NOT NULL DEFAULT 'HANDLER',
-      number INTEGER,
-      status TEXT NOT NULL DEFAULT 'active'
+      is_active INTEGER NOT NULL DEFAULT 1,
+      king_player_id TEXT REFERENCES players(id),
+      queen_player_id TEXT REFERENCES players(id)
     );
 
     CREATE TABLE IF NOT EXISTS matchdays (
@@ -43,34 +47,44 @@ function initSchema(db: Database.Database) {
       time TEXT NOT NULL DEFAULT '17:00',
       venue TEXT NOT NULL DEFAULT 'Sân Hồ Tây',
       notes TEXT,
-      green_score INTEGER,
-      red_score INTEGER,
-      mvp_player_id TEXT REFERENCES players(id),
       status TEXT NOT NULL DEFAULT 'upcoming'
+        CHECK(status IN ('upcoming','completed','postponed','cancelled'))
     );
 
-    CREATE TABLE IF NOT EXISTS player_stats (
+    CREATE TABLE IF NOT EXISTS matches (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      matchday_id INTEGER NOT NULL REFERENCES matchdays(id),
+      matchday_id INTEGER NOT NULL REFERENCES matchdays(id) ON DELETE CASCADE,
+      match_number INTEGER NOT NULL,
+      green_score INTEGER,
+      red_score INTEGER,
+      status TEXT NOT NULL DEFAULT 'upcoming'
+        CHECK(status IN ('upcoming','completed','cancelled')),
+      UNIQUE(matchday_id, match_number)
+    );
+
+    CREATE TABLE IF NOT EXISTS player_match (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      match_id INTEGER NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
       player_id TEXT NOT NULL REFERENCES players(id),
-      team TEXT NOT NULL,
+      team TEXT NOT NULL CHECK(team IN ('green','red')),
       g INTEGER NOT NULL DEFAULT 0,
       a INTEGER NOT NULL DEFAULT 0,
       b INTEGER NOT NULL DEFAULT 0,
+      ta INTEGER NOT NULL DEFAULT 0,
       d INTEGER NOT NULL DEFAULT 0,
-      t INTEGER NOT NULL DEFAULT 0,
       stl INTEGER NOT NULL DEFAULT 0,
       pp INTEGER NOT NULL DEFAULT 0,
-      is_mvp INTEGER NOT NULL DEFAULT 0
+      UNIQUE(match_id, player_id)
     );
 
-    CREATE INDEX IF NOT EXISTS idx_player_stats_player ON player_stats(player_id);
-    CREATE INDEX IF NOT EXISTS idx_player_stats_matchday ON player_stats(matchday_id);
-    CREATE INDEX IF NOT EXISTS idx_matchdays_season ON matchdays(season_id);
+    CREATE INDEX IF NOT EXISTS idx_player_match_player ON player_match(player_id);
+    CREATE INDEX IF NOT EXISTS idx_player_match_match  ON player_match(match_id);
+    CREATE INDEX IF NOT EXISTS idx_matches_matchday    ON matches(matchday_id);
+    CREATE INDEX IF NOT EXISTS idx_matchdays_season    ON matchdays(season_id);
   `);
 }
 
-// ── Season helpers ──────────────────────────────────────────
+// ── Season ──────────────────────────────────────────────────
 export type Season = {
   id: number;
   number: number;
@@ -78,11 +92,12 @@ export type Season = {
   started_at: string | null;
   ended_at: string | null;
   is_active: number;
+  king_player_id: string | null;
+  queen_player_id: string | null;
 };
 
 export function getActiveSeason(): Season | null {
-  const db = getDb();
-  return db.prepare('SELECT * FROM seasons WHERE is_active = 1 ORDER BY number DESC LIMIT 1').get() as Season | null;
+  return getDb().prepare('SELECT * FROM seasons WHERE is_active = 1 ORDER BY number DESC LIMIT 1').get() as Season | null;
 }
 
 export function getAllSeasons(): Season[] {
@@ -93,18 +108,26 @@ export function createSeason(number: number, totalRounds: number): Season {
   const db = getDb();
   db.prepare('UPDATE seasons SET is_active = 0').run();
   const result = db.prepare(
-    'INSERT INTO seasons (number, total_rounds, started_at, is_active) VALUES (?, ?, date(\'now\'), 1)'
+    `INSERT INTO seasons (number, total_rounds, started_at, is_active)
+     VALUES (?, ?, date('now'), 1)`
   ).run(number, totalRounds);
   return db.prepare('SELECT * FROM seasons WHERE id = ?').get(result.lastInsertRowid) as Season;
 }
 
-// ── Player helpers ──────────────────────────────────────────
+export function archiveSeason(seasonId: number, kingId: string | null, queenId: string | null): void {
+  getDb().prepare(
+    `UPDATE seasons SET is_active = 0, ended_at = date('now'),
+       king_player_id = ?, queen_player_id = ? WHERE id = ?`
+  ).run(kingId, queenId, seasonId);
+}
+
+// ── Players ──────────────────────────────────────────────────
 export type Player = {
   id: string;
   name: string;
+  gender: Gender;
   role: string;
   number: number | null;
-  status: string;
 };
 
 export function getAllPlayers(): Player[] {
@@ -117,16 +140,28 @@ export function getPlayer(id: string): Player | null {
 
 export function upsertPlayer(p: Omit<Player, 'id'> & { id?: string }): Player {
   const db = getDb();
-  const id = p.id || p.name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+  const id = p.id || slugifyName(p.name);
   db.prepare(`
-    INSERT INTO players (id, name, role, number, status)
+    INSERT INTO players (id, name, gender, role, number)
     VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET name=excluded.name, role=excluded.role, number=excluded.number, status=excluded.status
-  `).run(id, p.name, p.role, p.number ?? null, p.status);
+    ON CONFLICT(id) DO UPDATE SET name=excluded.name, gender=excluded.gender, role=excluded.role, number=excluded.number
+  `).run(id, p.name, p.gender, p.role, p.number ?? null);
   return db.prepare('SELECT * FROM players WHERE id = ?').get(id) as Player;
 }
 
-// ── Matchday helpers ─────────────────────────────────────────
+export function findPlayerByName(name: string): Player | null {
+  return getDb().prepare('SELECT * FROM players WHERE name = ?').get(name) as Player | null;
+}
+
+function slugifyName(name: string): string {
+  return name.toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9-]/g, '');
+}
+
+// ── Matchdays ───────────────────────────────────────────────
 export type Matchday = {
   id: number;
   season_id: number;
@@ -135,10 +170,7 @@ export type Matchday = {
   time: string;
   venue: string;
   notes: string | null;
-  green_score: number | null;
-  red_score: number | null;
-  mvp_player_id: string | null;
-  status: string;
+  status: 'upcoming' | 'completed' | 'postponed' | 'cancelled';
 };
 
 export function getMatchdays(seasonId: number): Matchday[] {
@@ -149,92 +181,176 @@ export function getMatchday(id: number): Matchday | null {
   return getDb().prepare('SELECT * FROM matchdays WHERE id = ?').get(id) as Matchday | null;
 }
 
-export function createMatchday(data: Omit<Matchday, 'id' | 'green_score' | 'red_score' | 'mvp_player_id' | 'status'>): Matchday {
+export function createMatchdayWithMatches(
+  data: Omit<Matchday, 'id' | 'status'>,
+  matchCount = 2,
+): { matchday: Matchday; matches: Match[] } {
   const db = getDb();
-  const result = db.prepare(`
-    INSERT INTO matchdays (season_id, round_number, date, time, venue, notes, status)
-    VALUES (?, ?, ?, ?, ?, ?, 'upcoming')
-  `).run(data.season_id, data.round_number, data.date, data.time, data.venue, data.notes ?? null);
-  return db.prepare('SELECT * FROM matchdays WHERE id = ?').get(result.lastInsertRowid) as Matchday;
+  return db.transaction(() => {
+    const result = db.prepare(`
+      INSERT INTO matchdays (season_id, round_number, date, time, venue, notes, status)
+      VALUES (?, ?, ?, ?, ?, ?, 'upcoming')
+    `).run(data.season_id, data.round_number, data.date, data.time, data.venue, data.notes ?? null);
+
+    const matchday = db.prepare('SELECT * FROM matchdays WHERE id = ?').get(result.lastInsertRowid) as Matchday;
+
+    const insertMatch = db.prepare(`
+      INSERT INTO matches (matchday_id, match_number, status) VALUES (?, ?, 'upcoming')
+    `);
+    const matches: Match[] = [];
+    for (let i = 1; i <= matchCount; i++) {
+      const r = insertMatch.run(matchday.id, i);
+      matches.push(db.prepare('SELECT * FROM matches WHERE id = ?').get(r.lastInsertRowid) as Match);
+    }
+    return { matchday, matches };
+  })();
 }
 
-// ── Stat helpers ─────────────────────────────────────────────
-export type PlayerStat = {
+export function updateMatchdayStatus(id: number, status: Matchday['status']): void {
+  const db = getDb();
+  db.prepare('UPDATE matchdays SET status = ? WHERE id = ?').run(status, id);
+  if (status === 'cancelled') {
+    db.prepare(`UPDATE matches SET status = 'cancelled' WHERE matchday_id = ?`).run(id);
+  }
+}
+
+// ── Matches ─────────────────────────────────────────────────
+export type Match = {
   id: number;
   matchday_id: number;
-  player_id: string;
-  team: string;
-  g: number; a: number; b: number; d: number; t: number; stl: number; pp: number;
-  is_mvp: number;
+  match_number: number;
+  green_score: number | null;
+  red_score: number | null;
+  status: 'upcoming' | 'completed' | 'cancelled';
 };
 
-export function getMatchdayStats(matchdayId: number): PlayerStat[] {
-  return getDb().prepare('SELECT * FROM player_stats WHERE matchday_id = ?').all(matchdayId) as PlayerStat[];
+export function getMatch(id: number): Match | null {
+  return getDb().prepare('SELECT * FROM matches WHERE id = ?').get(id) as Match | null;
 }
 
-export function getPlayerGameLog(playerId: string): (PlayerStat & Matchday)[] {
+export function getMatchesForMatchday(matchdayId: number): Match[] {
+  return getDb().prepare('SELECT * FROM matches WHERE matchday_id = ? ORDER BY match_number').all(matchdayId) as Match[];
+}
+
+export function getMatchesForSeason(seasonId: number): (Match & { round_number: number; date: string })[] {
   return getDb().prepare(`
-    SELECT ps.*, m.round_number, m.date, m.green_score, m.red_score, m.season_id
-    FROM player_stats ps
-    JOIN matchdays m ON m.id = ps.matchday_id
-    WHERE ps.player_id = ?
-    ORDER BY m.round_number
-  `).all(playerId) as (PlayerStat & Matchday)[];
+    SELECT m.*, md.round_number, md.date
+    FROM matches m
+    JOIN matchdays md ON md.id = m.matchday_id
+    WHERE md.season_id = ?
+    ORDER BY md.round_number DESC, m.match_number
+  `).all(seasonId) as (Match & { round_number: number; date: string })[];
 }
 
-export type SeasonStats = {
+export function updateMatchStatus(id: number, status: Match['status']): void {
+  getDb().prepare('UPDATE matches SET status = ? WHERE id = ?').run(status, id);
+}
+
+// ── Roster & stats ───────────────────────────────────────────
+export type PlayerMatch = {
+  id: number;
+  match_id: number;
   player_id: string;
-  name: string;
-  role: string;
-  gp: number;
-  g: number; a: number; b: number; d: number; t: number; stl: number; pp: number;
-  pd: number;
-  apps_green: number;
-  apps_red: number;
+  team: 'green' | 'red';
+  g: number; a: number; b: number; ta: number; d: number; stl: number; pp: number;
 };
 
-export function getSeasonLeaderboard(seasonId: number): SeasonStats[] {
+export function getRoster(matchId: number): (PlayerMatch & { name: string; gender: Gender; role: string; number: number | null })[] {
   return getDb().prepare(`
-    SELECT
-      p.id as player_id, p.name, p.role,
-      COUNT(*) as gp,
-      SUM(ps.g) as g,
-      SUM(ps.a) as a,
-      SUM(ps.b) as b,
-      SUM(ps.d) as d,
-      SUM(ps.t) as t,
-      SUM(ps.stl) as stl,
-      SUM(ps.pp) as pp,
-      SUM(CASE WHEN ps.team = 'green' THEN m.green_score - m.red_score
-               ELSE m.red_score - m.green_score END) as pd,
-      SUM(CASE WHEN ps.team = 'green' THEN 1 ELSE 0 END) as apps_green,
-      SUM(CASE WHEN ps.team = 'red'   THEN 1 ELSE 0 END) as apps_red
-    FROM player_stats ps
-    JOIN players p ON p.id = ps.player_id
-    JOIN matchdays m ON m.id = ps.matchday_id AND m.season_id = ?
-    GROUP BY ps.player_id
-  `).all(seasonId) as SeasonStats[];
+    SELECT pm.*, p.name, p.gender, p.role, p.number
+    FROM player_match pm
+    JOIN players p ON p.id = pm.player_id
+    WHERE pm.match_id = ?
+    ORDER BY pm.team, p.name
+  `).all(matchId) as (PlayerMatch & { name: string; gender: Gender; role: string; number: number | null })[];
 }
 
-export function saveMatchdayResults(
-  matchdayId: number,
+export function setRoster(matchId: number, rows: { player_id: string; team: 'green' | 'red' }[]): void {
+  const db = getDb();
+  db.transaction(() => {
+    db.prepare('DELETE FROM player_match WHERE match_id = ?').run(matchId);
+    const insert = db.prepare(
+      `INSERT INTO player_match (match_id, player_id, team) VALUES (?, ?, ?)`
+    );
+    for (const r of rows) insert.run(matchId, r.player_id, r.team);
+  })();
+}
+
+export function saveMatchResults(
+  matchId: number,
   greenScore: number,
   redScore: number,
-  mvpPlayerId: string | null,
-  stats: Array<{ player_id: string; team: string; g: number; a: number; b: number; d: number; t: number; stl: number; pp: number; is_mvp: boolean }>
-) {
+  rows: { player_id: string; team: 'green' | 'red'; g: number; a: number; b: number; ta: number; d: number; stl: number; pp: number }[],
+): void {
   const db = getDb();
-  const tx = db.transaction(() => {
-    db.prepare('DELETE FROM player_stats WHERE matchday_id = ?').run(matchdayId);
-    db.prepare('UPDATE matchdays SET green_score=?, red_score=?, mvp_player_id=?, status=\'completed\' WHERE id=?')
-      .run(greenScore, redScore, mvpPlayerId, matchdayId);
+  db.transaction(() => {
+    db.prepare(`UPDATE matches SET green_score = ?, red_score = ?, status = 'completed' WHERE id = ?`)
+      .run(greenScore, redScore, matchId);
+    db.prepare('DELETE FROM player_match WHERE match_id = ?').run(matchId);
     const insert = db.prepare(`
-      INSERT INTO player_stats (matchday_id, player_id, team, g, a, b, d, t, stl, pp, is_mvp)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO player_match (match_id, player_id, team, g, a, b, ta, d, stl, pp)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    for (const s of stats) {
-      insert.run(matchdayId, s.player_id, s.team, s.g, s.a, s.b, s.d, s.t, s.stl, s.pp, s.is_mvp ? 1 : 0);
+    for (const r of rows) {
+      insert.run(matchId, r.player_id, r.team, r.g, r.a, r.b, r.ta, r.d, r.stl, r.pp);
     }
-  });
-  tx();
+  })();
+}
+
+// ── Leaderboard ─────────────────────────────────────────────
+export function getSeasonLeaderboard(seasonId: number): LeaderboardEntry[] {
+  return getDb().prepare(`
+    SELECT
+      p.id   AS player_id,
+      p.name, p.gender, p.role, p.number,
+      COUNT(*) AS matches_played,
+      COALESCE(SUM(pm.pp), 0)  AS pp,
+      COALESCE(SUM(pm.g), 0)   AS g,
+      COALESCE(SUM(pm.a), 0)   AS a,
+      COALESCE(SUM(pm.b), 0)   AS b,
+      COALESCE(SUM(pm.ta), 0)  AS ta,
+      COALESCE(SUM(pm.d), 0)   AS d,
+      COALESCE(SUM(pm.stl), 0) AS stl,
+      COALESCE(SUM(CASE WHEN pm.team='green' THEN m.green_score - m.red_score
+                        ELSE m.red_score - m.green_score END), 0) AS pd,
+      COALESCE(SUM(CASE WHEN pm.team='green' THEN 1 ELSE 0 END), 0) AS apps_green,
+      COALESCE(SUM(CASE WHEN pm.team='red'   THEN 1 ELSE 0 END), 0) AS apps_red
+    FROM player_match pm
+    JOIN players  p  ON p.id = pm.player_id
+    JOIN matches  m  ON m.id = pm.match_id
+    JOIN matchdays md ON md.id = m.matchday_id
+    WHERE md.season_id = ? AND m.status = 'completed'
+    GROUP BY pm.player_id
+  `).all(seasonId) as LeaderboardEntry[];
+}
+
+export function getPlayerMatchLog(playerId: string, seasonId: number): (PlayerMatch & {
+  round_number: number; match_number: number; date: string;
+  green_score: number | null; red_score: number | null;
+})[] {
+  return getDb().prepare(`
+    SELECT pm.*, md.round_number, m.match_number, md.date, m.green_score, m.red_score
+    FROM player_match pm
+    JOIN matches  m  ON m.id = pm.match_id
+    JOIN matchdays md ON md.id = m.matchday_id
+    WHERE pm.player_id = ? AND md.season_id = ? AND m.status = 'completed'
+    ORDER BY md.round_number, m.match_number
+  `).all(playerId, seasonId) as (PlayerMatch & {
+    round_number: number; match_number: number; date: string;
+    green_score: number | null; red_score: number | null;
+  })[];
+}
+
+export function getMatchMvp(matchId: number): string | null {
+  const match = getMatch(matchId);
+  if (!match || match.status !== 'completed' || match.green_score === null || match.red_score === null) return null;
+  const roster = getRoster(matchId);
+  const mvp = deriveMatchMvp(
+    roster.map(r => ({
+      player_id: r.player_id, gender: r.gender, team: r.team,
+      g: r.g, a: r.a, b: r.b, ta: r.ta, d: r.d, stl: r.stl, pp: r.pp,
+    })) as MatchPlayerRow[],
+    match.green_score, match.red_score,
+  );
+  return mvp?.player_id ?? null;
 }
