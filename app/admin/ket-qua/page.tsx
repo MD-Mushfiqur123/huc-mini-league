@@ -13,9 +13,9 @@ export default async function ResultsPage() {
 
   return (
     <AdminShell>
-      <div style={{ padding: '20px 18px 0' }}>
+      <div className="px-4 pt-5 md:px-6">
         <SectionHead eyebrow="CSV · BẢNG ĐIỂM TRẬN" title="Ghi kết quả" />
-        <p style={{ margin: '0 0 18px 0', fontFamily: 'var(--font-sans)', fontWeight: 500, fontSize: 13, color: 'var(--ink-500)', lineHeight: 1.45 }}>
+        <p className="m-0 mb-4 font-sans text-[13px] font-medium leading-snug text-ink-500">
           Chọn trận đấu chưa ghi → dán hoặc tải CSV.
         </p>
         <UploadForm openMatches={open} />

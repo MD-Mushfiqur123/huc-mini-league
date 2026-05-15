@@ -7,26 +7,27 @@ export default async function LoginPage() {
   if (ok) redirect('/admin/lich-tran');
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--paper)', maxWidth: 480, margin: '0 auto', padding: '74px 24px 32px', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 14, marginBottom: 40 }}>
-        <div style={{ width: 64, height: 64, borderRadius: 999, background: 'var(--green-500)', border: '2px solid var(--ink-900)', boxShadow: '0 4px 0 var(--ink-900)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <img src="/assets/turtle-logo.svg" style={{ width: 50, height: 50 }} alt="" />
+    <div className="mx-auto flex min-h-screen max-w-[480px] flex-col bg-paper px-6 pt-[74px] pb-8 md:max-w-[640px]">
+      <div className="mb-10 flex flex-col items-start gap-3.5">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-ink-900 bg-green-500 shadow-[0_4px_0_var(--color-ink-900)]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/assets/turtle-logo.svg" className="h-[50px] w-[50px]" alt="" />
         </div>
-        <div style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--green-700)' }}>ADMIN · HAT LEAGUE</div>
+        <div className="font-sans text-[10px] font-extrabold uppercase tracking-[0.18em] text-green-700">ADMIN · HAT LEAGUE</div>
       </div>
 
-      <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 44, lineHeight: 0.95, letterSpacing: '-0.03em', color: 'var(--ink-900)' }}>
-        Đăng nhập<br/>để<span style={{ color: 'var(--green-500)' }}> ghi trận</span>.
+      <h1 className="m-0 font-display text-[44px] font-black italic leading-[0.95] tracking-tight text-ink-900">
+        Đăng nhập<br/>để<span className="text-green-500"> ghi trận</span>.
       </h1>
-      <p style={{ margin: '14px 0 0 0', fontFamily: 'var(--font-sans)', fontWeight: 500, fontSize: 15, color: 'var(--ink-500)', lineHeight: 1.45 }}>
+      <p className="mt-3.5 font-sans text-[15px] font-medium leading-snug text-ink-500">
         Chỉ admin của league mới truy cập được.
       </p>
 
       <LoginForm />
 
-      <div style={{ marginTop: 'auto', paddingTop: 32, textAlign: 'center' }}>
-        <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 500, fontSize: 11, color: 'var(--ink-500)' }}>
-          HUC<span style={{ color: 'var(--green-500)' }}>.</span>5v5 · Admin Portal
+      <div className="mt-auto pt-8 text-center">
+        <span className="font-sans text-[11px] font-medium text-ink-500">
+          HUC<span className="text-green-500">.</span>5v5 · Admin Portal
         </span>
       </div>
     </div>

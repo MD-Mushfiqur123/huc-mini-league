@@ -35,23 +35,23 @@ export default function NewMatchdayPage() {
 
   return (
     <AdminShell title="Vòng mới" back="/admin/lich-tran">
-      <div style={{ padding: '18px 18px 0' }}>
-        <div style={{ marginBottom: 4, fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--green-700)' }}>THÊM VÀO LỊCH</div>
-        <h2 style={{ margin: '4px 0 8px 0', fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 28, lineHeight: 1, letterSpacing: '-0.025em' }}>Vòng mới<span style={{ color: 'var(--green-500)' }}>.</span></h2>
-        <p style={{ margin: '0 0 22px 0', fontFamily: 'var(--font-sans)', fontWeight: 500, fontSize: 13, color: 'var(--ink-500)', lineHeight: 1.45 }}>Đặt lịch xong, mọi người có thể xem trên website.</p>
+      <div className="px-4 pt-4 md:px-6">
+        <div className="mb-1 font-sans text-[10px] font-extrabold uppercase tracking-wider text-green-700">THÊM VÀO LỊCH</div>
+        <h2 className="m-0 mb-2 font-display text-[28px] font-black italic leading-none tracking-tight">Vòng mới<span className="text-green-500">.</span></h2>
+        <p className="m-0 mb-5 font-sans text-[13px] font-medium leading-snug text-ink-500">Đặt lịch xong, mọi người có thể xem trên website.</p>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <AdminField label="VÒNG SỐ" name="round_number" type="number" placeholder="5" hint="Tự gợi ý dựa trên mùa hiện tại." />
-          <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 12 }}>
+          <div className="grid gap-3" style={{ gridTemplateColumns: '1.4fr 1fr' }}>
             <AdminField label="NGÀY" name="date" placeholder="T7, 22/11" />
             <AdminField label="GIỜ" name="time" defaultValue="17:00" />
           </div>
           <AdminField label="SÂN" name="venue" defaultValue="Sân Hồ Tây" />
           <AdminField label="GHI CHÚ (tuỳ chọn)" name="notes" placeholder="VD: Mang theo nước, đến sớm 15p để bốc đội." multiline />
 
-          {msg && <div style={{ padding: '10px 14px', background: 'var(--green-100)', border: '1px solid var(--green-700)', borderRadius: 8, fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 13, color: 'var(--green-700)' }}>{msg}</div>}
+          {msg && <div className="rounded-lg border border-green-700 bg-green-100 px-3.5 py-2.5 font-sans text-[13px] font-bold text-green-700">{msg}</div>}
 
-          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="mt-3 flex flex-col gap-2.5">
             <AdminButton fullWidth size="lg" variant="primary" type="submit" icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>}>
               {loading ? 'Đang lưu…' : 'Lưu vòng đấu'}
             </AdminButton>

@@ -23,23 +23,29 @@ export default function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ marginTop: 32, display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <label style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-500)' }}>MẬT KHẨU ADMIN</label>
-        <div style={{ display: 'flex', alignItems: 'center', background: '#fff', border: '2px solid var(--ink-900)', borderRadius: 10, boxShadow: '0 2px 0 var(--ink-900)', padding: '0 14px', height: 50 }}>
+    <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <label className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500">MẬT KHẨU ADMIN</label>
+        <div className="flex h-[50px] items-center rounded-xl border-2 border-ink-900 bg-white px-3.5 shadow-[0_2px_0_var(--color-ink-900)]">
           <input
             type="password"
             value={password}
             onChange={e => setPassword(e.target.value)}
             placeholder="••••••••"
             autoFocus
-            style={{ all: 'unset', flex: 1, fontFamily: 'var(--font-sans)', fontWeight: 500, fontSize: 15, color: 'var(--ink-900)' }}
+            className="flex-1 font-sans text-[15px] font-medium text-ink-900 outline-none"
+            style={{ all: 'unset' }}
           />
         </div>
-        {error && <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 600, fontSize: 12, color: 'var(--red-600)' }}>{error}</span>}
+        {error && <span className="font-sans text-xs font-semibold text-red-600">{error}</span>}
       </div>
 
-      <button type="submit" disabled={loading} style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '14px 22px', fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 15, borderRadius: 10, border: '2px solid var(--ink-900)', boxShadow: '0 2px 0 var(--ink-900)', background: 'var(--green-500)', color: '#fff', opacity: loading ? 0.7 : 1 }}>
+      <button
+        type="submit"
+        disabled={loading}
+        className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-ink-900 bg-green-500 px-5 py-3.5 font-sans text-[15px] font-extrabold text-white shadow-[0_2px_0_var(--color-ink-900)] ${loading ? 'opacity-70' : ''}`}
+        style={{ all: 'unset' }}
+      >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
         {loading ? 'Đang đăng nhập…' : 'Đăng nhập'}
       </button>

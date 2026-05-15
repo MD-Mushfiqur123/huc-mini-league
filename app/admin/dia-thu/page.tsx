@@ -15,44 +15,42 @@ export default async function PlayersPage() {
 
   return (
     <AdminShell>
-      <div style={{ padding: '20px 18px 0' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 16 }}>
+      <div className="px-4 pt-5 md:px-6">
+        <div className="mb-4 flex items-end justify-between">
           <SectionHead eyebrow="ROSTER" title="Đĩa thủ" />
-          <Link href="/admin/dia-thu/them" style={{ all: 'unset', cursor: 'pointer', width: 38, height: 38, borderRadius: 999, background: 'var(--ink-900)', color: 'var(--yellow-500)', border: '2px solid var(--ink-900)', boxShadow: '0 2px 0 var(--ink-900)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Link href="/admin/dia-thu/them" className="flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-full border-2 border-ink-900 bg-ink-900 text-yellow-500 shadow-[0_2px_0_var(--color-ink-900)]" style={{ all: 'unset' }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
           </Link>
         </div>
 
-        {/* Count chips */}
-        <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+        <div className="mb-3.5 flex flex-wrap gap-2">
           <AdminChip variant="ink">TẤT CẢ · {players.length}</AdminChip>
           <AdminChip variant="soft">NAM · {males.length}</AdminChip>
           <AdminChip variant="paper">NỮ · {females.length}</AdminChip>
         </div>
 
-        {/* Player list */}
-        <div style={{ background: '#fff', border: '1px solid var(--ink-200)', borderRadius: 12, boxShadow: '0 4px 0 var(--ink-900)', overflow: 'hidden' }}>
+        <div className="overflow-hidden rounded-xl border border-ink-200 bg-white shadow-[0_4px_0_var(--color-ink-900)]">
           {players.map((p, i) => (
-            <Link key={p.id} href={`/admin/dia-thu/${p.id}/sua`} style={{ textDecoration: 'none' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderBottom: i < players.length - 1 ? '1px solid var(--ink-100)' : 'none', background: '#fff', cursor: 'pointer' }}>
-                <span style={{ width: 38, height: 38, borderRadius: 999, background: 'var(--yellow-500)', border: '2px solid var(--ink-900)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 14, color: 'var(--ink-900)', flexShrink: 0 }}>{initials(p.name)}</span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 14, color: 'var(--ink-900)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
-                  <div style={{ marginTop: 2, display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--ink-500)' }}>
-                    {p.number && <span style={{ fontWeight: 800, letterSpacing: '0.06em' }}>#{p.number}</span>}
+            <Link key={p.id} href={`/admin/dia-thu/${p.id}/sua`} className="block no-underline">
+              <div className={`flex cursor-pointer items-center gap-3 bg-white px-3.5 py-3 ${i < players.length - 1 ? 'border-b border-ink-100' : ''}`}>
+                <span className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border-2 border-ink-900 bg-yellow-500 font-display text-sm font-black italic text-ink-900">{initials(p.name)}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-sans text-sm font-extrabold text-ink-900">{p.name}</div>
+                  <div className="mt-0.5 flex items-center gap-1.5 font-sans text-[11px] text-ink-500">
+                    {p.number && <span className="font-extrabold tracking-tight">#{p.number}</span>}
                     {p.number && <span>·</span>}
-                    <span style={{ fontWeight: 700, letterSpacing: '0.08em' }}>{p.role}</span>
+                    <span className="font-bold tracking-wider">{p.role}</span>
                   </div>
                 </div>
                 <AdminChip variant={p.gender === 'female' ? 'paper' : 'soft'}>
                   {p.gender === 'female' ? 'NỮ' : 'NAM'}
                 </AdminChip>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ink-300)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink-300)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
               </div>
             </Link>
           ))}
           {players.length === 0 && (
-            <div style={{ padding: '40px 20px', textAlign: 'center', fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 14, color: 'var(--ink-500)' }}>Chưa có đĩa thủ nào.</div>
+            <div className="px-5 py-10 text-center font-sans text-sm font-bold text-ink-500">Chưa có đĩa thủ nào.</div>
           )}
         </div>
       </div>
