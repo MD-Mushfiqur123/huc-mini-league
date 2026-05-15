@@ -8,7 +8,7 @@ type SeasonTotals = { name: string; role: string; matches_played: number; g: num
 type MatchLog = { match_id: number; round_number: number; match_number: number; date: string; team: 'green' | 'red'; green_score: number | null; red_score: number | null; g: number; a: number; b: number; ta: number; d: number; stl: number; pp: number; };
 
 export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; log: MatchLog[] }) {
-  const score = computeScore(totals);
+  const score = computeScore({ c: 0, ...totals });
   const perGame = (n: number) => (n / Math.max(totals.matches_played, 1)).toFixed(1);
 
   const points = log.map(g => g.g + g.a);
@@ -138,7 +138,7 @@ function GameHistoryCard({ g }: { g: MatchLog }) {
   const result    = myScore > oppScore ? 'W' : myScore === oppScore ? 'D' : 'L';
   const label     = result === 'W' ? 'THẮNG' : result === 'L' ? 'THUA' : 'HÒA';
   const gameScore = computeMatchScore({
-    g: g.g, a: g.a, b: g.b, ta: g.ta, d: g.d, stl: g.stl,
+    g: g.g, a: g.a, b: g.b, ta: g.ta, d: g.d, stl: g.stl, c: 0,
     team_score: g.team === 'green' ? (g.green_score ?? 0) : (g.red_score ?? 0),
     opp_score:  g.team === 'green' ? (g.red_score ?? 0)   : (g.green_score ?? 0),
   });
