@@ -20,6 +20,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (match.status === 'completed') return NextResponse.json({ error: 'Match completed — edit via results endpoint' }, { status: 400 });
 
   const body = await req.json();
+  if (!Array.isArray(body.rows)) {
+    return NextResponse.json({ error: 'rows must be an array' }, { status: 400 });
+  }
   const rows = (body.rows as { player_id: string; team: string }[])
     .filter(r => r.team === 'green' || r.team === 'red')
     .map(r => ({ player_id: r.player_id, team: r.team as 'green' | 'red' }));

@@ -8,6 +8,14 @@ export async function POST(req: NextRequest) {
   if (!await getSession()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { match_id, green_score, red_score, rows } = await req.json();
+  const gs = Number(green_score);
+  const rs = Number(red_score);
+  if (!Number.isFinite(gs) || !Number.isFinite(rs)) {
+    return NextResponse.json({ error: 'Scores required' }, { status: 400 });
+  }
+  if (!Array.isArray(rows)) {
+    return NextResponse.json({ error: 'rows must be an array' }, { status: 400 });
+  }
 
   const resolved = (rows as CsvRow[]).map(r => {
     const existing = findPlayerByName(r.name);
@@ -21,6 +29,6 @@ export async function POST(req: NextRequest) {
     };
   });
 
-  saveMatchResults(Number(match_id), Number(green_score), Number(red_score), resolved);
+  saveMatchResults(Number(match_id), gs, rs, resolved);
   return NextResponse.json({ ok: true });
 }
