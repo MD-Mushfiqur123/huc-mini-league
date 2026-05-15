@@ -57,21 +57,6 @@ export default function HomePage() {
     }),
   }));
 
-  const upcomingSummaries = upcoming.slice(0, 2).map(md => ({
-    id: md.id,
-    round_number: md.round_number,
-    date: md.date,
-    status: md.status,
-    matches: getMatchesForMatchday(md.id).map(m => ({
-      id: m.id,
-      match_number: m.match_number,
-      green_score: null,
-      red_score: null,
-      status: m.status,
-      mvp_name: null,
-    })),
-  }));
-
   return (
     <>
       <NavBar season={seasonLabel} nextGame={nextGame} />
@@ -86,13 +71,6 @@ export default function HomePage() {
               <div className="flex flex-col gap-3">
                 <SidebarHeader title="Vòng gần nhất" sub={matchdaySummaries[0].date} />
                 {matchdaySummaries.map(md => <MatchdayCard key={md.id} matchday={md} />)}
-              </div>
-            )}
-
-            {upcomingSummaries.length > 0 && (
-              <div className="flex flex-col gap-3">
-                <SidebarHeader title="Sắp tới" sub={`Vòng ${upcomingSummaries[0].round_number} · ${upcomingSummaries[0].date}`} />
-                {upcomingSummaries.map(md => <MatchdayCard key={md.id} matchday={md} />)}
               </div>
             )}
           </aside>
