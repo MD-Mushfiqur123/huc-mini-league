@@ -279,7 +279,7 @@ export type PlayerMatch = {
   match_id: number;
   player_id: string;
   team: 'green' | 'red';
-  g: number; a: number; b: number; ta: number; d: number; stl: number; pp: number;
+  g: number; a: number; b: number; ta: number; d: number; stl: number; c: number; pp: number;
 };
 
 export function getRoster(matchId: number): (PlayerMatch & { name: string; gender: Gender; role: string; number: number | null })[] {
@@ -338,6 +338,7 @@ export function getSeasonLeaderboard(seasonId: number): LeaderboardEntry[] {
       COALESCE(SUM(pm.ta), 0)  AS ta,
       COALESCE(SUM(pm.d), 0)   AS d,
       COALESCE(SUM(pm.stl), 0) AS stl,
+      COALESCE(SUM(pm.c), 0)   AS c,
       COALESCE(SUM(CASE WHEN pm.team='green' THEN m.green_score - m.red_score
                         ELSE m.red_score - m.green_score END), 0) AS pd,
       COALESCE(SUM(CASE WHEN pm.team='green' THEN 1 ELSE 0 END), 0) AS apps_green,

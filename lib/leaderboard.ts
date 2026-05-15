@@ -16,6 +16,7 @@ export type LeaderboardEntry = {
   ta: number;
   d: number;
   stl: number;
+  c: number;
   pd: number;
   apps_green: number;
   apps_red: number;
@@ -25,7 +26,7 @@ export type LeaderboardEntry = {
 export type RankedEntry = LeaderboardEntry & { score: number; rank: number };
 
 export function sortLeaderboard(entries: LeaderboardEntry[]): RankedEntry[] {
-  const withScore = entries.map(e => ({ ...e, score: computeScore({ c: 0, ...e }) }));
+  const withScore = entries.map(e => ({ ...e, score: computeScore(e) }));
   withScore.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
     if (b.pp    !== a.pp)    return b.pp    - a.pp;
