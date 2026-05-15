@@ -10,6 +10,7 @@ import NavBar from '@/components/NavBar';
 import Footer from '@/components/Footer';
 import Leaderboard from '@/components/Leaderboard';
 import MatchdayCard from '@/components/MatchdayCard';
+import { RankChip } from '@/components/ui/tokens';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +39,8 @@ export default function HomePage() {
   const topG = topBy('g');
   const topA = topBy('a');
   const topB = topBy('b');
+
+  const topPP3 = [...rows].sort((a, b) => b.pp - a.pp).filter(r => r.pp > 0).slice(0, 3);
 
   const matchdays = getMatchdays(season.id);
   const completed = matchdays.filter(m => m.status === 'completed');
@@ -76,6 +79,8 @@ export default function HomePage() {
             <KingQueenPanel king={king} queen={queen} />
 
             <TopStatsPanel topG={topG} topA={topA} topB={topB} />
+
+            {topPP3.length > 0 && <TopPPPanel leaders={topPP3} />}
 
             {matchdaySummaries.length > 0 && (
               <div className="flex flex-col gap-3">
@@ -161,5 +166,29 @@ function TopStatRow({ label, abbr, leader, value }: { label: string; abbr: strin
         <span className="font-num text-xl font-black italic tabular-nums text-green-700">{value}</span>
       )}
     </Link>
+  );
+}
+
+type PPLeader = { player_id: string; name: string; pp: number };
+
+function TopPPPanel({ leaders }: { leaders: PPLeader[] }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <SidebarHeader title="Bám sân" sub="Top PP · Points Played" />
+      <div className="overflow-hidden rounded-xl border border-ink-200 bg-white shadow-[0_4px_0_var(--color-ink-900)]">
+        {leaders.map((p, i) => (
+          <div key={p.player_id}>
+            {i > 0 && <div className="h-px bg-ink-200" />}
+            <Link href={`/dia-thu/${p.player_id}`} className="flex items-center gap-3 p-4 no-underline">
+              <RankChip rank={i + 1} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-sans text-sm font-extrabold text-ink-900">{p.name}</div>
+              </div>
+              <span className="font-num text-xl font-black italic tabular-nums text-green-700">{p.pp}</span>
+            </Link>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
