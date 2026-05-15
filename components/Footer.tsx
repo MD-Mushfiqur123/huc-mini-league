@@ -11,34 +11,27 @@ export default function Footer() {
   ];
 
   return (
-    <footer style={{ borderTop: '1px solid var(--ink-200)', background: 'var(--paper)', marginTop: 32 }}>
-      <div style={{ maxWidth: 1240, margin: '0 auto', padding: '20px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 28, height: 28, borderRadius: 999, background: 'var(--green-500)', border: '2px solid var(--ink-900)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <footer className="mt-8 border-t border-ink-200 bg-paper">
+      <div className="mx-auto flex max-w-[1240px] flex-col items-start gap-4 px-4 py-5 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-6 md:px-6">
+        <div className="flex items-center gap-3">
+          <div className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-ink-900 bg-green-500">
             <Image src="/assets/turtle-logo.svg" width={22} height={22} alt="" />
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
-            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 14, letterSpacing: '-0.02em', color: 'var(--ink-900)' }}>HUC<span style={{ color: 'var(--green-500)' }}>.</span>5v5</span>
-            <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 500, fontSize: 11, color: 'var(--ink-500)' }}>Hanoi Ultimate Club · Mini Hat League</span>
+          <div className="flex flex-col leading-tight">
+            <span className="font-display text-sm font-black italic tracking-tight text-ink-900">HUC<span className="text-green-500">.</span>5v5</span>
+            <span className="font-sans text-[11px] font-medium text-ink-500">Hanoi Ultimate Club · Mini Hat League</span>
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-500)', marginRight: 4 }}>Theo dõi</span>
+        <div className="flex items-center gap-2">
+          <span className="mr-1 font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500">Theo dõi</span>
           {socials.map(s => (
-            <a key={s.id} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} className="huc-social" style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              padding: '6px 12px 6px 10px', borderRadius: 999,
-              border: '2px solid var(--ink-900)', background: '#fff',
-              boxShadow: '0 2px 0 var(--ink-900)',
-              fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 12,
-              color: 'var(--ink-900)', textDecoration: 'none',
-            }}>
+            <a key={s.id} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} className="huc-social inline-flex items-center gap-1.5 rounded-full border-2 border-ink-900 bg-white px-3 py-1.5 pl-2.5 font-sans text-xs font-bold text-ink-900 no-underline shadow-[0_2px_0_var(--color-ink-900)]">
               {s.icon}{s.label}
             </a>
           ))}
         </div>
       </div>
-      <div style={{ maxWidth: 1240, margin: '0 auto', padding: '10px 24px 22px', display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-sans)', fontWeight: 500, fontSize: 11, color: 'var(--ink-500)', borderTop: '1px dashed var(--ink-200)' }}>
+      <div className="mx-auto flex max-w-[1240px] flex-col items-start gap-1 border-t border-dashed border-ink-200 px-4 pt-2.5 pb-5 font-sans text-[11px] font-medium text-ink-500 md:flex-row md:justify-between md:px-6">
         <span>© 2026 Hanoi Ultimate Club</span>
         <span>Làm bằng ♥ tại Hà Nội</span>
       </div>
