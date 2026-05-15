@@ -65,7 +65,7 @@ export function ScoreFormula() {
       </div>
       <div className="font-sans text-xs leading-relaxed text-ink-500">
         <strong className="text-ink-900">PD</strong> = tổng (điểm đội − điểm đối thủ) qua các trận đã đấu.<br/>
-        <strong className="text-ink-900">B</strong> = blocks (chặn chuyền). <strong className="text-ink-900">D</strong> = drops (rơi đĩa khi bắt).
+        <strong className="text-ink-900">D</strong> = drops (rơi đĩa khi bắt).
       </div>
     </div>
   );
