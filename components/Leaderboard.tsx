@@ -20,6 +20,9 @@ const COLS = [
 
 type ColKey = (typeof COLS)[number]['key'] | 'score';
 
+const ROW_HEIGHT = 64;
+const HEAD_HEIGHT = 44;
+
 export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; season: string }) {
   const [sortKey, setSortKey] = useState<ColKey>('score');
 
@@ -32,15 +35,8 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
     ? ranked
     : [...ranked].sort((a, b) => (b[sortKey as keyof RankedEntry] as number) - (a[sortKey as keyof RankedEntry] as number));
 
-  const gridCols = '36px 44px 160px 64px 40px 40px 40px 40px 40px 40px';
-  const stickyRankBody = (bg: string) => `sticky left-0 z-10 ${bg}`;
-  const stickyDeltaBody = (bg: string) => `sticky left-[36px] z-10 ${bg}`;
-  const stickyNameBody = (bg: string) => `sticky left-[80px] z-10 ${bg}`;
-  const stickyScoreBody = (bg: string) => `sticky left-[240px] z-10 ${bg} border-r border-ink-200`;
-  const stickyRankHead = 'sticky left-0 z-10 bg-green-050';
-  const stickyDeltaHead = 'sticky left-[36px] z-10 bg-green-050';
-  const stickyNameHead = 'sticky left-[80px] z-10 bg-green-050';
-  const stickyScoreHead = 'sticky left-[240px] z-10 bg-green-050 border-r border-ink-200';
+  const leftCols = '36px 44px minmax(0,1fr) 64px';
+  const rightCols = 'repeat(7, 40px)';
 
   return (
     <section className="overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-[0_4px_0_var(--color-ink-900)]">
@@ -57,35 +53,47 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
         </div>
       </div>
 
-      <div className="overflow-x-auto">
-        <div className="min-w-[640px]">
-          <div className="grid items-center gap-2 border-b border-ink-200 bg-green-050 px-5 py-3 font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500 md:px-6" style={{ gridTemplateColumns: gridCols }}>
-            <div className={stickyRankHead}>#</div>
-            <div className={`${stickyDeltaHead} text-center`} title="Mức thay đổi so với vòng trước">±</div>
-            <div className={stickyNameHead}>Đĩa thủ</div>
-            <ScoreColHeader active={sortKey === 'score'} onClick={() => setSortKey('score')} cellClass={stickyScoreHead} />
-            {COLS.map(c => (
-              <ColHeader key={c.key} col={c} active={sortKey === c.key} onClick={() => setSortKey(c.key as ColKey)} />
-            ))}
+      <div className="flex">
+        <div className="shrink-0 border-r border-ink-200">
+          <div className="grid items-center gap-2 border-b border-ink-200 bg-green-050 px-5 font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500 md:px-6" style={{ gridTemplateColumns: leftCols, height: HEAD_HEIGHT }}>
+            <div>#</div>
+            <div className="text-center" title="Mức thay đổi so với vòng trước">±</div>
+            <div>Đĩa thủ</div>
+            <ScoreColHeader active={sortKey === 'score'} onClick={() => setSortKey('score')} />
           </div>
+          {sorted.map((p, i) => {
+            const rank = i + 1;
+            const delta = p.lastRank !== undefined ? p.lastRank - rank : 0;
+            const rowBg = rank <= 3 ? 'bg-green-050' : 'bg-white';
+            return (
+              <Link key={p.player_id} href={`/dia-thu/${p.player_id}`} className="block no-underline">
+                <div className={`huc-row grid cursor-pointer items-center gap-2 border-b border-ink-100 px-5 md:px-6 ${rowBg}`} style={{ gridTemplateColumns: leftCols, height: ROW_HEIGHT }}>
+                  <div><RankChip rank={rank} /></div>
+                  <RankMovement delta={delta} showDelta={sortKey === 'score' && p.lastRank !== undefined} />
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="truncate font-sans text-sm font-bold tracking-tight text-ink-900">{p.name}</span>
+                    <span className="font-sans text-[10px] font-bold uppercase tracking-wider text-ink-500">{p.role}</span>
+                  </div>
+                  <div className={`text-right font-num text-[22px] font-black italic leading-none tabular-nums ${rank === 1 ? 'text-green-700' : 'text-ink-900'}`}>{formatScore(p.score)}</div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
 
-          <div>
+        <div className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain">
+          <div style={{ minWidth: 'fit-content' }}>
+            <div className="grid items-center gap-2 border-b border-ink-200 bg-green-050 px-3 font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500" style={{ gridTemplateColumns: rightCols, height: HEAD_HEIGHT }}>
+              {COLS.map(c => (
+                <ColHeader key={c.key} col={c} active={sortKey === c.key} onClick={() => setSortKey(c.key as ColKey)} />
+              ))}
+            </div>
             {sorted.map((p, i) => {
               const rank = i + 1;
-              const delta = p.lastRank !== undefined ? p.lastRank - rank : 0;
               const rowBg = rank <= 3 ? 'bg-green-050' : 'bg-white';
               return (
                 <Link key={p.player_id} href={`/dia-thu/${p.player_id}`} className="block no-underline">
-                  <div className={`huc-row grid cursor-pointer items-center gap-2 border-b border-ink-100 px-5 py-3.5 md:px-6 ${rowBg}`} style={{ gridTemplateColumns: gridCols }}>
-                    <div className={stickyRankBody(rowBg)}><RankChip rank={rank} /></div>
-                    <div className={stickyDeltaBody(rowBg)}>
-                      <RankMovement delta={delta} showDelta={sortKey === 'score' && p.lastRank !== undefined} />
-                    </div>
-                    <div className={`${stickyNameBody(rowBg)} flex min-w-0 flex-col gap-0.5`}>
-                      <span className="truncate font-sans text-sm font-bold tracking-tight text-ink-900">{p.name}</span>
-                      <span className="font-sans text-[10px] font-bold uppercase tracking-wider text-ink-500">{p.role}</span>
-                    </div>
-                    <div className={`${stickyScoreBody(rowBg)} text-right font-num text-[22px] font-black italic leading-none tabular-nums ${rank === 1 ? 'text-green-700' : 'text-ink-900'}`}>{formatScore(p.score)}</div>
+                  <div className={`huc-row grid cursor-pointer items-center gap-2 border-b border-ink-100 px-3 ${rowBg}`} style={{ gridTemplateColumns: rightCols, height: ROW_HEIGHT }}>
                     {COLS.map(c => {
                       const v = (p as unknown as Record<string, number>)[c.key] ?? 0;
                       const active = sortKey === c.key;
@@ -128,9 +136,9 @@ function RankMovement({ delta, showDelta }: { delta: number; showDelta: boolean 
   );
 }
 
-function ScoreColHeader({ active, onClick, cellClass }: { active: boolean; onClick: () => void; cellClass?: string }) {
+function ScoreColHeader({ active, onClick }: { active: boolean; onClick: () => void }) {
   return (
-    <div className={`huc-tip relative flex justify-end ${cellClass ?? ''}`}>
+    <div className="huc-tip relative flex justify-end">
       <button onClick={onClick} className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2 py-1 font-sans text-[10px] font-black tracking-wider ${active ? 'border-ink-900 bg-ink-900 text-yellow-500' : 'border-dashed border-ink-500 bg-transparent text-ink-900'}`}>
         ĐIỂM
         <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="8" cy="8" r="6.5"/><path d="M8 6.5v.5M8 9v3" strokeLinecap="round"/><circle cx="8" cy="5.2" r="0.8" fill="currentColor"/></svg>
