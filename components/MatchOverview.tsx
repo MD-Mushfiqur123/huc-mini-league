@@ -34,46 +34,52 @@ export default function MatchOverview({ matchday, match, roster }: Props) {
     : null;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <header style={{ background: '#fff', border: '2px solid var(--ink-900)', borderRadius: 16, boxShadow: '0 4px 0 var(--ink-900)', padding: '20px 24px' }}>
-        <div style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-500)' }}>
+    <div className="flex flex-col gap-4">
+      <header className="rounded-2xl border-2 border-ink-900 bg-white p-5 shadow-[0_4px_0_var(--color-ink-900)] md:p-6">
+        <div className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">
           VÒNG {matchday.round_number} · TRẬN {match.match_number} · {matchday.date}
         </div>
-        <div style={{ marginTop: 6, display: 'flex', alignItems: 'baseline', gap: 18 }}>
-          <ScoreBadge color="var(--green-500)" win={greenWon} value={match.status === 'completed' ? gs : null} />
-          <span style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 24, color: 'var(--ink-500)' }}>vs</span>
-          <ScoreBadge color="var(--red-500)" win={redWon} value={match.status === 'completed' ? rs : null} />
+        <div className="mt-1.5 flex items-baseline gap-4 md:gap-5">
+          <ScoreBadge color="bg-green-500" win={greenWon} value={match.status === 'completed' ? gs : null} />
+          <span className="font-display text-2xl font-black italic text-ink-500">vs</span>
+          <ScoreBadge color="bg-red-500" win={redWon} value={match.status === 'completed' ? rs : null} />
         </div>
-        <div style={{ marginTop: 8, fontFamily: 'var(--font-sans)', fontWeight: 500, fontSize: 12, color: 'var(--ink-500)' }}>{matchday.venue}</div>
+        <div className="mt-2 font-sans text-xs font-medium text-ink-500">{matchday.venue}</div>
         {mvp && (
-          <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ padding: '3px 8px', background: 'var(--ink-900)', color: 'var(--yellow-500)', borderRadius: 4, fontFamily: 'var(--font-sans)', fontWeight: 900, fontSize: 10, letterSpacing: '0.08em' }}>★ MVP</span>
-            <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 14, color: 'var(--ink-900)' }}>
+          <div className="mt-3 flex items-center gap-2.5">
+            <span className="rounded bg-ink-900 px-2 py-0.5 font-sans text-[10px] font-black tracking-wider text-yellow-500">★ MVP</span>
+            <span className="font-sans text-sm font-extrabold text-ink-900">
               {roster.find(r => r.player_id === mvp.player_id)?.name}
             </span>
           </div>
         )}
       </header>
 
-      <TeamTable label="GREEN" color="var(--green-500)" textColor="var(--ink-900)" roster={roster.filter(r => r.team === 'green')} matchScores={{ team: gs, opp: rs }} mvpId={mvp?.player_id ?? null} />
-      <TeamTable label="RED"   color="var(--red-500)"   textColor="#fff"           roster={roster.filter(r => r.team === 'red')}   matchScores={{ team: rs, opp: gs }} mvpId={mvp?.player_id ?? null} />
+      <div className="flex flex-col gap-4 md:flex-row">
+        <div className="md:flex-1">
+          <TeamTable label="GREEN" bg="bg-green-500" textColor="text-ink-900" roster={roster.filter(r => r.team === 'green')} matchScores={{ team: gs, opp: rs }} mvpId={mvp?.player_id ?? null} />
+        </div>
+        <div className="md:flex-1">
+          <TeamTable label="RED"   bg="bg-red-500"   textColor="text-white"   roster={roster.filter(r => r.team === 'red')}   matchScores={{ team: rs, opp: gs }} mvpId={mvp?.player_id ?? null} />
+        </div>
+      </div>
     </div>
   );
 }
 
 function ScoreBadge({ color, win, value }: { color: string; win: boolean; value: number | null }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <span style={{ width: 32, height: 32, borderRadius: 999, background: color, border: '2px solid var(--ink-900)', opacity: value !== null && !win ? 0.5 : 1 }} />
-      <span style={{ fontFamily: 'var(--font-num)', fontVariantNumeric: 'tabular-nums', fontWeight: 900, fontStyle: 'italic', fontSize: 36, color: value !== null && win ? 'var(--ink-900)' : 'var(--ink-500)' }}>
+    <div className="flex items-center gap-2.5">
+      <span className={`h-8 w-8 rounded-full border-2 border-ink-900 ${color} ${value !== null && !win ? 'opacity-50' : ''}`} />
+      <span className={`font-num text-4xl font-black italic tabular-nums ${value !== null && win ? 'text-ink-900' : 'text-ink-500'}`}>
         {value ?? '—'}
       </span>
     </div>
   );
 }
 
-function TeamTable({ label, color, textColor, roster, matchScores, mvpId }: {
-  label: string; color: string; textColor: string;
+function TeamTable({ label, bg, textColor, roster, matchScores, mvpId }: {
+  label: string; bg: string; textColor: string;
   roster: RosterEntry[]; matchScores: { team: number; opp: number }; mvpId: string | null;
 }) {
   const enriched = roster.map(r => ({
@@ -86,33 +92,37 @@ function TeamTable({ label, color, textColor, roster, matchScores, mvpId }: {
   enriched.sort((a, b) => b.score - a.score);
 
   return (
-    <div style={{ background: '#fff', border: '1px solid var(--ink-200)', borderRadius: 14, boxShadow: '0 4px 0 var(--ink-900)', overflow: 'hidden' }}>
-      <div style={{ background: color, padding: '10px 16px', borderBottom: '2px solid var(--ink-900)', display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={{ width: 14, height: 14, borderRadius: 999, background: '#fff', border: '2px solid var(--ink-900)' }} />
-        <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 11, letterSpacing: '0.12em', color: textColor }}>{label}</span>
+    <div className="overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-[0_4px_0_var(--color-ink-900)]">
+      <div className={`flex items-center gap-2.5 border-b-2 border-ink-900 px-4 py-2.5 ${bg}`}>
+        <span className="h-3.5 w-3.5 rounded-full border-2 border-ink-900 bg-white" />
+        <span className={`font-sans text-[11px] font-extrabold tracking-wider ${textColor}`}>{label}</span>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '20px minmax(0,1fr) 60px 30px 30px 30px 30px 30px 30px 30px', gap: 6, alignItems: 'center', padding: '10px 16px', background: 'var(--green-050)', borderBottom: '1px solid var(--ink-200)', fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 9, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-500)' }}>
-        <div/>
-        <div>Đĩa thủ</div>
-        <div style={{ textAlign: 'right' }}>Điểm</div>
-        <div style={{ textAlign: 'right' }}>G</div>
-        <div style={{ textAlign: 'right' }}>A</div>
-        <div style={{ textAlign: 'right' }}>B</div>
-        <div style={{ textAlign: 'right' }}>TA</div>
-        <div style={{ textAlign: 'right' }}>D</div>
-        <div style={{ textAlign: 'right' }}>STL</div>
-        <div style={{ textAlign: 'right' }}>PP</div>
-      </div>
-      {enriched.map(r => (
-        <div key={r.player_id} style={{ display: 'grid', gridTemplateColumns: '20px minmax(0,1fr) 60px 30px 30px 30px 30px 30px 30px 30px', gap: 6, alignItems: 'center', padding: '10px 16px', borderBottom: '1px solid var(--ink-100)', background: r.player_id === mvpId ? 'var(--yellow-100)' : '#fff' }}>
-          <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 900, fontSize: 11, color: 'var(--ink-900)' }}>{r.player_id === mvpId ? '★' : ''}</span>
-          <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 13, color: 'var(--ink-900)' }}>{r.name}</span>
-          <span style={{ textAlign: 'right', fontFamily: 'var(--font-num)', fontVariantNumeric: 'tabular-nums', fontWeight: 900, fontStyle: 'italic', fontSize: 15, color: 'var(--green-700)' }}>{formatScore(r.score)}</span>
-          {(['g','a','b','ta','d','stl','pp'] as const).map(k => (
-            <span key={k} style={{ textAlign: 'right', fontFamily: 'var(--font-num)', fontVariantNumeric: 'tabular-nums', fontWeight: 700, fontSize: 13, color: 'var(--ink-700)' }}>{r[k]}</span>
+      <div className="overflow-x-auto">
+        <div className="min-w-[480px]">
+          <div className="grid items-center gap-1.5 border-b border-ink-200 bg-green-050 px-4 py-2.5 font-sans text-[9px] font-extrabold uppercase tracking-wider text-ink-500" style={{ gridTemplateColumns: '20px minmax(0,1fr) 60px 30px 30px 30px 30px 30px 30px 30px' }}>
+            <div/>
+            <div>Đĩa thủ</div>
+            <div className="text-right">Điểm</div>
+            <div className="text-right">G</div>
+            <div className="text-right">A</div>
+            <div className="text-right">B</div>
+            <div className="text-right">TA</div>
+            <div className="text-right">D</div>
+            <div className="text-right">STL</div>
+            <div className="text-right">PP</div>
+          </div>
+          {enriched.map(r => (
+            <div key={r.player_id} className={`grid items-center gap-1.5 border-b border-ink-100 px-4 py-2.5 ${r.player_id === mvpId ? 'bg-yellow-100' : 'bg-white'}`} style={{ gridTemplateColumns: '20px minmax(0,1fr) 60px 30px 30px 30px 30px 30px 30px 30px' }}>
+              <span className="font-sans text-[11px] font-black text-ink-900">{r.player_id === mvpId ? '★' : ''}</span>
+              <span className="font-sans text-[13px] font-bold text-ink-900">{r.name}</span>
+              <span className="text-right font-num text-[15px] font-black italic tabular-nums text-green-700">{formatScore(r.score)}</span>
+              {(['g','a','b','ta','d','stl','pp'] as const).map(k => (
+                <span key={k} className="text-right font-num text-[13px] font-bold tabular-nums text-ink-700">{r[k]}</span>
+              ))}
+            </div>
           ))}
         </div>
-      ))}
+      </div>
     </div>
   );
 }
