@@ -1,0 +1,52 @@
+/* Shared preview card base — used by every preview/*.html */
+@import url('../colors_and_type.css');
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--fg-1);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+body {
+  padding: 24px;
+  box-sizing: border-box;
+  min-height: 100%;
+}
+.card-stack { display: flex; flex-direction: column; gap: 16px; }
+.row { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
+.swatch {
+  width: 100%;
+  border-radius: var(--r-sm);
+  border: 1px solid rgba(15,20,16,0.08);
+  box-sizing: border-box;
+}
+.swatch.tall { aspect-ratio: 1.4 / 1; }
+.lbl-eyebrow {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-500);
+}
+.lbl-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-900);
+  letter-spacing: -0.01em;
+}
+.lbl-hex {
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-500);
+  font-family: var(--font-num);
+}
+.tile {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

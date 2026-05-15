@@ -1,0 +1,252 @@
+/* ============================================================
+   HUC Mini League — Colors & Type
+   ============================================================
+   Design tokens for the Hanoi Ultimate Club 5v5 mini-league.
+   Mood: exciting, simple, sharp. Lifted from the TURTLE team
+   logo (light green + deep green) with red & yellow accents.
+   ============================================================ */
+
+/* ---------- Be Vietnam Pro — local files ---------- */
+@font-face { font-family: 'Be Vietnam Pro'; font-style: normal; font-weight: 100; font-display: swap; src: url('fonts/BeVietnamPro-Thin.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-style: italic; font-weight: 100; font-display: swap; src: url('fonts/BeVietnamPro-ThinItalic.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-style: normal; font-weight: 200; font-display: swap; src: url('fonts/BeVietnamPro-ExtraLight.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-style: italic; font-weight: 200; font-display: swap; src: url('fonts/BeVietnamPro-ExtraLightItalic.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-style: normal; font-weight: 300; font-display: swap; src: url('fonts/BeVietnamPro-Light.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-style: italic; font-weight: 300; font-display: swap; src: url('fonts/BeVietnamPro-LightItalic.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/BeVietnamPro-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-style: italic; font-weight: 400; font-display: swap; src: url('fonts/BeVietnamPro-Italic.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/BeVietnamPro-Medium.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-style: italic; font-weight: 500; font-display: swap; src: url('fonts/BeVietnamPro-MediumItalic.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/BeVietnamPro-SemiBold.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-style: italic; font-weight: 600; font-display: swap; src: url('fonts/BeVietnamPro-SemiBoldItalic.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/BeVietnamPro-Bold.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-style: italic; font-weight: 700; font-display: swap; src: url('fonts/BeVietnamPro-BoldItalic.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-style: normal; font-weight: 800; font-display: swap; src: url('fonts/BeVietnamPro-ExtraBold.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-style: italic; font-weight: 800; font-display: swap; src: url('fonts/BeVietnamPro-ExtraBoldItalic.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-style: normal; font-weight: 900; font-display: swap; src: url('fonts/BeVietnamPro-Black.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-style: italic; font-weight: 900; font-display: swap; src: url('fonts/BeVietnamPro-BlackItalic.ttf') format('truetype'); }
+
+:root {
+  /* ---------- Brand greens (from the TURTLE logo) ---------- */
+  --green-500: #74BB01;     /* primary — pitch green */
+  --green-600: #5FA000;     /* hover / pressed */
+  --green-700: #3C813D;     /* deep green — shell */
+  --green-800: #1F4D1F;     /* darkest — headlines on light */
+  --green-300: #B5DF4D;     /* soft hover tint */
+  --green-100: #E8F5D2;     /* surface tint */
+  --green-050: #F4FAE6;     /* page tint */
+
+  /* ---------- Accents (excitement) ---------- */
+  --red-500:    #E5342B;    /* loss / hot streak / danger */
+  --red-600:    #C42118;
+  --red-100:    #FDE2E0;
+
+  --yellow-500: #FFD11A;    /* MVP / highlight / draw */
+  --yellow-600: #E6B800;
+  --yellow-100: #FFF6CC;
+
+  /* ---------- Neutrals ---------- */
+  --ink-900: #0F1410;       /* primary text */
+  --ink-700: #2A332B;       /* secondary text */
+  --ink-500: #5C6B5E;       /* muted */
+  --ink-300: #A8B3A9;       /* disabled / dividers */
+  --ink-200: #D6DCD3;       /* hairline */
+  --ink-100: #ECEFE8;       /* surface */
+  --paper:   #FAFBF6;       /* page background — warm off-white */
+  --white:   #FFFFFF;
+
+  /* ---------- Semantic aliases ---------- */
+  --fg-1:    var(--ink-900);
+  --fg-2:    var(--ink-700);
+  --fg-3:    var(--ink-500);
+  --fg-on-green: var(--white);
+
+  --bg-page: var(--paper);
+  --bg-card: var(--white);
+  --bg-tint: var(--green-100);
+
+  --brand:        var(--green-500);
+  --brand-deep:   var(--green-700);
+  --accent-win:   var(--green-500);
+  --accent-loss:  var(--red-500);
+  --accent-draw:  var(--yellow-500);
+  --accent-mvp:   var(--yellow-500);
+
+  --border-hair:  var(--ink-200);
+  --border-card:  var(--ink-100);
+  --border-strong:var(--ink-900);
+
+  /* ---------- Spacing scale ---------- */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10:40px;
+  --s-12:48px;
+  --s-16:64px;
+
+  /* ---------- Radii ---------- */
+  --r-xs:  4px;
+  --r-sm:  8px;
+  --r-md:  12px;
+  --r-lg:  16px;
+  --r-xl:  24px;
+  --r-pill: 999px;
+
+  /* ---------- Borders ---------- */
+  --bw-hair:   1px;
+  --bw-sharp:  2px;     /* the "sharp" line we use a lot */
+  --bw-thick:  3px;
+
+  /* ---------- Shadows ---------- */
+  --shadow-1: 0 1px 0 var(--ink-200);
+  --shadow-2: 0 2px 0 var(--ink-900);                       /* signature sharp drop */
+  --shadow-3: 0 4px 0 var(--ink-900);                       /* card lift */
+  --shadow-pop: 0 6px 24px -8px rgba(15,20,16,0.18);
+  --shadow-inset-tint: inset 0 0 0 2px var(--green-500);
+
+  /* ---------- Type ---------- */
+  --font-sans:    'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-num:     'Be Vietnam Pro', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --lh-tight: 1.05;
+  --lh-snug:  1.2;
+  --lh-base:  1.45;
+  --lh-loose: 1.6;
+
+  --ls-tight:  -0.02em;
+  --ls-snug:   -0.01em;
+  --ls-base:   0;
+  --ls-wide:   0.08em;
+  --ls-shout:  0.14em;
+
+  /* ---------- Motion ---------- */
+  --ease-out:  cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-pop:  cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast:  120ms;
+  --dur-base:  200ms;
+  --dur-slow:  360ms;
+}
+
+/* ============================================================
+   Semantic type styles
+   Apply via class or by tag in product surfaces.
+   ============================================================ */
+
+.t-shout,        /* eyebrow / section label — UPPERCASE */
+.eyebrow {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 12px;
+  line-height: var(--lh-snug);
+  letter-spacing: var(--ls-shout);
+  text-transform: uppercase;
+  color: var(--brand-deep);
+}
+
+.t-display-xl,
+h1.display {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(48px, 7vw, 96px);
+  line-height: 0.95;
+  letter-spacing: var(--ls-tight);
+  color: var(--fg-1);
+  font-style: italic;
+}
+
+.t-h1, h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 40px;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-tight);
+  color: var(--fg-1);
+}
+
+.t-h2, h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 28px;
+  line-height: var(--lh-snug);
+  letter-spacing: var(--ls-snug);
+  color: var(--fg-1);
+}
+
+.t-h3, h3 {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: var(--lh-snug);
+  color: var(--fg-1);
+}
+
+.t-h4, h4 {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: var(--lh-snug);
+  color: var(--fg-1);
+}
+
+.t-body, p {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: var(--lh-base);
+  color: var(--fg-2);
+}
+
+.t-body-strong { font-weight: 600; color: var(--fg-1); }
+
+.t-caption, small {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: var(--lh-snug);
+  color: var(--fg-3);
+}
+
+/* Stats numerals — used in leaderboards. Tabular for column alignment. */
+.t-stat {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: var(--ls-snug);
+  color: var(--fg-1);
+}
+
+.t-stat-xl {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  font-style: italic;
+  font-size: 56px;
+  line-height: 1;
+  letter-spacing: var(--ls-tight);
+  color: var(--fg-1);
+}
+
+.t-stat-sm {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--fg-2);
+}
+
+/* Player names / table rows */
+.t-name {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: var(--ls-snug);
+  color: var(--fg-1);
+}

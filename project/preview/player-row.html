@@ -1,0 +1,46 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="_card.css">
+<style>
+  .row {
+    display:grid;
+    grid-template-columns:30px minmax(170px,1fr) 60px repeat(7, 36px);
+    align-items:center;
+    gap:10px;
+    padding:14px 18px;
+    background:#fff;
+    border:1px solid var(--ink-200);
+    border-radius:10px;
+    box-shadow:0 2px 0 var(--ink-900);
+  }
+  .rk { width:26px;height:26px;border-radius:999px;background:var(--yellow-500);display:flex;align-items:center;justify-content:center;font-family:var(--font-num);font-weight:900;font-style:italic;font-size:13px;border:2px solid var(--ink-900);color:var(--ink-900);}
+  .nm { font-family:var(--font-sans);font-weight:700;font-size:15px;letter-spacing:-0.01em;color:var(--ink-900);line-height:1.1;}
+  .pos { margin-top:3px;font-family:var(--font-sans);font-weight:800;font-size:10px;letter-spacing:0.12em;color:var(--ink-500);text-transform:uppercase;}
+  .sc { font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:900;font-style:italic;font-size:22px;line-height:1;letter-spacing:-0.02em;text-align:right;color:var(--green-700);}
+  .sc-lbl { margin-top:3px;font-family:var(--font-sans);font-weight:800;font-size:9px;letter-spacing:0.14em;color:var(--ink-500);text-transform:uppercase;text-align:right;}
+  .st { font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:800;font-size:16px;line-height:1;text-align:right;color:var(--ink-900);}
+  .st-lbl { margin-top:5px;font-family:var(--font-sans);font-weight:800;font-size:9px;letter-spacing:0.12em;color:var(--ink-500);text-transform:uppercase;text-align:right;}
+  .col { display:flex;flex-direction:column;align-items:flex-end;}
+  .col.l { align-items:flex-start;}
+</style></head>
+<body style="padding:18px 12px;">
+
+<div class="row">
+  <span class="rk">1</span>
+
+  <div class="col l">
+    <span class="nm">Quang Nguyễn Trân</span>
+    <span class="pos">HANDLER</span>
+  </div>
+
+  <div class="col"><span class="sc">45.5</span><span class="sc-lbl">ĐIỂM</span></div>
+
+  <div class="col"><span class="st">28</span><span class="st-lbl">G</span></div>
+  <div class="col"><span class="st">14</span><span class="st-lbl">A</span></div>
+  <div class="col"><span class="st">5</span><span class="st-lbl">B</span></div>
+  <div class="col"><span class="st">9</span><span class="st-lbl">D</span></div>
+  <div class="col"><span class="st">4</span><span class="st-lbl">T</span></div>
+  <div class="col"><span class="st">1</span><span class="st-lbl">STL</span></div>
+  <div class="col"><span class="st">62</span><span class="st-lbl">PP</span></div>
+</div>
+
+</body></html>

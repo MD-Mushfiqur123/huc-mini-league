@@ -1,0 +1,29 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="_card.css">
+<style>
+  .chip { display:inline-flex;align-items:center;gap:6px;padding:4px 10px;font-family:var(--font-sans);font-weight:700;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;border:2px solid var(--ink-900);border-radius:999px;background:#fff;color:var(--ink-900);box-shadow:0 2px 0 var(--ink-900);}
+  .chip.win { background:var(--green-500);color:#fff;}
+  .chip.loss { background:var(--red-500);color:#fff;}
+  .chip.draw { background:var(--yellow-500);}
+  .chip.mvp { background:var(--ink-900);color:var(--yellow-500);}
+  .badge-team { display:inline-flex;align-items:center;gap:6px;padding:2px 8px 2px 4px;background:#fff;border:2px solid var(--ink-900);border-radius:6px;font-weight:800;font-size:12px;letter-spacing:0.04em;}
+  .badge-team .dot { width:14px;height:14px;border-radius:999px;}
+</style></head>
+<body style="padding:24px;">
+<div style="display:flex;flex-direction:column;gap:14px;">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <span class="chip win">W</span>
+    <span class="chip loss">L</span>
+    <span class="chip draw">D</span>
+    <span class="chip mvp">★ MVP</span>
+    <span class="chip">3-game streak</span>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <span class="badge-team"><span class="dot" style="background:var(--green-500);"></span>TURTLE</span>
+    <span class="badge-team"><span class="dot" style="background:var(--red-500);"></span>SHARKS</span>
+    <span class="badge-team"><span class="dot" style="background:var(--yellow-500);"></span>HORNETS</span>
+    <span class="badge-team"><span class="dot" style="background:var(--ink-900);"></span>RAVENS</span>
+  </div>
+  <div class="lbl-hex">chips · 999px radius, 2px border, 2px offset shadow · team badges · 6px radius</div>
+</div>
+</body></html>

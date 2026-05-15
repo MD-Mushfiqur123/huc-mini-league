@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>HUC Mini League — Admin Portal</title>
+  <link rel="stylesheet" href="../../colors_and_type.css" />
+  <style>
+    html, body { margin: 0; padding: 0; background: var(--ink-100); overflow: hidden; height: 100vh; }
+    body { font-family: var(--font-sans); color: var(--ink-900); -webkit-font-smoothing: antialiased; }
+    #root { width: 100vw; height: 100vh; }
+
+    /* the inside of every iPhone frame */
+    .admin-stage {
+      width: 100%; height: 100%;
+      background: var(--paper);
+      position: relative;
+      font-family: var(--font-sans);
+    }
+
+    /* Hide scrollbars inside the device for cleaner look — content still scrolls. */
+    .admin-stage *::-webkit-scrollbar { width: 0; height: 0; }
+  </style>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel" src="design-canvas.jsx"></script>
+  <script type="text/babel" src="ios-frame.jsx"></script>
+  <script type="text/babel" src="_admin.jsx"></script>
+  <script type="text/babel" src="screens.jsx"></script>
+
+  <script type="text/babel">
+    // ──────────────────────────────────────────────────────────
+    // Wrap each admin screen in an iPhone frame inside an artboard.
+    // The iOS frame is 402×874; we give the artboard enough headroom
+    // for the device bezel chrome (≈420×900).
+    // ──────────────────────────────────────────────────────────
+    const PHONE_W = 402;
+    const PHONE_H = 874;
+    const ARTBOARD_W = 432;
+    const ARTBOARD_H = 916;
+
+    // DesignCanvas's walker checks `child.type === DCArtboard` literally —
+    // a wrapper component gets skipped. So we inline DCArtboard directly and
+    // use a Phone() render helper for the inner device-frame chrome.
+    function Phone({ children, dark = false }) {
+      return (
+        <div style={{
+          width: ARTBOARD_W, height: ARTBOARD_H,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <IOSDevice width={PHONE_W} height={PHONE_H} dark={dark}>
+            <div className="admin-stage">{children}</div>
+          </IOSDevice>
+        </div>
+      );
+    }
+
+    function App() {
+      const ab = { width: ARTBOARD_W, height: ARTBOARD_H, style: { background: 'var(--ink-100)' } };
+      return (
+        <DesignCanvas
+          title={<span>
+            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', letterSpacing: '-0.02em' }}>HUC<span style={{ color: 'var(--green-500)' }}>.</span>5v5</span>
+            <span style={{ marginLeft: 10, fontWeight: 800, fontSize: 11, letterSpacing: '0.16em', color: 'var(--ink-500)' }}>ADMIN PORTAL</span>
+          </span>}
+          subtitle="Mobile screens · pitch-side ops · Mùa 3"
+        >
+          <DCSection id="auth" title="1 · Đăng nhập" subtitle="Cổng vào — admin only">
+            <DCArtboard id="login" label="A · Login" {...ab}><Phone><ScreenLogin /></Phone></DCArtboard>
+          </DCSection>
+
+          <DCSection id="schedule" title="2 · Lịch trận" subtitle="Manage matchdays · upcoming + past">
+            <DCArtboard id="schedule-list" label="B · Lịch trận" {...ab}><Phone><ScreenSchedule /></Phone></DCArtboard>
+            <DCArtboard id="schedule-new"  label="C · Vòng mới · Form" {...ab}><Phone><ScreenCreateMatchday /></Phone></DCArtboard>
+          </DCSection>
+
+          <DCSection id="results" title="3 · Ghi kết quả · CSV" subtitle="Upload → preview → confirm">
+            <DCArtboard id="upload-empty"   label="D · Tải CSV · trống" {...ab}><Phone><ScreenUploadEmpty /></Phone></DCArtboard>
+            <DCArtboard id="upload-preview" label="E · Xem trước · trước khi lưu" {...ab}><Phone><ScreenUploadPreview /></Phone></DCArtboard>
+          </DCSection>
+
+          <DCSection id="players" title="4 · Đĩa thủ" subtitle="Roster · add / archive">
+            <DCArtboard id="players-list" label="F · Roster" {...ab}><Phone><ScreenPlayers /></Phone></DCArtboard>
+            <DCArtboard id="players-new"  label="G · Thêm đĩa thủ · Form" {...ab}><Phone><ScreenAddPlayer /></Phone></DCArtboard>
+          </DCSection>
+
+          <DCSection id="seasons" title="5 · Mùa giải" subtitle="Empty → current → archive">
+            <DCArtboard id="season-zero" label="H · Mùa 0 · trước khi khởi động" {...ab}><Phone><ScreenSeasonZero /></Phone></DCArtboard>
+            <DCArtboard id="seasons" label="I · Mùa giải · đang diễn ra" {...ab}><Phone><ScreenSeasons /></Phone></DCArtboard>
+          </DCSection>
+        </DesignCanvas>
+      );
+    }
+
+    // Wait for all script-injected globals to land before mounting.
+    const wait = setInterval(() => {
+      if (window.DesignCanvas && window.IOSDevice && window.AdminScreen && window.ScreenLogin) {
+        clearInterval(wait);
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+      }
+    }, 30);
+  </script>
+</body>
+</html>

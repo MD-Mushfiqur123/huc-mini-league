@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>HUC Hat League — Bảng xếp hạng</title>
+  <link rel="stylesheet" href="../../colors_and_type.css" />
+  <style>
+    html, body { margin: 0; padding: 0; background: var(--paper); }
+    body { font-family: var(--font-sans); color: var(--ink-900); -webkit-font-smoothing: antialiased; min-height: 100vh; }
+    .huc-row:hover { background: var(--green-100) !important; }
+    .huc-btn:hover { transform: translateY(-1px); }
+    .huc-btn:active { transform: translateY(2px); box-shadow: 0 0 0 var(--ink-900) !important; }
+    .huc-shell { max-width: 1240px; margin: 0 auto; padding: 28px 24px 56px; }
+    .huc-social:hover { transform: translateY(-1px); background: var(--green-100) !important; }
+    .huc-social:active { transform: translateY(2px); box-shadow: 0 0 0 var(--ink-900) !important; }
+    .huc-grid { display: grid; grid-template-columns: 1fr 360px; gap: 24px; align-items: start; }
+    @media (max-width: 980px) { .huc-grid { grid-template-columns: 1fr; } }
+  </style>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="data.js"></script>
+  <script type="text/babel" src="_helpers.jsx"></script>
+  <script type="text/babel" src="NavBar.jsx"></script>
+  <script type="text/babel" src="Leaderboard.jsx"></script>
+  <script type="text/babel" src="MatchdayCard.jsx"></script>
+  <script type="text/babel" src="PlayerProfile.jsx"></script>
+
+  <script type="text/babel">
+    function App() {
+      const [view, setView] = React.useState('leaderboard');
+      const [activePlayer, setActivePlayer] = React.useState(null);
+      const [sortKey, setSortKey] = React.useState('score');
+      const [toast, setToast] = React.useState(null);
+
+      const triggerLogGame = () => {
+        setToast('Form ghi trận sẽ mở ở đây · prototype only');
+        setTimeout(() => setToast(null), 2400);
+      };
+
+      // Esc returns from profile
+      React.useEffect(() => {
+        const fn = (e) => { if (e.key === 'Escape' && activePlayer) setActivePlayer(null); };
+        window.addEventListener('keydown', fn);
+        return () => window.removeEventListener('keydown', fn);
+      }, [activePlayer]);
+
+      const onProfileBack = () => setActivePlayer(null);
+
+      const recentGames = window.HUC_DATA.games.slice(0, 4);
+
+      return (
+        <>
+          <NavBar
+            view={activePlayer ? null : view}
+            setView={(v) => { setActivePlayer(null); setView(v); }}
+            onAddGame={triggerLogGame}
+          />
+          <main className="huc-shell">
+            {activePlayer ? (
+              <PlayerProfile playerId={activePlayer} onBack={onProfileBack} />
+            ) : view === 'leaderboard' ? (
+              <div className="huc-grid">
+                <Leaderboard onPlayerClick={setActivePlayer} sortKey={sortKey} setSortKey={setSortKey} />
+
+                <aside style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  <SidebarHeader title="Vòng 4 — Tóm tắt" sub="T7, 18/11 · Sân Hồ Tây" />
+                  {recentGames.filter(g => g.md === 4).map(g => <MatchdayCard key={g.id} game={g} />)}
+
+                  <SidebarHeader title="Phân bố đội" sub="Số trận theo đội · cả mùa" />
+                  <HatDistribution />
+
+                  <SidebarHeader title="Trận trước" sub={`Vòng ${recentGames[1].md} · ${recentGames[1].date}`} />
+                  {recentGames.filter(g => g.md === 3).map(g => <MatchdayCard key={g.id} game={g} />)}
+                </aside>
+              </div>
+            ) : view === 'matchdays' ? <MatchdaysView /> : null}
+          </main>
+
+          {toast && (
+            <div style={{
+              position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
+              background: 'var(--ink-900)', color: '#fff',
+              padding: '12px 18px', borderRadius: 8,
+              boxShadow: '0 6px 24px -8px rgba(15,20,16,0.5)',
+              fontFamily: 'var(--font-sans)', fontWeight: 600, fontSize: 13,
+              zIndex: 100, display: 'flex', alignItems: 'center', gap: 10,
+            }}>
+              <span style={{ width: 8, height: 8, borderRadius: 999, background: 'var(--green-500)' }} />
+              {toast}
+            </div>
+          )}
+
+          <Footer />
+        </>
+      );
+    }
+
+    // Site footer — sharp-edge hairline strip, HUC mark on the left, media
+    // links on the right. Facebook and YouTube placeholders for now; add more
+    // by extending the `socials` array.
+    function Footer() {
+      const socials = [
+        { id: 'facebook', label: 'Facebook', href: '#', icon: (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+        )},
+        { id: 'youtube', label: 'YouTube', href: '#', icon: (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg>
+        )},
+        // Reserve slots: add { id, label, href, icon } here when the league
+        // sets up Instagram, TikTok, Zalo, etc.
+      ];
+      return (
+        <footer style={{
+          borderTop: '1px solid var(--ink-200)',
+          background: 'var(--paper)',
+          marginTop: 32,
+        }}>
+          <div style={{
+            maxWidth: 1240, margin: '0 auto',
+            padding: '20px 24px',
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24,
+            flexWrap: 'wrap',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div style={{
+                width: 28, height: 28, borderRadius: 999, background: 'var(--green-500)',
+                border: '2px solid var(--ink-900)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                <img src="../../assets/turtle-logo.svg" style={{ width: 22, height: 22 }} alt="" />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
+                <span style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 14, letterSpacing: '-0.02em', color: 'var(--ink-900)' }}>HUC<span style={{ color: 'var(--green-500)' }}>.</span>5v5</span>
+                <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 500, fontSize: 11, color: 'var(--ink-500)' }}>Hanoi Ultimate Club · Mini Hat League</span>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{
+                fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 10,
+                letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-500)',
+                marginRight: 4,
+              }}>Theo dõi</span>
+              {socials.map(s => (
+                <a key={s.id} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label}
+                  className="huc-social"
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 6,
+                    padding: '6px 12px 6px 10px', borderRadius: 999,
+                    border: '2px solid var(--ink-900)', background: '#fff',
+                    boxShadow: '0 2px 0 var(--ink-900)',
+                    fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 12,
+                    color: 'var(--ink-900)', textDecoration: 'none',
+                    letterSpacing: '-0.01em',
+                    transition: 'all 120ms cubic-bezier(0.2,0.7,0.2,1)',
+                  }}>
+                  {s.icon}
+                  {s.label}
+                </a>
+              ))}
+            </div>
+          </div>
+          <div style={{
+            maxWidth: 1240, margin: '0 auto',
+            padding: '10px 24px 22px',
+            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+            fontFamily: 'var(--font-sans)', fontWeight: 500, fontSize: 11, color: 'var(--ink-500)',
+            borderTop: '1px dashed var(--ink-200)',
+          }}>
+            <span>© 2026 Hanoi Ultimate Club</span>
+            <span>Làm bằng ♥ tại Hà Nội</span>
+          </div>
+        </footer>
+      );
+    }
+
+    function SidebarHeader({ title, sub }) {
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '0 4px' }}>
+          <h3 style={{ margin: 0, fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 18, color: 'var(--ink-900)', letterSpacing: '-0.01em' }}>{title}</h3>
+          <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 500, fontSize: 12, color: 'var(--ink-500)' }}>{sub}</span>
+        </div>
+      );
+    }
+
+    // Top contributors per team — a quick "who plays for whom most" panel
+    function HatDistribution() {
+      const players = [...window.HUC_DATA.players];
+      const greenHeavy = players.filter(p => p.apps.green > p.apps.red).sort((a,b) => b.apps.green - a.apps.green).slice(0, 4);
+      const redHeavy   = players.filter(p => p.apps.red > p.apps.green).sort((a,b) => b.apps.red - a.apps.red).slice(0, 4);
+      return (
+        <div style={{ background: '#fff', border: '1px solid var(--ink-200)', borderRadius: 12, boxShadow: '0 4px 0 var(--ink-900)', overflow: 'hidden' }}>
+          <TeamRoster team="green" players={greenHeavy} />
+          <div style={{ height: 1, background: 'var(--ink-200)' }} />
+          <TeamRoster team="red"   players={redHeavy} />
+        </div>
+      );
+    }
+
+    function TeamRoster({ team, players }) {
+      const t = HUC_TEAM(team);
+      const onColor = team === 'red' ? '#fff' : 'var(--ink-900)';
+      return (
+        <div>
+          <div style={{
+            background: t.color, padding: '10px 14px',
+            display: 'flex', alignItems: 'center', gap: 10,
+            borderBottom: '1px solid var(--ink-200)',
+          }}>
+            <span style={{ width: 14, height: 14, borderRadius: 999, background: '#fff', border: '2px solid var(--ink-900)', flex: '0 0 auto' }} />
+            <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: 10, letterSpacing: '0.12em', color: onColor, textTransform: 'uppercase' }}>HAY ĐẤU CHO ĐỘI NÀY</span>
+          </div>
+          <ul style={{ margin: 0, padding: '8px 14px', listStyle: 'none' }}>
+            {players.map(p => (
+              <li key={p.id} style={{
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                padding: '6px 0', fontFamily: 'var(--font-sans)',
+              }}>
+                <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--ink-900)' }}>{p.name}</span>
+                <span style={{ fontFamily: 'var(--font-num)', fontWeight: 800, fontSize: 12, color: 'var(--ink-500)' }}>{p.apps[team]} trận</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    }
+
+    function MatchdaysView() {
+      const grouped = {};
+      window.HUC_DATA.games.forEach(g => { (grouped[g.md] = grouped[g.md] || []).push(g); });
+      const mds = Object.keys(grouped).sort((a, b) => b - a);
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
+          {mds.map(md => (
+            <section key={md}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 14 }}>
+                <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 900, fontStyle: 'italic', fontSize: 36, letterSpacing: '-0.025em' }}>
+                  Vòng {md}<span style={{ color: 'var(--green-500)' }}>.</span>
+                </h2>
+                <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 600, fontSize: 13, color: 'var(--ink-500)' }}>{grouped[md][0].date}</span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 16 }}>
+                {grouped[md].map(g => <MatchdayCard key={g.id} game={g} />)}
+              </div>
+            </section>
+          ))}
+        </div>
+      );
+    }
+
+    const wait = setInterval(() => {
+      if (window.NavBar && window.Leaderboard && window.MatchdayCard && window.PlayerProfile) {
+        clearInterval(wait);
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+      }
+    }, 30);
+  </script>
+</body>
+</html>
