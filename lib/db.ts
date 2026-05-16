@@ -4,7 +4,7 @@ import fs from 'fs';
 import { deriveMatchMvp, type MatchPlayerRow } from './mvp';
 import type { Gender, LeaderboardEntry } from './leaderboard';
 
-const DB_PATH = path.join(process.cwd(), 'data', 'huc.db');
+const DB_PATH = process.env.HUC_DB_PATH ?? path.join(process.cwd(), 'data', 'huc.db');
 
 let _db: Database.Database | null = null;
 
