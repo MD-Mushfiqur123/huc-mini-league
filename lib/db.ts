@@ -412,3 +412,8 @@ export function getMatchMvp(matchId: number): string | null {
   );
   return mvp?.player_id ?? null;
 }
+
+export function finishMatch(matchId: number): void {
+  getDb().prepare(`UPDATE matches SET status = 'completed' WHERE id = ?`).run(matchId);
+  // Seam: future auto-draft hook subscribes here.
+}
