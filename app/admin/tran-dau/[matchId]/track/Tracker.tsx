@@ -111,8 +111,8 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       if (!p) return;
       setPhase({
         kind: 'ACTIVE_POINT',
-        lineGreen: p.participants_green.slice(0, 5),
-        lineRed:   p.participants_red.slice(0, 5),
+        lineGreen: p.participants_green,
+        lineRed:   p.participants_red,
         participantsGreen: p.participants_green,
         participantsRed:   p.participants_red,
         tallies: structuredClone(p.tallies),
@@ -160,6 +160,44 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
 
   if (phase.kind === 'ACTIVE_POINT') {
     const ap = phase;
+
+    // Sub picker takes precedence when activated mid-point.
+    if (subFor) {
+      const teamPool = subFor.team === 'green'
+        ? initial.roster.filter(r => r.team === 'green').filter(r => !ap.lineGreen.includes(r.player_id))
+        : initial.roster.filter(r => r.team === 'red').filter(r => !ap.lineRed.includes(r.player_id));
+      const swap = (newPid: string) => {
+        const isGreen = subFor.team === 'green';
+        if (isGreen) {
+          const nextLine = ap.lineGreen.map(x => x === subFor.pid ? newPid : x);
+          const nextParticipants = ap.participantsGreen.includes(newPid)
+            ? ap.participantsGreen
+            : [...ap.participantsGreen, newPid];
+          setPhase({ ...ap, lineGreen: nextLine, participantsGreen: nextParticipants });
+        } else {
+          const nextLine = ap.lineRed.map(x => x === subFor.pid ? newPid : x);
+          const nextParticipants = ap.participantsRed.includes(newPid)
+            ? ap.participantsRed
+            : [...ap.participantsRed, newPid];
+          setPhase({ ...ap, lineRed: nextLine, participantsRed: nextParticipants });
+        }
+        setSubFor(null);
+      };
+      return (
+        <div className="flex flex-col gap-3 px-4 py-5">
+          <h3 className="font-sans text-[12px] font-extrabold uppercase tracking-wider text-ink-500">Thay người vào</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {teamPool.map(p => (
+              <button key={p.player_id} type="button" onClick={() => swap(p.player_id)} className="rounded-xl border-2 border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]">
+                {p.name}
+              </button>
+            ))}
+          </div>
+          <AdminButton variant="ghost" onClick={() => setSubFor(null)}>Huỷ</AdminButton>
+        </div>
+      );
+    }
+
     const tap = (pid: string, key: keyof Tally) => {
       if (key === 'g') {
         setPhase({ kind: 'GOAL_PROMPT', scorer: pid, activePoint: ap });
@@ -294,43 +332,6 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
           <AdminButton fullWidth variant="danger" onClick={() => commit(null, true)}>⚡ Callahan</AdminButton>
         </div>
         <AdminButton variant="ghost" onClick={() => setPhase(gp.activePoint)}>Quay lại điểm</AdminButton>
-      </div>
-    );
-  }
-
-  if ((phase as Phase).kind === 'ACTIVE_POINT' && subFor) {
-    const ap = phase as ActivePoint;
-    const teamPool = subFor.team === 'green'
-      ? initial.roster.filter(r => r.team === 'green').filter(r => !ap.lineGreen.includes(r.player_id))
-      : initial.roster.filter(r => r.team === 'red').filter(r => !ap.lineRed.includes(r.player_id));
-    const swap = (newPid: string) => {
-      const isGreen = subFor.team === 'green';
-      if (isGreen) {
-        const nextLine = ap.lineGreen.map(x => x === subFor.pid ? newPid : x);
-        const nextParticipants = ap.participantsGreen.includes(newPid)
-          ? ap.participantsGreen
-          : [...ap.participantsGreen, newPid];
-        setPhase({ ...ap, lineGreen: nextLine, participantsGreen: nextParticipants });
-      } else {
-        const nextLine = ap.lineRed.map(x => x === subFor.pid ? newPid : x);
-        const nextParticipants = ap.participantsRed.includes(newPid)
-          ? ap.participantsRed
-          : [...ap.participantsRed, newPid];
-        setPhase({ ...ap, lineRed: nextLine, participantsRed: nextParticipants });
-      }
-      setSubFor(null);
-    };
-    return (
-      <div className="flex flex-col gap-3 px-4 py-5">
-        <h3 className="font-sans text-[12px] font-extrabold uppercase tracking-wider text-ink-500">Thay người vào</h3>
-        <div className="grid grid-cols-2 gap-2">
-          {teamPool.map(p => (
-            <button key={p.player_id} type="button" onClick={() => swap(p.player_id)} className="rounded-xl border-2 border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]">
-              {p.name}
-            </button>
-          ))}
-        </div>
-        <AdminButton variant="ghost" onClick={() => setSubFor(null)}>Huỷ</AdminButton>
       </div>
     );
   }
