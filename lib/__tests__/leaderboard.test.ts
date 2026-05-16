@@ -9,7 +9,7 @@ function row(over: Partial<LeaderboardEntry>): LeaderboardEntry {
     role: 'HANDLER',
     number: null,
     matches_played: 0,
-    pp: 0, g: 0, a: 0, b: 0, ta: 0, d: 0, stl: 0,
+    pp: 0, g: 0, a: 0, b: 0, ta: 0, d: 0, stl: 0, c: 0,
     pd: 0, apps_green: 0, apps_red: 0,
     ...over,
   };
@@ -59,5 +59,14 @@ describe('sortLeaderboard', () => {
   it('attaches score field on each entry', () => {
     const sorted = sortLeaderboard([row({ pd: 10, g: 3 })]);
     expect(sorted[0].score).toBe(8);
+  });
+
+  it('callahan adds 2 to score', () => {
+    const sorted = sortLeaderboard([
+      row({ player_id: 'no_c', pd: 0, g: 1, c: 0 }),
+      row({ player_id: 'one_c', pd: 0, g: 1, c: 1 }),
+    ]);
+    expect(sorted[0].player_id).toBe('one_c');
+    expect(sorted[0].score).toBe(3);
   });
 });

@@ -1,0 +1,478 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { trackerDb, newClientUuid, type CachedPoint } from '@/lib/idb/db';
+import { enqueue, flushOutbox } from '@/lib/idb/outbox';
+import { AdminButton, AdminChip } from '@/components/admin/AdminShell';
+
+type RosterEntry = { player_id: string; name: string; team: 'green' | 'red' };
+
+type InitialProps = {
+  matchId: number;
+  roundNumber: number;
+  matchNumber: number;
+  date: string;
+  greenScore: number;
+  redScore: number;
+  status: string;
+  roster: RosterEntry[];
+  points: CachedPoint[];
+};
+
+type Tally = { g: number; a: number; b: number; ta: number; d: number; stl: number; c: number };
+
+const emptyTally = (): Tally => ({ g: 0, a: 0, b: 0, ta: 0, d: 0, stl: 0, c: 0 });
+
+type ActivePoint = {
+  kind: 'ACTIVE_POINT';
+  lineGreen: string[];
+  lineRed: string[];
+  participantsGreen: string[];
+  participantsRed: string[];
+  tallies: Record<string, Tally>;
+  lastEvent: { pid: string; key: keyof Tally } | null;
+};
+
+type Phase =
+  | { kind: 'IDLE' }
+  | { kind: 'LINE_SELECT'; green: string[]; red: string[] }
+  | ActivePoint
+  | { kind: 'GOAL_PROMPT'; scorer: string; activePoint: ActivePoint };
+
+export default function Tracker({ initial }: { initial: InitialProps }) {
+  const [phase, setPhase] = useState<Phase>({ kind: 'IDLE' });
+  const [points, setPoints] = useState<CachedPoint[]>(initial.points);
+  const [greenScore, setGreenScore] = useState(initial.greenScore);
+  const [redScore, setRedScore] = useState(initial.redScore);
+  const [subFor, setSubFor] = useState<{ pid: string; team: 'green' | 'red' } | null>(null);
+  const [editingPointNumber, setEditingPointNumber] = useState<number | null>(null);
+
+  useEffect(() => {
+    void trackerDb().matchCache.put({
+      matchId: initial.matchId,
+      roster: initial.roster,
+      points,
+      greenScore,
+      redScore,
+      lastSyncedAt: Date.now(),
+    });
+    void flushOutbox(initial.matchId);
+  }, []);
+
+  useEffect(() => {
+    const t = setInterval(() => { void flushOutbox(initial.matchId); }, 30_000);
+    const on = () => { void flushOutbox(initial.matchId); };
+    window.addEventListener('online', on);
+    return () => { clearInterval(t); window.removeEventListener('online', on); };
+  }, []);
+
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.data?.type === 'huc-flush') void flushOutbox(initial.matchId);
+    };
+    navigator.serviceWorker?.addEventListener('message', onMsg);
+    return () => navigator.serviceWorker?.removeEventListener('message', onMsg);
+  }, []);
+
+  const greenPool = initial.roster.filter(r => r.team === 'green');
+  const redPool   = initial.roster.filter(r => r.team === 'red');
+
+  function startLineSelect() {
+    setPhase({ kind: 'LINE_SELECT', green: [], red: [] });
+  }
+
+  function toggle(team: 'green' | 'red', pid: string) {
+    setPhase(prev => {
+      if (prev.kind !== 'LINE_SELECT') return prev;
+      const arr = prev[team];
+      const next = arr.includes(pid) ? arr.filter(x => x !== pid) : (arr.length < 5 ? [...arr, pid] : arr);
+      return { ...prev, [team]: next };
+    });
+  }
+
+  function takeField() {
+    setPhase(prev => {
+      if (prev.kind !== 'LINE_SELECT' || prev.green.length !== 5 || prev.red.length !== 5) return prev;
+      return {
+        kind: 'ACTIVE_POINT',
+        lineGreen: prev.green,
+        lineRed: prev.red,
+        participantsGreen: [...prev.green],
+        participantsRed:   [...prev.red],
+        tallies: {},
+        lastEvent: null,
+      };
+    });
+  }
+
+  if (phase.kind === 'IDLE') {
+    function openEdit(pointNumber: number) {
+      const p = points.find(x => x.point_number === pointNumber);
+      if (!p) return;
+      setPhase({
+        kind: 'ACTIVE_POINT',
+        lineGreen: p.participants_green,
+        lineRed:   p.participants_red,
+        participantsGreen: p.participants_green,
+        participantsRed:   p.participants_red,
+        tallies: structuredClone(p.tallies),
+        lastEvent: null,
+      });
+      setEditingPointNumber(pointNumber);
+    }
+    return (
+      <div className="flex flex-col gap-4 px-4 py-5">
+        <ScoreHeader green={greenScore} red={redScore} />
+        <AdminButton fullWidth size="lg" variant="primary" onClick={startLineSelect}>
+          Bắt đầu điểm {points.length + 1}
+        </AdminButton>
+        {points.length > 0 && (
+          <AdminButton fullWidth variant="ink" onClick={() => {
+            void enqueue({ matchId: initial.matchId, op: { op: 'FINISH' }, client_uuid: newClientUuid() });
+            void requestBackgroundSync(initial.matchId);
+            void flushOutbox(initial.matchId);
+          }}>
+            Kết thúc trận
+          </AdminButton>
+        )}
+        <History points={points} onPopLast={() => { void popLast(initial.matchId, setPoints, setGreenScore, setRedScore); }} onEdit={openEdit} />
+      </div>
+    );
+  }
+
+  if (phase.kind === 'LINE_SELECT') {
+    return (
+      <div className="flex flex-col gap-4 px-4 py-5">
+        <ScoreHeader green={greenScore} red={redScore} />
+        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">TURTLE · chọn 5</h3>
+        <LineGrid pool={greenPool} chosen={phase.green} onTap={pid => toggle('green', pid)} />
+        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">DRAGON · chọn 5</h3>
+        <LineGrid pool={redPool} chosen={phase.red} onTap={pid => toggle('red', pid)} />
+        <div className="flex gap-2">
+          <AdminButton fullWidth variant="ghost" onClick={() => setPhase({ kind: 'IDLE' })}>Huỷ</AdminButton>
+          <AdminButton fullWidth variant="primary" onClick={takeField}>
+            Vào sân ({phase.green.length}/5 · {phase.red.length}/5)
+          </AdminButton>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase.kind === 'ACTIVE_POINT') {
+    const ap = phase;
+
+    // Sub picker takes precedence when activated mid-point.
+    if (subFor) {
+      const teamPool = subFor.team === 'green'
+        ? initial.roster.filter(r => r.team === 'green').filter(r => !ap.lineGreen.includes(r.player_id))
+        : initial.roster.filter(r => r.team === 'red').filter(r => !ap.lineRed.includes(r.player_id));
+      const swap = (newPid: string) => {
+        const isGreen = subFor.team === 'green';
+        if (isGreen) {
+          const nextLine = ap.lineGreen.map(x => x === subFor.pid ? newPid : x);
+          const nextParticipants = ap.participantsGreen.includes(newPid)
+            ? ap.participantsGreen
+            : [...ap.participantsGreen, newPid];
+          setPhase({ ...ap, lineGreen: nextLine, participantsGreen: nextParticipants });
+        } else {
+          const nextLine = ap.lineRed.map(x => x === subFor.pid ? newPid : x);
+          const nextParticipants = ap.participantsRed.includes(newPid)
+            ? ap.participantsRed
+            : [...ap.participantsRed, newPid];
+          setPhase({ ...ap, lineRed: nextLine, participantsRed: nextParticipants });
+        }
+        setSubFor(null);
+      };
+      return (
+        <div className="flex flex-col gap-3 px-4 py-5">
+          <h3 className="font-sans text-[12px] font-extrabold uppercase tracking-wider text-ink-500">Thay người vào</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {teamPool.map(p => (
+              <button key={p.player_id} type="button" onClick={() => swap(p.player_id)} className="rounded-xl border-2 border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]">
+                {p.name}
+              </button>
+            ))}
+          </div>
+          <AdminButton variant="ghost" onClick={() => setSubFor(null)}>Huỷ</AdminButton>
+        </div>
+      );
+    }
+
+    const tap = (pid: string, key: keyof Tally) => {
+      if (key === 'g') {
+        setPhase({ kind: 'GOAL_PROMPT', scorer: pid, activePoint: ap });
+        return;
+      }
+      setPhase({
+        ...ap,
+        tallies: applyTap(ap.tallies, pid, key, +1),
+        lastEvent: { pid, key },
+      });
+    };
+    const undoTap = () => {
+      if (!ap.lastEvent) return;
+      setPhase({
+        ...ap,
+        tallies: applyTap(ap.tallies, ap.lastEvent.pid, ap.lastEvent.key, -1),
+        lastEvent: null,
+      });
+    };
+    const onSub = (pid: string) => {
+      const team = ap.lineGreen.includes(pid) ? 'green' : 'red';
+      setSubFor({ pid, team });
+    };
+    return (
+      <div className="flex flex-col gap-3 px-4 py-5">
+        <ScoreHeader green={greenScore} red={redScore} />
+        <div className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">
+          Điểm {points.length + 1} · Đang diễn
+        </div>
+        <PlayerRows team="green" line={ap.lineGreen} tallies={ap.tallies} roster={initial.roster} onTap={tap} onSub={onSub} />
+        <PlayerRows team="red"   line={ap.lineRed}   tallies={ap.tallies} roster={initial.roster} onTap={tap} onSub={onSub} />
+        <div className="flex gap-2">
+          <AdminButton fullWidth variant="ghost" onClick={undoTap}>Hoàn tác lần cuối</AdminButton>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase.kind === 'GOAL_PROMPT') {
+    const gp = phase;
+    const scorerTeam: 'green' | 'red' = gp.activePoint.lineGreen.includes(gp.scorer) ? 'green' : 'red';
+    const teammates = (scorerTeam === 'green' ? gp.activePoint.lineGreen : gp.activePoint.lineRed)
+      .filter(p => p !== gp.scorer);
+
+    const commit = (assist: string | null, callahan: boolean) => {
+      const tallies = applyTap(gp.activePoint.tallies, gp.scorer, 'g', +1);
+      const withAssist = assist ? applyTap(tallies, assist, 'a', +1) : tallies;
+      const withCallahan = callahan ? applyTap(withAssist, gp.scorer, 'c', +1) : withAssist;
+
+      if (editingPointNumber !== null) {
+        const existing = points.find(p => p.point_number === editingPointNumber);
+        if (!existing) {
+          setEditingPointNumber(null);
+          setPhase({ kind: 'IDLE' });
+          return;
+        }
+        const updated: CachedPoint = {
+          point_number: editingPointNumber,
+          scoring_team: scorerTeam,
+          is_callahan: callahan ? 1 : 0,
+          participants_green: gp.activePoint.participantsGreen,
+          participants_red:   gp.activePoint.participantsRed,
+          tallies: withCallahan,
+          client_uuid: existing.client_uuid,
+        };
+        const newPoints = points.map(p => p.point_number === editingPointNumber ? updated : p);
+        setPoints(newPoints);
+        setGreenScore(newPoints.filter(p => p.scoring_team === 'green').length);
+        setRedScore(newPoints.filter(p => p.scoring_team === 'red').length);
+        void trackerDb().matchCache.update(initial.matchId, { points: newPoints });
+        void enqueue({
+          matchId: initial.matchId,
+          op: { op: 'PATCH', pointNumber: editingPointNumber, payload: updated },
+          client_uuid: newClientUuid(),
+        });
+        void requestBackgroundSync(initial.matchId);
+        void flushOutbox(initial.matchId);
+        setEditingPointNumber(null);
+        setPhase({ kind: 'IDLE' });
+        return;
+      }
+
+      const point: CachedPoint = {
+        point_number: points.length + 1,
+        scoring_team: scorerTeam,
+        is_callahan: callahan ? 1 : 0,
+        participants_green: gp.activePoint.participantsGreen,
+        participants_red:   gp.activePoint.participantsRed,
+        tallies: withCallahan,
+        client_uuid: newClientUuid(),
+      };
+
+      const newPoints = [...points, point];
+      setPoints(newPoints);
+      setGreenScore(newPoints.filter(p => p.scoring_team === 'green').length);
+      setRedScore(newPoints.filter(p => p.scoring_team === 'red').length);
+
+      void trackerDb().matchCache.update(initial.matchId, { points: newPoints });
+      void enqueue({ matchId: initial.matchId, op: { op: 'POST', payload: point }, client_uuid: point.client_uuid });
+      void requestBackgroundSync(initial.matchId);
+      void flushOutbox(initial.matchId);
+
+      setPhase({ kind: 'IDLE' });
+    };
+
+    const scorerName = initial.roster.find(r => r.player_id === gp.scorer)?.name ?? gp.scorer;
+    return (
+      <div className="flex flex-col gap-3 px-4 py-5">
+        <ScoreHeader green={greenScore} red={redScore} />
+        <div className="rounded-xl border-2 border-ink-900 bg-yellow-500 px-4 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
+          <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">GOAL</span>
+          <div className="font-display text-xl font-black italic">{scorerName} ({scorerTeam === 'green' ? 'TURTLE' : 'DRAGON'})</div>
+        </div>
+        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">Ai chuyền cuối?</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {teammates.map(pid => {
+            const name = initial.roster.find(r => r.player_id === pid)?.name ?? pid;
+            return (
+              <button
+                key={pid}
+                type="button"
+                onClick={() => commit(pid, false)}
+                className="rounded-xl border-2 border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]"
+              >
+                {name}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex gap-2">
+          <AdminButton fullWidth variant="ghost" onClick={() => commit(null, false)}>Bỏ qua (không assist)</AdminButton>
+          <AdminButton fullWidth variant="danger" onClick={() => commit(null, true)}>⚡ Callahan</AdminButton>
+        </div>
+        <AdminButton variant="ghost" onClick={() => setPhase(gp.activePoint)}>Quay lại điểm</AdminButton>
+      </div>
+    );
+  }
+
+  return null;
+}
+
+function applyTap(tallies: Record<string, Tally>, pid: string, key: keyof Tally, delta: number): Record<string, Tally> {
+  const cur = tallies[pid] ?? emptyTally();
+  const nextValue = (cur[key] ?? 0) + delta;
+  if (nextValue <= 0 && Object.values({ ...cur, [key]: 0 }).every(v => v === 0)) {
+    const rest = { ...tallies };
+    delete rest[pid];
+    return rest;
+  }
+  return { ...tallies, [pid]: { ...cur, [key]: Math.max(0, nextValue) } };
+}
+
+function ScoreHeader({ green, red }: { green: number; red: number }) {
+  return (
+    <div className="flex items-center justify-between rounded-xl border-2 border-ink-900 bg-yellow-500 px-4 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
+      <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">TURTLE</span>
+      <span className="font-num text-3xl font-black italic">{green} – {red}</span>
+      <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">DRAGON</span>
+    </div>
+  );
+}
+
+function LineGrid({ pool, chosen, onTap }: { pool: RosterEntry[]; chosen: string[]; onTap: (pid: string) => void }) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {pool.map(p => {
+        const on = chosen.includes(p.player_id);
+        return (
+          <button
+            key={p.player_id}
+            type="button"
+            onClick={() => onTap(p.player_id)}
+            className={`rounded-xl border-2 px-3 py-2.5 font-sans text-[13px] font-bold tracking-tight no-underline ${on ? 'border-ink-900 bg-green-500 text-white shadow-[0_2px_0_var(--color-ink-900)]' : 'border-ink-200 bg-white text-ink-900'}`}
+          >
+            {p.name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function PlayerRows({
+  team, line, tallies, roster, onTap, onSub,
+}: {
+  team: 'green' | 'red';
+  line: string[];
+  tallies: Record<string, Tally>;
+  roster: RosterEntry[];
+  onTap: (pid: string, key: keyof Tally) => void;
+  onSub: (pid: string) => void;
+}) {
+  const KEYS: Array<{ k: keyof Tally; label: string }> = [
+    { k: 'g',   label: 'G' },
+    { k: 'a',   label: 'A' },
+    { k: 'b',   label: 'B' },
+    { k: 'ta',  label: 'TA' },
+    { k: 'd',   label: 'D' },
+    { k: 'stl', label: 'STL' },
+  ];
+  return (
+    <div className="flex flex-col gap-1.5">
+      <h4 className={`font-sans text-[10px] font-extrabold uppercase tracking-wider ${team === 'green' ? 'text-green-700' : 'text-red-500'}`}>
+        {team === 'green' ? 'TURTLE' : 'DRAGON'}
+      </h4>
+      {line.map(pid => {
+        const name = roster.find(r => r.player_id === pid)?.name ?? pid;
+        const t = tallies[pid] ?? emptyTally();
+        return (
+          <div key={pid} className="flex items-center gap-1 rounded-lg border border-ink-200 bg-white px-2 py-1.5">
+            <button
+              type="button"
+              onClick={() => onSub(pid)}
+              className="rounded-md border border-ink-900 bg-white px-1.5 py-1 font-sans text-[10px] font-extrabold uppercase text-ink-700"
+            >
+              ↔
+            </button>
+            <span className="flex-1 truncate font-sans text-[12px] font-bold text-ink-900">{name}</span>
+            {KEYS.map(({ k, label }) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => onTap(pid, k)}
+                className="min-w-[34px] rounded-md border border-ink-900 bg-white px-1.5 py-1 font-sans text-[11px] font-extrabold text-ink-900"
+              >
+                {label}{t[k] > 0 ? ` ${t[k]}` : ''}
+              </button>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function History({ points, onPopLast, onEdit }: { points: CachedPoint[]; onPopLast: () => void; onEdit: (n: number) => void }) {
+  if (points.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">Lịch sử ({points.length})</h3>
+      {points.slice().reverse().map(p => (
+        <button
+          key={p.point_number}
+          type="button"
+          onClick={() => onEdit(p.point_number)}
+          className="flex items-center justify-between rounded-lg border border-ink-200 bg-white px-3 py-2 text-left"
+        >
+          <span className="font-sans text-[12px] font-bold text-ink-900">Điểm {p.point_number}</span>
+          <AdminChip variant={p.scoring_team === 'green' ? 'green' : 'red'}>
+            {p.is_callahan ? 'CAL' : 'GOAL'} {p.scoring_team === 'green' ? 'TURTLE' : 'DRAGON'}
+          </AdminChip>
+        </button>
+      ))}
+      <AdminButton variant="ghost" onClick={onPopLast}>Hoàn tác điểm cuối</AdminButton>
+    </div>
+  );
+}
+
+async function requestBackgroundSync(matchId: number) {
+  try {
+    const reg = await navigator.serviceWorker?.ready;
+    // @ts-expect-error - sync is not in standard TS DOM lib
+    await reg?.sync?.register(`huc-flush-${matchId}`);
+  } catch {}
+}
+
+async function popLast(matchId: number, setPoints: (p: CachedPoint[]) => void, setG: (n: number) => void, setR: (n: number) => void) {
+  const cache = await trackerDb().matchCache.get(matchId);
+  if (!cache || cache.points.length === 0) return;
+  const next = cache.points.slice(0, -1);
+  await trackerDb().matchCache.update(matchId, { points: next });
+  setPoints(next);
+  setG(next.filter(p => p.scoring_team === 'green').length);
+  setR(next.filter(p => p.scoring_team === 'red').length);
+  await enqueue({ matchId, op: { op: 'DELETE', target: 'last' }, client_uuid: newClientUuid() });
+  void requestBackgroundSync(matchId);
+  void flushOutbox(matchId);
+}

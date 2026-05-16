@@ -8,7 +8,7 @@ type RosterEntry = {
   role: string;
   number: number | null;
   team: 'green' | 'red';
-  g: number; a: number; b: number; ta: number; d: number; stl: number; pp: number;
+  g: number; a: number; b: number; ta: number; d: number; stl: number; c: number; pp: number;
 };
 
 type Props = {
@@ -85,7 +85,7 @@ function TeamTable({ label, bg, textColor, roster, matchScores, mvpId }: {
   const enriched = roster.map(r => ({
     ...r,
     score: computeMatchScore({
-      g: r.g, a: r.a, b: r.b, ta: r.ta, d: r.d, stl: r.stl,
+      g: r.g, a: r.a, b: r.b, ta: r.ta, d: r.d, stl: r.stl, c: r.c,
       team_score: matchScores.team, opp_score: matchScores.opp,
     }),
   }));

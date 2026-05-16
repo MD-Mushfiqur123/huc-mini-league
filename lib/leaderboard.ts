@@ -16,6 +16,7 @@ export type LeaderboardEntry = {
   ta: number;
   d: number;
   stl: number;
+  c: number;
   pd: number;
   apps_green: number;
   apps_red: number;

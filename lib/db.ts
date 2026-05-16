@@ -4,7 +4,7 @@ import fs from 'fs';
 import { deriveMatchMvp, type MatchPlayerRow } from './mvp';
 import type { Gender, LeaderboardEntry } from './leaderboard';
 
-const DB_PATH = path.join(process.cwd(), 'data', 'huc.db');
+const DB_PATH = process.env.HUC_DB_PATH ?? path.join(process.cwd(), 'data', 'huc.db');
 
 let _db: Database.Database | null = null;
 
@@ -77,11 +77,36 @@ function initSchema(db: Database.Database) {
       UNIQUE(match_id, player_id)
     );
 
+    CREATE TABLE IF NOT EXISTS point_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      match_id INTEGER NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+      point_number INTEGER NOT NULL,
+      scoring_team TEXT NOT NULL CHECK(scoring_team IN ('green','red')),
+      is_callahan INTEGER NOT NULL DEFAULT 0 CHECK(is_callahan IN (0,1)),
+      participants_green_json TEXT NOT NULL,
+      participants_red_json TEXT NOT NULL,
+      tallies_json TEXT NOT NULL,
+      client_uuid TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(match_id, point_number)
+    );
+
     CREATE INDEX IF NOT EXISTS idx_player_match_player ON player_match(player_id);
     CREATE INDEX IF NOT EXISTS idx_player_match_match  ON player_match(match_id);
     CREATE INDEX IF NOT EXISTS idx_matches_matchday    ON matches(matchday_id);
     CREATE INDEX IF NOT EXISTS idx_matchdays_season    ON matchdays(season_id);
+    CREATE INDEX IF NOT EXISTS idx_point_events_match  ON point_events(match_id, point_number);
   `);
+
+  // Additive column migrations (idempotent)
+  addColumnIfMissing(db, 'player_match', 'c', 'INTEGER NOT NULL DEFAULT 0');
+  addColumnIfMissing(db, 'matches', 'has_point_log', 'INTEGER NOT NULL DEFAULT 0');
+}
+
+function addColumnIfMissing(db: Database.Database, table: string, column: string, defSql: string) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (cols.some(c => c.name === column)) return;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${defSql}`);
 }
 
 // ── Season ──────────────────────────────────────────────────
@@ -254,7 +279,7 @@ export type PlayerMatch = {
   match_id: number;
   player_id: string;
   team: 'green' | 'red';
-  g: number; a: number; b: number; ta: number; d: number; stl: number; pp: number;
+  g: number; a: number; b: number; ta: number; d: number; stl: number; c: number; pp: number;
 };
 
 export type PointTally = { g: number; a: number; b: number; ta: number; d: number; stl: number; c: number };
@@ -308,23 +333,27 @@ export function setRoster(matchId: number, rows: { player_id: string; team: 'gre
   })();
 }
 
-export function saveMatchResults(
+/**
+ * Legacy seed-only path: write match aggregates directly. Does NOT enable point_events
+ * (has_point_log stays 0), so recomputeMatch leaves these rows alone.
+ */
+export function bulkSeedMatchResults(
   matchId: number,
   greenScore: number,
   redScore: number,
-  rows: { player_id: string; team: 'green' | 'red'; g: number; a: number; b: number; ta: number; d: number; stl: number; pp: number }[],
+  rows: { player_id: string; team: 'green' | 'red'; g: number; a: number; b: number; ta: number; d: number; stl: number; c?: number; pp: number }[],
 ): void {
   const db = getDb();
   db.transaction(() => {
-    db.prepare(`UPDATE matches SET green_score = ?, red_score = ?, status = 'completed' WHERE id = ?`)
+    db.prepare(`UPDATE matches SET green_score = ?, red_score = ?, status = 'completed', has_point_log = 0 WHERE id = ?`)
       .run(greenScore, redScore, matchId);
     db.prepare('DELETE FROM player_match WHERE match_id = ?').run(matchId);
     const insert = db.prepare(`
-      INSERT INTO player_match (match_id, player_id, team, g, a, b, ta, d, stl, pp)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO player_match (match_id, player_id, team, g, a, b, ta, d, stl, c, pp)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const r of rows) {
-      insert.run(matchId, r.player_id, r.team, r.g, r.a, r.b, r.ta, r.d, r.stl, r.pp);
+      insert.run(matchId, r.player_id, r.team, r.g, r.a, r.b, r.ta, r.d, r.stl, r.c ?? 0, r.pp);
     }
   })();
 }
@@ -343,6 +372,7 @@ export function getSeasonLeaderboard(seasonId: number): LeaderboardEntry[] {
       COALESCE(SUM(pm.ta), 0)  AS ta,
       COALESCE(SUM(pm.d), 0)   AS d,
       COALESCE(SUM(pm.stl), 0) AS stl,
+      COALESCE(SUM(pm.c), 0)   AS c,
       COALESCE(SUM(CASE WHEN pm.team='green' THEN m.green_score - m.red_score
                         ELSE m.red_score - m.green_score END), 0) AS pd,
       COALESCE(SUM(CASE WHEN pm.team='green' THEN 1 ELSE 0 END), 0) AS apps_green,
@@ -380,9 +410,14 @@ export function getMatchMvp(matchId: number): string | null {
   const mvp = deriveMatchMvp(
     roster.map(r => ({
       player_id: r.player_id, gender: r.gender, team: r.team,
-      g: r.g, a: r.a, b: r.b, ta: r.ta, d: r.d, stl: r.stl, pp: r.pp,
+      g: r.g, a: r.a, b: r.b, ta: r.ta, d: r.d, stl: r.stl, c: r.c, pp: r.pp,
     })) as MatchPlayerRow[],
     match.green_score, match.red_score,
   );
   return mvp?.player_id ?? null;
+}
+
+export function finishMatch(matchId: number): void {
+  getDb().prepare(`UPDATE matches SET status = 'completed' WHERE id = ?`).run(matchId);
+  // Seam: future auto-draft hook subscribes here.
 }

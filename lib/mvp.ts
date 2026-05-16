@@ -5,7 +5,7 @@ export type MatchPlayerRow = {
   player_id: string;
   gender: Gender;
   team: 'green' | 'red';
-  g: number; a: number; b: number; ta: number; d: number; stl: number; pp: number;
+  g: number; a: number; b: number; ta: number; d: number; stl: number; c: number; pp: number;
 };
 
 export function deriveMatchMvp(
@@ -17,7 +17,7 @@ export function deriveMatchMvp(
   const scored = rows.map(r => ({
     row: r,
     score: computeMatchScore({
-      g: r.g, a: r.a, b: r.b, ta: r.ta, d: r.d, stl: r.stl,
+      g: r.g, a: r.a, b: r.b, ta: r.ta, d: r.d, stl: r.stl, c: r.c,
       team_score: r.team === 'green' ? greenScore : redScore,
       opp_score:  r.team === 'green' ? redScore   : greenScore,
     }),

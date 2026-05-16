@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import BottomTabBar from '@/components/BottomTabBar';
+import RegisterTrackerSW from '@/components/RegisterTrackerSW';
 
 export const metadata: Metadata = {
   title: 'HUC 5v5 · Hat League',
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="vi">
       <body className="min-h-screen flex flex-col">
+        <RegisterTrackerSW />
         {children}
         <BottomTabBar />
       </body>
