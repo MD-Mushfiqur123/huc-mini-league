@@ -44,6 +44,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
   const [points, setPoints] = useState<CachedPoint[]>(initial.points);
   const [greenScore, setGreenScore] = useState(initial.greenScore);
   const [redScore, setRedScore] = useState(initial.redScore);
+  const [subFor, setSubFor] = useState<{ pid: string; team: 'green' | 'red' } | null>(null);
 
   useEffect(() => {
     void trackerDb().matchCache.put({
@@ -146,14 +147,18 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         lastEvent: null,
       });
     };
+    const onSub = (pid: string) => {
+      const team = ap.lineGreen.includes(pid) ? 'green' : 'red';
+      setSubFor({ pid, team });
+    };
     return (
       <div className="flex flex-col gap-3 px-4 py-5">
         <ScoreHeader green={greenScore} red={redScore} />
         <div className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">
           Điểm {points.length + 1} · Đang diễn
         </div>
-        <PlayerRows team="green" line={ap.lineGreen} tallies={ap.tallies} roster={initial.roster} onTap={tap} />
-        <PlayerRows team="red"   line={ap.lineRed}   tallies={ap.tallies} roster={initial.roster} onTap={tap} />
+        <PlayerRows team="green" line={ap.lineGreen} tallies={ap.tallies} roster={initial.roster} onTap={tap} onSub={onSub} />
+        <PlayerRows team="red"   line={ap.lineRed}   tallies={ap.tallies} roster={initial.roster} onTap={tap} onSub={onSub} />
         <div className="flex gap-2">
           <AdminButton fullWidth variant="ghost" onClick={undoTap}>Hoàn tác lần cuối</AdminButton>
         </div>
@@ -227,6 +232,43 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     );
   }
 
+  if ((phase as Phase).kind === 'ACTIVE_POINT' && subFor) {
+    const ap = phase as ActivePoint;
+    const teamPool = subFor.team === 'green'
+      ? initial.roster.filter(r => r.team === 'green').filter(r => !ap.lineGreen.includes(r.player_id))
+      : initial.roster.filter(r => r.team === 'red').filter(r => !ap.lineRed.includes(r.player_id));
+    const swap = (newPid: string) => {
+      const isGreen = subFor.team === 'green';
+      if (isGreen) {
+        const nextLine = ap.lineGreen.map(x => x === subFor.pid ? newPid : x);
+        const nextParticipants = ap.participantsGreen.includes(newPid)
+          ? ap.participantsGreen
+          : [...ap.participantsGreen, newPid];
+        setPhase({ ...ap, lineGreen: nextLine, participantsGreen: nextParticipants });
+      } else {
+        const nextLine = ap.lineRed.map(x => x === subFor.pid ? newPid : x);
+        const nextParticipants = ap.participantsRed.includes(newPid)
+          ? ap.participantsRed
+          : [...ap.participantsRed, newPid];
+        setPhase({ ...ap, lineRed: nextLine, participantsRed: nextParticipants });
+      }
+      setSubFor(null);
+    };
+    return (
+      <div className="flex flex-col gap-3 px-4 py-5">
+        <h3 className="font-sans text-[12px] font-extrabold uppercase tracking-wider text-ink-500">Thay người vào</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {teamPool.map(p => (
+            <button key={p.player_id} type="button" onClick={() => swap(p.player_id)} className="rounded-xl border-2 border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]">
+              {p.name}
+            </button>
+          ))}
+        </div>
+        <AdminButton variant="ghost" onClick={() => setSubFor(null)}>Huỷ</AdminButton>
+      </div>
+    );
+  }
+
   return null;
 }
 
@@ -272,13 +314,14 @@ function LineGrid({ pool, chosen, onTap }: { pool: RosterEntry[]; chosen: string
 }
 
 function PlayerRows({
-  team, line, tallies, roster, onTap,
+  team, line, tallies, roster, onTap, onSub,
 }: {
   team: 'green' | 'red';
   line: string[];
   tallies: Record<string, Tally>;
   roster: RosterEntry[];
   onTap: (pid: string, key: keyof Tally) => void;
+  onSub: (pid: string) => void;
 }) {
   const KEYS: Array<{ k: keyof Tally; label: string }> = [
     { k: 'g',   label: 'G' },
@@ -298,6 +341,13 @@ function PlayerRows({
         const t = tallies[pid] ?? emptyTally();
         return (
           <div key={pid} className="flex items-center gap-1 rounded-lg border border-ink-200 bg-white px-2 py-1.5">
+            <button
+              type="button"
+              onClick={() => onSub(pid)}
+              className="rounded-md border border-ink-900 bg-white px-1.5 py-1 font-sans text-[10px] font-extrabold uppercase text-ink-700"
+            >
+              ↔
+            </button>
             <span className="flex-1 truncate font-sans text-[12px] font-bold text-ink-900">{name}</span>
             {KEYS.map(({ k, label }) => (
               <button
