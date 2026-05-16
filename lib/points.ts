@@ -1,3 +1,4 @@
+import { getDb, getRosterTeamMap, emptyTally } from './db';
 import type { PointTally } from './db';
 
 export type PointInput = {
@@ -86,4 +87,113 @@ export function validatePointInput(
   }
 
   return { ok: true };
+}
+
+export type AppendResult =
+  | { ok: true; point_number: number; duplicate: boolean }
+  | { ok: false; error: string };
+
+export function appendPoint(matchId: number, input: PointInput): AppendResult {
+  const db = getDb();
+  const rosterTeam = getRosterTeamMap(matchId);
+  const v = validatePointInput(input, rosterTeam);
+  if (!v.ok) return { ok: false, error: v.error };
+
+  return db.transaction((): AppendResult => {
+    const existing = db.prepare(
+      'SELECT point_number FROM point_events WHERE match_id = ? AND client_uuid = ?'
+    ).get(matchId, input.client_uuid) as { point_number: number } | undefined;
+    if (existing) {
+      return { ok: true, point_number: existing.point_number, duplicate: true };
+    }
+
+    const maxRow = db.prepare(
+      'SELECT COALESCE(MAX(point_number), 0) AS n FROM point_events WHERE match_id = ?'
+    ).get(matchId) as { n: number };
+    const pointNumber = maxRow.n + 1;
+
+    db.prepare(`
+      INSERT INTO point_events (
+        match_id, point_number, scoring_team, is_callahan,
+        participants_green_json, participants_red_json, tallies_json,
+        client_uuid
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      matchId,
+      pointNumber,
+      input.scoring_team,
+      input.is_callahan,
+      JSON.stringify(input.participants_green),
+      JSON.stringify(input.participants_red),
+      JSON.stringify(input.tallies),
+      input.client_uuid,
+    );
+
+    db.prepare('UPDATE matches SET has_point_log = 1 WHERE id = ?').run(matchId);
+    recomputeMatch(matchId);
+
+    return { ok: true, point_number: pointNumber, duplicate: false };
+  })();
+}
+
+export function recomputeMatch(matchId: number): void {
+  const db = getDb();
+  const match = db.prepare('SELECT id, has_point_log FROM matches WHERE id = ?').get(matchId) as { id: number; has_point_log: number } | undefined;
+  if (!match || match.has_point_log === 0) return;
+
+  const rosterTeam = getRosterTeamMap(matchId);
+  const events = db.prepare(`
+    SELECT scoring_team, is_callahan, participants_green_json, participants_red_json, tallies_json
+    FROM point_events WHERE match_id = ? ORDER BY point_number
+  `).all(matchId) as Array<{
+    scoring_team: 'green' | 'red';
+    is_callahan: number;
+    participants_green_json: string;
+    participants_red_json: string;
+    tallies_json: string;
+  }>;
+
+  const agg: Record<string, PointTally & { pp: number; team: 'green' | 'red' }> = {};
+
+  function ensure(pid: string, team: 'green' | 'red') {
+    if (!agg[pid]) agg[pid] = { ...emptyTally(), pp: 0, team };
+    return agg[pid];
+  }
+
+  let greenScore = 0;
+  let redScore = 0;
+
+  for (const e of events) {
+    const greens  = JSON.parse(e.participants_green_json) as string[];
+    const reds    = JSON.parse(e.participants_red_json)   as string[];
+    const tallies = JSON.parse(e.tallies_json)            as Record<string, PointTally>;
+
+    for (const pid of greens) ensure(pid, 'green').pp += 1;
+    for (const pid of reds)   ensure(pid, 'red').pp   += 1;
+
+    for (const [pid, t] of Object.entries(tallies)) {
+      const team = rosterTeam.get(pid) ?? (greens.includes(pid) ? 'green' : 'red');
+      const row = ensure(pid, team);
+      row.g   += t.g;
+      row.a   += t.a;
+      row.b   += t.b;
+      row.ta  += t.ta;
+      row.d   += t.d;
+      row.stl += t.stl;
+      row.c   += t.c;
+    }
+
+    if (e.scoring_team === 'green') greenScore += 1; else redScore += 1;
+  }
+
+  db.prepare('DELETE FROM player_match WHERE match_id = ?').run(matchId);
+  const insert = db.prepare(`
+    INSERT INTO player_match (match_id, player_id, team, g, a, b, ta, d, stl, c, pp)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  for (const [pid, r] of Object.entries(agg)) {
+    insert.run(matchId, pid, r.team, r.g, r.a, r.b, r.ta, r.d, r.stl, r.c, r.pp);
+  }
+
+  db.prepare('UPDATE matches SET green_score = ?, red_score = ? WHERE id = ?').run(greenScore, redScore, matchId);
 }

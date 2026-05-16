@@ -154,3 +154,133 @@ describe('validatePointInput', () => {
     expect(result.ok).toBe(true);
   });
 });
+
+import type { PointInput } from '../points';
+
+async function seedMatchFixture() {
+  const db = await import('../db');
+  const conn = db.getDb();
+  conn.exec(`
+    INSERT INTO seasons (number, total_rounds, is_active) VALUES (1, 8, 1);
+    INSERT INTO matchdays (season_id, round_number, date) VALUES (1, 1, '2026-05-01');
+    INSERT INTO matches (matchday_id, match_number, status) VALUES (1, 1, 'upcoming');
+  `);
+  const players = [
+    'g1','g2','g3','g4','g5','g6',
+    'r1','r2','r3','r4','r5','r6',
+  ];
+  const insertPlayer = conn.prepare('INSERT INTO players (id, name, gender, role) VALUES (?, ?, ?, ?)');
+  for (const id of players) insertPlayer.run(id, id.toUpperCase(), id.startsWith('g') ? 'male' : 'female', 'HANDLER');
+  const insertRoster = conn.prepare(
+    `INSERT INTO player_match (match_id, player_id, team) VALUES (?, ?, ?)`,
+  );
+  for (const id of ['g1','g2','g3','g4','g5','g6']) insertRoster.run(1, id, 'green');
+  for (const id of ['r1','r2','r3','r4','r5','r6']) insertRoster.run(1, id, 'red');
+  return { matchId: 1, db };
+}
+
+function regularGoal(uuid: string): PointInput {
+  return {
+    scoring_team: 'green',
+    is_callahan: 0,
+    participants_green: ['g1','g2','g3','g4','g5'],
+    participants_red:   ['r1','r2','r3','r4','r5'],
+    tallies: {
+      g1: { g: 1, a: 0, b: 0, ta: 0, d: 0, stl: 0, c: 0 },
+      g2: { g: 0, a: 1, b: 0, ta: 0, d: 0, stl: 0, c: 0 },
+    },
+    client_uuid: uuid,
+  };
+}
+
+describe('appendPoint + recomputeMatch', () => {
+  it('appends point 1, derives aggregates, updates score', async () => {
+    const { matchId, db } = await seedMatchFixture();
+    const { appendPoint } = await import('../points');
+    const result = appendPoint(matchId, regularGoal('uuid-1'));
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.point_number).toBe(1);
+
+    const match = db.getMatch(matchId);
+    expect(match!.green_score).toBe(1);
+    expect(match!.red_score).toBe(0);
+    expect((match as unknown as { has_point_log: number }).has_point_log).toBe(1);
+
+    const conn = db.getDb();
+    const pm = conn.prepare('SELECT * FROM player_match WHERE match_id=? AND player_id=?').get(matchId, 'g1');
+    expect((pm as { g: number }).g).toBe(1);
+    expect((pm as { pp: number }).pp).toBe(1);
+    const assister = conn.prepare('SELECT * FROM player_match WHERE match_id=? AND player_id=?').get(matchId, 'g2');
+    expect((assister as { a: number }).a).toBe(1);
+    expect((assister as { pp: number }).pp).toBe(1);
+    const benched = conn.prepare('SELECT * FROM player_match WHERE match_id=? AND player_id=?').get(matchId, 'g6');
+    expect((benched as { pp: number } | undefined)?.pp ?? 0).toBe(0);
+  });
+
+  it('appended points get monotonic point_numbers', async () => {
+    const { matchId } = await seedMatchFixture();
+    const { appendPoint } = await import('../points');
+    const r1 = appendPoint(matchId, regularGoal('u-a'));
+    const r2 = appendPoint(matchId, regularGoal('u-b'));
+    expect(r1.ok && r1.point_number).toBe(1);
+    expect(r2.ok && r2.point_number).toBe(2);
+  });
+
+  it('Callahan: scoring team +1 (not +2); player gets G + C', async () => {
+    const { matchId, db } = await seedMatchFixture();
+    const { appendPoint } = await import('../points');
+    const result = appendPoint(matchId, {
+      scoring_team: 'green',
+      is_callahan: 1,
+      participants_green: ['g1','g2','g3','g4','g5'],
+      participants_red:   ['r1','r2','r3','r4','r5'],
+      tallies: { g1: { g: 1, a: 0, b: 1, ta: 0, d: 0, stl: 0, c: 1 } },
+      client_uuid: 'u-cal',
+    });
+    expect(result.ok).toBe(true);
+
+    const match = db.getMatch(matchId);
+    expect(match!.green_score).toBe(1);
+
+    const scorer = db.getDb().prepare('SELECT * FROM player_match WHERE match_id=? AND player_id=?').get(matchId, 'g1');
+    expect((scorer as { g: number }).g).toBe(1);
+    expect((scorer as { b: number }).b).toBe(1);
+    expect((scorer as { c: number }).c).toBe(1);
+  });
+
+  it('idempotent on duplicate client_uuid', async () => {
+    const { matchId, db } = await seedMatchFixture();
+    const { appendPoint } = await import('../points');
+    const r1 = appendPoint(matchId, regularGoal('same-uuid'));
+    const r2 = appendPoint(matchId, regularGoal('same-uuid'));
+    expect(r1.ok && r1.point_number).toBe(1);
+    expect(r2.ok && r2.point_number).toBe(1);
+
+    const count = (db.getDb().prepare('SELECT COUNT(*) AS c FROM point_events WHERE match_id=?').get(matchId) as { c: number }).c;
+    expect(count).toBe(1);
+  });
+
+  it('sub case: 6 green participants → all get PP+1', async () => {
+    const { matchId, db } = await seedMatchFixture();
+    const { appendPoint } = await import('../points');
+    const result = appendPoint(matchId, {
+      scoring_team: 'green',
+      is_callahan: 0,
+      participants_green: ['g1','g2','g3','g4','g5','g6'],
+      participants_red:   ['r1','r2','r3','r4','r5'],
+      tallies: {
+        g1: { g: 1, a: 0, b: 0, ta: 0, d: 0, stl: 0, c: 0 },
+        g6: { g: 0, a: 1, b: 0, ta: 0, d: 0, stl: 0, c: 0 },
+      },
+      client_uuid: 'u-sub',
+    });
+    expect(result.ok).toBe(true);
+
+    const allPP = db.getDb().prepare('SELECT player_id, pp FROM player_match WHERE match_id=? ORDER BY player_id').all(matchId);
+    const greens = (allPP as Array<{ player_id: string; pp: number }>).filter(r => r.player_id.startsWith('g'));
+    const ppByG = Object.fromEntries(greens.map(r => [r.player_id, r.pp]));
+    expect(ppByG.g1).toBe(1);
+    expect(ppByG.g6).toBe(1);
+  });
+});
