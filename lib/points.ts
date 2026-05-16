@@ -1,5 +1,5 @@
 import { getDb, getRosterTeamMap, emptyTally } from './db';
-import type { PointTally } from './db';
+import type { PointTally, PointEventRow } from './db';
 
 export type PointInput = {
   scoring_team: 'green' | 'red';
@@ -248,4 +248,32 @@ export function popLastPoint(matchId: number): PopResult {
     recomputeMatch(matchId);
     return { ok: true, removed_point_number: last.point_number };
   })();
+}
+
+export function listPoints(matchId: number): PointEventRow[] {
+  const rows = getDb().prepare(`
+    SELECT id, match_id, point_number, scoring_team, is_callahan,
+           participants_green_json, participants_red_json, tallies_json,
+           client_uuid, created_at
+    FROM point_events
+    WHERE match_id = ?
+    ORDER BY point_number
+  `).all(matchId) as Array<{
+    id: number; match_id: number; point_number: number;
+    scoring_team: 'green' | 'red'; is_callahan: number;
+    participants_green_json: string; participants_red_json: string; tallies_json: string;
+    client_uuid: string; created_at: string;
+  }>;
+  return rows.map(r => ({
+    id: r.id,
+    match_id: r.match_id,
+    point_number: r.point_number,
+    scoring_team: r.scoring_team,
+    is_callahan: r.is_callahan === 1 ? 1 : 0,
+    participants_green: JSON.parse(r.participants_green_json) as string[],
+    participants_red:   JSON.parse(r.participants_red_json)   as string[],
+    tallies: JSON.parse(r.tallies_json) as Record<string, PointTally>,
+    client_uuid: r.client_uuid,
+    created_at: r.created_at,
+  }));
 }

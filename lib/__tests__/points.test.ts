@@ -343,3 +343,30 @@ describe('popLastPoint', () => {
     if (!result.ok) expect(result.error).toMatch(/no points/i);
   });
 });
+
+describe('listPoints', () => {
+  it('returns all points ordered by point_number with parsed payloads', async () => {
+    const { matchId } = await seedMatchFixture();
+    const { appendPoint, listPoints } = await import('../points');
+    appendPoint(matchId, regularGoal('l-1'));
+    appendPoint(matchId, regularGoal('l-2'));
+    const points = listPoints(matchId);
+    expect(points.length).toBe(2);
+    expect(points[0].point_number).toBe(1);
+    expect(points[1].point_number).toBe(2);
+    expect(Array.isArray(points[0].participants_green)).toBe(true);
+    expect(points[0].tallies['g1'].g).toBe(1);
+  });
+});
+
+describe('legacy match (has_point_log = 0)', () => {
+  it('recomputeMatch is a no-op when has_point_log = 0', async () => {
+    const { matchId, db } = await seedMatchFixture();
+    const { recomputeMatch } = await import('../points');
+    // Manually write a legacy aggregate row
+    db.getDb().prepare('UPDATE player_match SET g = 5 WHERE match_id = ? AND player_id = ?').run(matchId, 'g1');
+    recomputeMatch(matchId);
+    const g1 = db.getDb().prepare('SELECT g FROM player_match WHERE match_id=? AND player_id=?').get(matchId, 'g1') as { g: number };
+    expect(g1.g).toBe(5);
+  });
+});
