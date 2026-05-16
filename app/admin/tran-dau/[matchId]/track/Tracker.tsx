@@ -118,6 +118,14 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         <AdminButton fullWidth size="lg" variant="primary" onClick={startLineSelect}>
           Bắt đầu điểm {points.length + 1}
         </AdminButton>
+        {points.length > 0 && (
+          <AdminButton fullWidth variant="ink" onClick={() => {
+            void enqueue({ matchId: initial.matchId, op: { op: 'FINISH' }, client_uuid: newClientUuid() });
+            void flushOutbox(initial.matchId);
+          }}>
+            Kết thúc trận
+          </AdminButton>
+        )}
         <History points={points} onPopLast={() => { void popLast(initial.matchId, setPoints, setGreenScore, setRedScore); }} onEdit={openEdit} />
       </div>
     );
