@@ -284,3 +284,62 @@ describe('appendPoint + recomputeMatch', () => {
     expect(ppByG.g6).toBe(1);
   });
 });
+
+describe('editPoint', () => {
+  it('edits an existing point and recomputes aggregates', async () => {
+    const { matchId, db } = await seedMatchFixture();
+    const { appendPoint, editPoint } = await import('../points');
+    appendPoint(matchId, regularGoal('e-1'));
+    const result = editPoint(matchId, 1, {
+      scoring_team: 'red',
+      is_callahan: 0,
+      participants_green: ['g1','g2','g3','g4','g5'],
+      participants_red:   ['r1','r2','r3','r4','r5'],
+      tallies: {
+        r1: { g: 1, a: 0, b: 0, ta: 0, d: 0, stl: 0, c: 0 },
+        r2: { g: 0, a: 1, b: 0, ta: 0, d: 0, stl: 0, c: 0 },
+      },
+      client_uuid: 'e-1',
+    });
+    expect(result.ok).toBe(true);
+
+    const match = db.getMatch(matchId);
+    expect(match!.green_score).toBe(0);
+    expect(match!.red_score).toBe(1);
+    const g1 = db.getDb().prepare('SELECT g FROM player_match WHERE match_id=? AND player_id=?').get(matchId, 'g1') as { g: number } | undefined;
+    expect(g1?.g ?? 0).toBe(0);
+  });
+
+  it('returns error when point does not exist', async () => {
+    const { matchId } = await seedMatchFixture();
+    const { editPoint } = await import('../points');
+    const result = editPoint(matchId, 99, regularGoal('nope'));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toMatch(/not found/i);
+  });
+});
+
+describe('popLastPoint', () => {
+  it('removes the last point and recomputes', async () => {
+    const { matchId, db } = await seedMatchFixture();
+    const { appendPoint, popLastPoint } = await import('../points');
+    appendPoint(matchId, regularGoal('p-1'));
+    appendPoint(matchId, regularGoal('p-2'));
+    const result = popLastPoint(matchId);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.removed_point_number).toBe(2);
+
+    const match = db.getMatch(matchId);
+    expect(match!.green_score).toBe(1);
+    const count = (db.getDb().prepare('SELECT COUNT(*) AS c FROM point_events WHERE match_id=?').get(matchId) as { c: number }).c;
+    expect(count).toBe(1);
+  });
+
+  it('returns error when no points exist', async () => {
+    const { matchId } = await seedMatchFixture();
+    const { popLastPoint } = await import('../points');
+    const result = popLastPoint(matchId);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toMatch(/no points/i);
+  });
+});

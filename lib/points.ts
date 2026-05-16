@@ -197,3 +197,55 @@ export function recomputeMatch(matchId: number): void {
 
   db.prepare('UPDATE matches SET green_score = ?, red_score = ? WHERE id = ?').run(greenScore, redScore, matchId);
 }
+
+export type EditResult = { ok: true } | { ok: false; error: string };
+
+export function editPoint(matchId: number, pointNumber: number, input: PointInput): EditResult {
+  const db = getDb();
+  const rosterTeam = getRosterTeamMap(matchId);
+  const v = validatePointInput(input, rosterTeam);
+  if (!v.ok) return { ok: false, error: v.error };
+
+  return db.transaction((): EditResult => {
+    const existing = db.prepare(
+      'SELECT id FROM point_events WHERE match_id = ? AND point_number = ?'
+    ).get(matchId, pointNumber) as { id: number } | undefined;
+    if (!existing) return { ok: false, error: 'point not found' };
+
+    db.prepare(`
+      UPDATE point_events SET
+        scoring_team = ?, is_callahan = ?,
+        participants_green_json = ?, participants_red_json = ?,
+        tallies_json = ?
+      WHERE id = ?
+    `).run(
+      input.scoring_team,
+      input.is_callahan,
+      JSON.stringify(input.participants_green),
+      JSON.stringify(input.participants_red),
+      JSON.stringify(input.tallies),
+      existing.id,
+    );
+    recomputeMatch(matchId);
+    return { ok: true };
+  })();
+}
+
+export type PopResult =
+  | { ok: true; removed_point_number: number }
+  | { ok: false; error: string };
+
+export function popLastPoint(matchId: number): PopResult {
+  const db = getDb();
+  return db.transaction((): PopResult => {
+    const last = db.prepare(
+      'SELECT point_number FROM point_events WHERE match_id = ? ORDER BY point_number DESC LIMIT 1'
+    ).get(matchId) as { point_number: number } | undefined;
+    if (!last) return { ok: false, error: 'no points to pop' };
+
+    db.prepare('DELETE FROM point_events WHERE match_id = ? AND point_number = ?')
+      .run(matchId, last.point_number);
+    recomputeMatch(matchId);
+    return { ok: true, removed_point_number: last.point_number };
+  })();
+}
