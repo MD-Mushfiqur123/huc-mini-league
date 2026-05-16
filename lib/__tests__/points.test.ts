@@ -56,7 +56,11 @@ describe('validatePointInput', () => {
       participants_red:   ['r1','r2','r3','r4','r5'],
       tallies: { ghost: { g: 1, a: 0, b: 0, ta: 0, d: 0, stl: 0, c: 0 } },
       client_uuid: 'u3',
-    }, new Map([['g1','green'],['ghost','green']]));
+    }, new Map([
+      ['g1','green'], ['g2','green'], ['g3','green'], ['g4','green'], ['g5','green'],
+      ['ghost','green'],
+      ['r1','red'],   ['r2','red'],   ['r3','red'],   ['r4','red'],   ['r5','red'],
+    ]));
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toMatch(/not in participants/i);
   });
@@ -70,7 +74,10 @@ describe('validatePointInput', () => {
       participants_red:   ['r1','r2','r3','r4','r5'],
       tallies: { g1: { g: 1, a: 0, b: 0, ta: 0, d: 0, stl: 0, c: 0 } },
       client_uuid: 'u4',
-    }, new Map([['g1','green'],['r1','red']]));
+    }, new Map([
+      ['g1','green'], ['g2','green'], ['g3','green'], ['g4','green'], ['g5','green'],
+      ['r1','red'],   ['r2','red'],   ['r3','red'],   ['r4','red'],   ['r5','red'],
+    ]));
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toMatch(/scoring_team/i);
   });
@@ -87,7 +94,10 @@ describe('validatePointInput', () => {
         g2: { g: 0, a: 1, b: 0, ta: 0, d: 0, stl: 0, c: 0 },
       },
       client_uuid: 'u5',
-    }, new Map([['g1','green'],['g2','green']]));
+    }, new Map([
+      ['g1','green'], ['g2','green'], ['g3','green'], ['g4','green'], ['g5','green'],
+      ['r1','red'],   ['r2','red'],   ['r3','red'],   ['r4','red'],   ['r5','red'],
+    ]));
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toMatch(/callahan/i);
   });
@@ -101,7 +111,10 @@ describe('validatePointInput', () => {
       participants_red:   ['r1','r2','r3','r4','r5'],
       tallies: { g1: { g: 1, a: 0, b: -1, ta: 0, d: 0, stl: 0, c: 0 } },
       client_uuid: 'u6',
-    }, new Map([['g1','green']]));
+    }, new Map([
+      ['g1','green'], ['g2','green'], ['g3','green'], ['g4','green'], ['g5','green'],
+      ['r1','red'],   ['r2','red'],   ['r3','red'],   ['r4','red'],   ['r5','red'],
+    ]));
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toMatch(/non-negative/i);
   });
@@ -118,7 +131,10 @@ describe('validatePointInput', () => {
         g2: { g: 0, a: 1, b: 0, ta: 0, d: 0, stl: 0, c: 0 },
       },
       client_uuid: 'u7',
-    }, new Map([['g1','green'],['g2','green']]));
+    }, new Map([
+      ['g1','green'], ['g2','green'], ['g3','green'], ['g4','green'], ['g5','green'],
+      ['r1','red'],   ['r2','red'],   ['r3','red'],   ['r4','red'],   ['r5','red'],
+    ]));
     expect(result.ok).toBe(true);
   });
 
@@ -131,7 +147,10 @@ describe('validatePointInput', () => {
       participants_red:   ['r1','r2','r3','r4','r5'],
       tallies: { g1: { g: 1, a: 0, b: 1, ta: 0, d: 0, stl: 0, c: 1 } },
       client_uuid: 'u8',
-    }, new Map([['g1','green']]));
+    }, new Map([
+      ['g1','green'], ['g2','green'], ['g3','green'], ['g4','green'], ['g5','green'],
+      ['r1','red'],   ['r2','red'],   ['r3','red'],   ['r4','red'],   ['r5','red'],
+    ]));
     expect(result.ok).toBe(true);
   });
 });

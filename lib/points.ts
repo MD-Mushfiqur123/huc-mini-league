@@ -28,13 +28,13 @@ export function validatePointInput(
 
   for (const pid of input.participants_green) {
     const assignedTeam = rosterTeam.get(pid);
-    if (assignedTeam !== undefined && assignedTeam !== 'green') {
+    if (rosterTeam.size > 0 && assignedTeam !== 'green') {
       return { ok: false, error: `player ${pid} is not on the green roster for this match` };
     }
   }
   for (const pid of input.participants_red) {
     const assignedTeam = rosterTeam.get(pid);
-    if (assignedTeam !== undefined && assignedTeam !== 'red') {
+    if (rosterTeam.size > 0 && assignedTeam !== 'red') {
       return { ok: false, error: `player ${pid} is not on the red roster for this match` };
     }
   }
