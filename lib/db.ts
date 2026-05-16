@@ -333,23 +333,27 @@ export function setRoster(matchId: number, rows: { player_id: string; team: 'gre
   })();
 }
 
-export function saveMatchResults(
+/**
+ * Legacy seed-only path: write match aggregates directly. Does NOT enable point_events
+ * (has_point_log stays 0), so recomputeMatch leaves these rows alone.
+ */
+export function bulkSeedMatchResults(
   matchId: number,
   greenScore: number,
   redScore: number,
-  rows: { player_id: string; team: 'green' | 'red'; g: number; a: number; b: number; ta: number; d: number; stl: number; pp: number }[],
+  rows: { player_id: string; team: 'green' | 'red'; g: number; a: number; b: number; ta: number; d: number; stl: number; c?: number; pp: number }[],
 ): void {
   const db = getDb();
   db.transaction(() => {
-    db.prepare(`UPDATE matches SET green_score = ?, red_score = ?, status = 'completed' WHERE id = ?`)
+    db.prepare(`UPDATE matches SET green_score = ?, red_score = ?, status = 'completed', has_point_log = 0 WHERE id = ?`)
       .run(greenScore, redScore, matchId);
     db.prepare('DELETE FROM player_match WHERE match_id = ?').run(matchId);
     const insert = db.prepare(`
-      INSERT INTO player_match (match_id, player_id, team, g, a, b, ta, d, stl, pp)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO player_match (match_id, player_id, team, g, a, b, ta, d, stl, c, pp)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const r of rows) {
-      insert.run(matchId, r.player_id, r.team, r.g, r.a, r.b, r.ta, r.d, r.stl, r.pp);
+      insert.run(matchId, r.player_id, r.team, r.g, r.a, r.b, r.ta, r.d, r.stl, r.c ?? 0, r.pp);
     }
   })();
 }

@@ -1,4 +1,4 @@
-import { getDb, createSeason, upsertPlayer, createMatchdayWithMatches, saveMatchResults } from './db';
+import { getDb, createSeason, upsertPlayer, createMatchdayWithMatches, bulkSeedMatchResults } from './db';
 
 type SeedStat = { player: string; team: 'green' | 'red'; g: number; a: number; b: number; ta: number; d: number; stl: number; pp: number };
 
@@ -38,7 +38,7 @@ export function seedIfEmpty() {
     { season_id: season.id, round_number: 1, date: 'T7, 28/10', time: '17:00', venue: 'Sân Hồ Tây', notes: null },
     2,
   );
-  saveMatchResults(r1.matches[0].id, 13, 5, buildStats([
+  bulkSeedMatchResults(r1.matches[0].id, 13, 5, buildStats([
     { player: 'Quang Nguyễn Trân', team: 'green', g: 4, a: 2, b: 1, ta: 1, d: 1, stl: 0, pp: 8 },
     { player: 'Linh Phạm',         team: 'green', g: 2, a: 3, b: 0, ta: 1, d: 1, stl: 0, pp: 7 },
     { player: 'Minh Đặng',         team: 'green', g: 2, a: 1, b: 1, ta: 1, d: 0, stl: 0, pp: 7 },
@@ -50,7 +50,7 @@ export function seedIfEmpty() {
     { player: 'Mai Bùi',           team: 'red',   g: 1, a: 1, b: 1, ta: 1, d: 1, stl: 0, pp: 6 },
     { player: 'Hương Phan',        team: 'red',   g: 0, a: 1, b: 0, ta: 1, d: 1, stl: 1, pp: 6 },
   ]));
-  saveMatchResults(r1.matches[1].id, 13, 10, buildStats([
+  bulkSeedMatchResults(r1.matches[1].id, 13, 10, buildStats([
     { player: 'Quang Nguyễn Trân', team: 'red',   g: 3, a: 2, b: 1, ta: 1, d: 1, stl: 1, pp: 10 },
     { player: 'Linh Phạm',         team: 'red',   g: 2, a: 2, b: 1, ta: 1, d: 1, stl: 1, pp: 9 },
     { player: 'Hiếu Vũ',           team: 'green', g: 3, a: 2, b: 1, ta: 1, d: 1, stl: 0, pp: 9 },
@@ -68,7 +68,7 @@ export function seedIfEmpty() {
     { season_id: season.id, round_number: 2, date: 'T7, 04/11', time: '17:00', venue: 'Sân Hồ Tây', notes: null },
     2,
   );
-  saveMatchResults(r2.matches[0].id, 13, 8, buildStats([
+  bulkSeedMatchResults(r2.matches[0].id, 13, 8, buildStats([
     { player: 'Linh Phạm',         team: 'green', g: 4, a: 3, b: 1, ta: 1, d: 1, stl: 1, pp: 9 },
     { player: 'An Hoàng',          team: 'green', g: 3, a: 2, b: 0, ta: 1, d: 1, stl: 1, pp: 9 },
     { player: 'Mai Bùi',           team: 'green', g: 2, a: 2, b: 1, ta: 1, d: 1, stl: 0, pp: 8 },
@@ -80,7 +80,7 @@ export function seedIfEmpty() {
     { player: 'Đức Trần',          team: 'red',   g: 1, a: 2, b: 0, ta: 1, d: 1, stl: 1, pp: 7 },
     { player: 'Tuấn Lý',           team: 'red',   g: 1, a: 1, b: 1, ta: 1, d: 1, stl: 1, pp: 7 },
   ]));
-  saveMatchResults(r2.matches[1].id, 11, 13, buildStats([
+  bulkSeedMatchResults(r2.matches[1].id, 11, 13, buildStats([
     { player: 'Quang Nguyễn Trân', team: 'red',   g: 4, a: 3, b: 1, ta: 1, d: 0, stl: 0, pp: 10 },
     { player: 'Linh Phạm',         team: 'red',   g: 3, a: 3, b: 1, ta: 1, d: 1, stl: 1, pp: 9 },
     { player: 'Minh Đặng',         team: 'red',   g: 3, a: 2, b: 1, ta: 1, d: 1, stl: 0, pp: 9 },
