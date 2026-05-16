@@ -45,6 +45,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
   const [greenScore, setGreenScore] = useState(initial.greenScore);
   const [redScore, setRedScore] = useState(initial.redScore);
   const [subFor, setSubFor] = useState<{ pid: string; team: 'green' | 'red' } | null>(null);
+  const [editingPointNumber, setEditingPointNumber] = useState<number | null>(null);
 
   useEffect(() => {
     void trackerDb().matchCache.put({
@@ -97,13 +98,27 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
   }
 
   if (phase.kind === 'IDLE') {
+    function openEdit(pointNumber: number) {
+      const p = points.find(x => x.point_number === pointNumber);
+      if (!p) return;
+      setPhase({
+        kind: 'ACTIVE_POINT',
+        lineGreen: p.participants_green.slice(0, 5),
+        lineRed:   p.participants_red.slice(0, 5),
+        participantsGreen: p.participants_green,
+        participantsRed:   p.participants_red,
+        tallies: structuredClone(p.tallies),
+        lastEvent: null,
+      });
+      setEditingPointNumber(pointNumber);
+    }
     return (
       <div className="flex flex-col gap-4 px-4 py-5">
         <ScoreHeader green={greenScore} red={redScore} />
         <AdminButton fullWidth size="lg" variant="primary" onClick={startLineSelect}>
           Bắt đầu điểm {points.length + 1}
         </AdminButton>
-        <History points={points} onPopLast={() => { void popLast(initial.matchId, setPoints, setGreenScore, setRedScore); }} />
+        <History points={points} onPopLast={() => { void popLast(initial.matchId, setPoints, setGreenScore, setRedScore); }} onEdit={openEdit} />
       </div>
     );
   }
@@ -176,6 +191,38 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       const tallies = applyTap(gp.activePoint.tallies, gp.scorer, 'g', +1);
       const withAssist = assist ? applyTap(tallies, assist, 'a', +1) : tallies;
       const withCallahan = callahan ? applyTap(withAssist, gp.scorer, 'c', +1) : withAssist;
+
+      if (editingPointNumber !== null) {
+        const existing = points.find(p => p.point_number === editingPointNumber);
+        if (!existing) {
+          setEditingPointNumber(null);
+          setPhase({ kind: 'IDLE' });
+          return;
+        }
+        const updated: CachedPoint = {
+          point_number: editingPointNumber,
+          scoring_team: scorerTeam,
+          is_callahan: callahan ? 1 : 0,
+          participants_green: gp.activePoint.participantsGreen,
+          participants_red:   gp.activePoint.participantsRed,
+          tallies: withCallahan,
+          client_uuid: existing.client_uuid,
+        };
+        const newPoints = points.map(p => p.point_number === editingPointNumber ? updated : p);
+        setPoints(newPoints);
+        setGreenScore(newPoints.filter(p => p.scoring_team === 'green').length);
+        setRedScore(newPoints.filter(p => p.scoring_team === 'red').length);
+        void trackerDb().matchCache.update(initial.matchId, { points: newPoints });
+        void enqueue({
+          matchId: initial.matchId,
+          op: { op: 'PATCH', pointNumber: editingPointNumber, payload: updated },
+          client_uuid: newClientUuid(),
+        });
+        void flushOutbox(initial.matchId);
+        setEditingPointNumber(null);
+        setPhase({ kind: 'IDLE' });
+        return;
+      }
 
       const point: CachedPoint = {
         point_number: points.length + 1,
@@ -366,18 +413,23 @@ function PlayerRows({
   );
 }
 
-function History({ points, onPopLast }: { points: CachedPoint[]; onPopLast: () => void }) {
+function History({ points, onPopLast, onEdit }: { points: CachedPoint[]; onPopLast: () => void; onEdit: (n: number) => void }) {
   if (points.length === 0) return null;
   return (
     <div className="flex flex-col gap-2">
       <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">Lịch sử ({points.length})</h3>
       {points.slice().reverse().map(p => (
-        <div key={p.point_number} className="flex items-center justify-between rounded-lg border border-ink-200 bg-white px-3 py-2">
+        <button
+          key={p.point_number}
+          type="button"
+          onClick={() => onEdit(p.point_number)}
+          className="flex items-center justify-between rounded-lg border border-ink-200 bg-white px-3 py-2 text-left"
+        >
           <span className="font-sans text-[12px] font-bold text-ink-900">Điểm {p.point_number}</span>
           <AdminChip variant={p.scoring_team === 'green' ? 'green' : 'red'}>
             {p.is_callahan ? 'CAL' : 'GOAL'} {p.scoring_team === 'green' ? 'TURTLE' : 'DRAGON'}
           </AdminChip>
-        </div>
+        </button>
       ))}
       <AdminButton variant="ghost" onClick={onPopLast}>Hoàn tác điểm cuối</AdminButton>
     </div>
