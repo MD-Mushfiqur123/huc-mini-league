@@ -23,9 +23,21 @@ type Tally = { g: number; a: number; b: number; ta: number; d: number; stl: numb
 
 const emptyTally = (): Tally => ({ g: 0, a: 0, b: 0, ta: 0, d: 0, stl: 0, c: 0 });
 
+type ActivePoint = {
+  kind: 'ACTIVE_POINT';
+  lineGreen: string[];
+  lineRed: string[];
+  participantsGreen: string[];
+  participantsRed: string[];
+  tallies: Record<string, Tally>;
+  lastEvent: { pid: string; key: keyof Tally } | null;
+};
+
 type Phase =
   | { kind: 'IDLE' }
-  | { kind: 'LINE_SELECT'; green: string[]; red: string[] };
+  | { kind: 'LINE_SELECT'; green: string[]; red: string[] }
+  | ActivePoint
+  | { kind: 'GOAL_PROMPT'; scorer: string; activePoint: ActivePoint };
 
 export default function Tracker({ initial }: { initial: InitialProps }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'IDLE' });
@@ -68,6 +80,21 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     });
   }
 
+  function takeField() {
+    setPhase(prev => {
+      if (prev.kind !== 'LINE_SELECT' || prev.green.length !== 5 || prev.red.length !== 5) return prev;
+      return {
+        kind: 'ACTIVE_POINT',
+        lineGreen: prev.green,
+        lineRed: prev.red,
+        participantsGreen: [...prev.green],
+        participantsRed:   [...prev.red],
+        tallies: {},
+        lastEvent: null,
+      };
+    });
+  }
+
   if (phase.kind === 'IDLE') {
     return (
       <div className="flex flex-col gap-4 px-4 py-5">
@@ -90,11 +117,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         <LineGrid pool={redPool} chosen={phase.red} onTap={pid => toggle('red', pid)} />
         <div className="flex gap-2">
           <AdminButton fullWidth variant="ghost" onClick={() => setPhase({ kind: 'IDLE' })}>Huỷ</AdminButton>
-          <AdminButton
-            fullWidth
-            variant="primary"
-            onClick={() => {/* Task 20 will implement */}}
-          >
+          <AdminButton fullWidth variant="primary" onClick={takeField}>
             Vào sân ({phase.green.length}/5 · {phase.red.length}/5)
           </AdminButton>
         </div>
@@ -102,7 +125,120 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     );
   }
 
+  if (phase.kind === 'ACTIVE_POINT') {
+    const ap = phase;
+    const tap = (pid: string, key: keyof Tally) => {
+      if (key === 'g') {
+        setPhase({ kind: 'GOAL_PROMPT', scorer: pid, activePoint: ap });
+        return;
+      }
+      setPhase({
+        ...ap,
+        tallies: applyTap(ap.tallies, pid, key, +1),
+        lastEvent: { pid, key },
+      });
+    };
+    const undoTap = () => {
+      if (!ap.lastEvent) return;
+      setPhase({
+        ...ap,
+        tallies: applyTap(ap.tallies, ap.lastEvent.pid, ap.lastEvent.key, -1),
+        lastEvent: null,
+      });
+    };
+    return (
+      <div className="flex flex-col gap-3 px-4 py-5">
+        <ScoreHeader green={greenScore} red={redScore} />
+        <div className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">
+          Điểm {points.length + 1} · Đang diễn
+        </div>
+        <PlayerRows team="green" line={ap.lineGreen} tallies={ap.tallies} roster={initial.roster} onTap={tap} />
+        <PlayerRows team="red"   line={ap.lineRed}   tallies={ap.tallies} roster={initial.roster} onTap={tap} />
+        <div className="flex gap-2">
+          <AdminButton fullWidth variant="ghost" onClick={undoTap}>Hoàn tác lần cuối</AdminButton>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase.kind === 'GOAL_PROMPT') {
+    const gp = phase;
+    const scorerTeam: 'green' | 'red' = gp.activePoint.lineGreen.includes(gp.scorer) ? 'green' : 'red';
+    const teammates = (scorerTeam === 'green' ? gp.activePoint.lineGreen : gp.activePoint.lineRed)
+      .filter(p => p !== gp.scorer);
+
+    const commit = (assist: string | null, callahan: boolean) => {
+      const tallies = applyTap(gp.activePoint.tallies, gp.scorer, 'g', +1);
+      const withAssist = assist ? applyTap(tallies, assist, 'a', +1) : tallies;
+      const withCallahan = callahan ? applyTap(withAssist, gp.scorer, 'c', +1) : withAssist;
+
+      const point: CachedPoint = {
+        point_number: points.length + 1,
+        scoring_team: scorerTeam,
+        is_callahan: callahan ? 1 : 0,
+        participants_green: gp.activePoint.participantsGreen,
+        participants_red:   gp.activePoint.participantsRed,
+        tallies: withCallahan,
+        client_uuid: newClientUuid(),
+      };
+
+      const newPoints = [...points, point];
+      setPoints(newPoints);
+      setGreenScore(newPoints.filter(p => p.scoring_team === 'green').length);
+      setRedScore(newPoints.filter(p => p.scoring_team === 'red').length);
+
+      void trackerDb().matchCache.update(initial.matchId, { points: newPoints });
+      void enqueue({ matchId: initial.matchId, op: { op: 'POST', payload: point }, client_uuid: point.client_uuid });
+      void flushOutbox(initial.matchId);
+
+      setPhase({ kind: 'IDLE' });
+    };
+
+    const scorerName = initial.roster.find(r => r.player_id === gp.scorer)?.name ?? gp.scorer;
+    return (
+      <div className="flex flex-col gap-3 px-4 py-5">
+        <ScoreHeader green={greenScore} red={redScore} />
+        <div className="rounded-xl border-2 border-ink-900 bg-yellow-500 px-4 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
+          <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">GOAL</span>
+          <div className="font-display text-xl font-black italic">{scorerName} ({scorerTeam === 'green' ? 'TURTLE' : 'DRAGON'})</div>
+        </div>
+        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">Ai chuyền cuối?</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {teammates.map(pid => {
+            const name = initial.roster.find(r => r.player_id === pid)?.name ?? pid;
+            return (
+              <button
+                key={pid}
+                type="button"
+                onClick={() => commit(pid, false)}
+                className="rounded-xl border-2 border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]"
+              >
+                {name}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex gap-2">
+          <AdminButton fullWidth variant="ghost" onClick={() => commit(null, false)}>Bỏ qua (không assist)</AdminButton>
+          <AdminButton fullWidth variant="danger" onClick={() => commit(null, true)}>⚡ Callahan</AdminButton>
+        </div>
+        <AdminButton variant="ghost" onClick={() => setPhase(gp.activePoint)}>Quay lại điểm</AdminButton>
+      </div>
+    );
+  }
+
   return null;
+}
+
+function applyTap(tallies: Record<string, Tally>, pid: string, key: keyof Tally, delta: number): Record<string, Tally> {
+  const cur = tallies[pid] ?? emptyTally();
+  const nextValue = (cur[key] ?? 0) + delta;
+  if (nextValue <= 0 && Object.values({ ...cur, [key]: 0 }).every(v => v === 0)) {
+    const rest = { ...tallies };
+    delete rest[pid];
+    return rest;
+  }
+  return { ...tallies, [pid]: { ...cur, [key]: Math.max(0, nextValue) } };
 }
 
 function ScoreHeader({ green, red }: { green: number; red: number }) {
@@ -129,6 +265,51 @@ function LineGrid({ pool, chosen, onTap }: { pool: RosterEntry[]; chosen: string
           >
             {p.name}
           </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function PlayerRows({
+  team, line, tallies, roster, onTap,
+}: {
+  team: 'green' | 'red';
+  line: string[];
+  tallies: Record<string, Tally>;
+  roster: RosterEntry[];
+  onTap: (pid: string, key: keyof Tally) => void;
+}) {
+  const KEYS: Array<{ k: keyof Tally; label: string }> = [
+    { k: 'g',   label: 'G' },
+    { k: 'a',   label: 'A' },
+    { k: 'b',   label: 'B' },
+    { k: 'ta',  label: 'TA' },
+    { k: 'd',   label: 'D' },
+    { k: 'stl', label: 'STL' },
+  ];
+  return (
+    <div className="flex flex-col gap-1.5">
+      <h4 className={`font-sans text-[10px] font-extrabold uppercase tracking-wider ${team === 'green' ? 'text-green-700' : 'text-red-500'}`}>
+        {team === 'green' ? 'TURTLE' : 'DRAGON'}
+      </h4>
+      {line.map(pid => {
+        const name = roster.find(r => r.player_id === pid)?.name ?? pid;
+        const t = tallies[pid] ?? emptyTally();
+        return (
+          <div key={pid} className="flex items-center gap-1 rounded-lg border border-ink-200 bg-white px-2 py-1.5">
+            <span className="flex-1 truncate font-sans text-[12px] font-bold text-ink-900">{name}</span>
+            {KEYS.map(({ k, label }) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => onTap(pid, k)}
+                className="min-w-[34px] rounded-md border border-ink-900 bg-white px-1.5 py-1 font-sans text-[11px] font-extrabold text-ink-900"
+              >
+                {label}{t[k] > 0 ? ` ${t[k]}` : ''}
+              </button>
+            ))}
+          </div>
         );
       })}
     </div>
