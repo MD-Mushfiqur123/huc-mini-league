@@ -66,6 +66,14 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     return () => { clearInterval(t); window.removeEventListener('online', on); };
   }, []);
 
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.data?.type === 'huc-flush') void flushOutbox(initial.matchId);
+    };
+    navigator.serviceWorker?.addEventListener('message', onMsg);
+    return () => navigator.serviceWorker?.removeEventListener('message', onMsg);
+  }, []);
+
   const greenPool = initial.roster.filter(r => r.team === 'green');
   const redPool   = initial.roster.filter(r => r.team === 'red');
 
@@ -121,6 +129,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         {points.length > 0 && (
           <AdminButton fullWidth variant="ink" onClick={() => {
             void enqueue({ matchId: initial.matchId, op: { op: 'FINISH' }, client_uuid: newClientUuid() });
+            void requestBackgroundSync(initial.matchId);
             void flushOutbox(initial.matchId);
           }}>
             Kết thúc trận
@@ -226,6 +235,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
           op: { op: 'PATCH', pointNumber: editingPointNumber, payload: updated },
           client_uuid: newClientUuid(),
         });
+        void requestBackgroundSync(initial.matchId);
         void flushOutbox(initial.matchId);
         setEditingPointNumber(null);
         setPhase({ kind: 'IDLE' });
@@ -249,6 +259,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
 
       void trackerDb().matchCache.update(initial.matchId, { points: newPoints });
       void enqueue({ matchId: initial.matchId, op: { op: 'POST', payload: point }, client_uuid: point.client_uuid });
+      void requestBackgroundSync(initial.matchId);
       void flushOutbox(initial.matchId);
 
       setPhase({ kind: 'IDLE' });
@@ -444,6 +455,14 @@ function History({ points, onPopLast, onEdit }: { points: CachedPoint[]; onPopLa
   );
 }
 
+async function requestBackgroundSync(matchId: number) {
+  try {
+    const reg = await navigator.serviceWorker?.ready;
+    // @ts-expect-error - sync is not in standard TS DOM lib
+    await reg?.sync?.register(`huc-flush-${matchId}`);
+  } catch {}
+}
+
 async function popLast(matchId: number, setPoints: (p: CachedPoint[]) => void, setG: (n: number) => void, setR: (n: number) => void) {
   const cache = await trackerDb().matchCache.get(matchId);
   if (!cache || cache.points.length === 0) return;
@@ -453,5 +472,6 @@ async function popLast(matchId: number, setPoints: (p: CachedPoint[]) => void, s
   setG(next.filter(p => p.scoring_team === 'green').length);
   setR(next.filter(p => p.scoring_team === 'red').length);
   await enqueue({ matchId, op: { op: 'DELETE', target: 'last' }, client_uuid: newClientUuid() });
+  void requestBackgroundSync(matchId);
   void flushOutbox(matchId);
 }
