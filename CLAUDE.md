@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-HUC Mini League — Hanoi Ultimate Club 5v5 hat-format Ultimate Frisbee league manager. Next.js 16 + SQLite (better-sqlite3) + Tailwind v4. Vietnamese UI strings.
+HUC Mini League — Hanoi Ultimate Club 5v5 hat-format Ultimate Frisbee league manager. Next.js 16 + SQLite (better-sqlite3) + Tailwind v4 + Dexie (IndexedDB for offline live tracker). Vietnamese UI strings.
 
 ## Commands
 
@@ -29,7 +29,9 @@ Commits in this repo must pass `-c commit.gpgsign=false` to `git commit` due to 
 
 ## Score formula (load-bearing)
 
-`Score = PD/2 + G + A + B − (TA + D)/2 − STL`
+`Score = PD/2 + G + A + B − (TA + D)/2 − STL + 2C`
+
+Per `lib/scoring.ts:SCORE_FORMULA`. `C` = callahans. `STL` subtracted (counted against on-field opportunism in this scheme — not a typo).
 
 - `PD` = team_score − opp_score, summed across matches for season totals
 - `computeScore(StatRow)` uses pre-aggregated `pd` (season view)
@@ -54,6 +56,30 @@ Stat field `ta` (throwaways) replaced earlier `t`. CSV uploads accept either via
 **End-of-season awards** at archive time: `seasons.king_player_id` (top-Score male) and `seasons.queen_player_id` (top-Score female) get snapshotted. Active season computes live.
 
 Schema lives in `lib/db.ts:initSchema`. DB at `data/huc.db`. Seed via `seedIfEmpty()` from `lib/seed.ts` invoked on first page load.
+
+## Offline live tracker
+
+Live event tracker (admin records points in real-time) is offline-first. Writes hit IndexedDB first, sync to server opportunistically.
+
+- `lib/idb/db.ts` — Dexie database `huc-tracker`, 3 stores:
+  - `matchCache` (per-match roster + cached points, keyed by `matchId`)
+  - `outbox` (queued ops, indexed by `matchId`/`status`/`createdAt`)
+  - `serviceMeta` (kv)
+- `lib/idb/outbox.ts` — single-flight `flushOutbox(matchId)` drains pending ops with exponential backoff `[1, 2, 4, 8, 16, 30]s`. Skips when `navigator.onLine === false`.
+- Outbox op kinds: `POST` (new point), `PATCH` (edit point N), `DELETE { target: 'last' }`, `FINISH`.
+- Server idempotency via `client_uuid` on each cached point. Outbox treats HTTP 409 as success (server already has it), 422 as fatal (marks row `failed`), everything else retry.
+- Service worker: `public/tracker-sw.js`, registered by `components/RegisterTrackerSW.tsx`. Provides background-sync wake for the outbox. SW is scoped to tracker pages only — the rest of the app has no SW.
+
+## Vietnamese routes (gloss)
+
+Public:
+- `/tran-dau/[matchId]` — match detail
+- `/dia-thu/[id]` — player profile
+
+Admin (`/admin/*`, gated by `proxy.ts`):
+- `ghi-tran` — enter match stats
+- `lich-tran/[matchdayId]`, `lich-tran/them` — matchday detail / create
+- `mua-giai` — season management (archive, awards snapshot)
 
 ## Auth (admin portal)
 
@@ -94,7 +120,7 @@ Row alignment maintained via fixed `height: 64px` per body row + `height: 44px` 
 
 ## Out of scope / known gaps
 
-- No service worker; PWA scope is installable-only (manifest + icons + theme).
+- Service worker is scoped to the live tracker only (`public/tracker-sw.js`). Rest of the app is installable-PWA but has no SW caching/offline behavior.
 - No tablet-specific breakpoint; tablet inherits desktop layout ≥768px.
 - No dark mode.
 - Browser smoke tests + Lighthouse PWA audit are manual — automation hasn't been wired up.
