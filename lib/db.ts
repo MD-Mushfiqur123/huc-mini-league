@@ -198,6 +198,21 @@ export type Matchday = {
   status: 'upcoming' | 'completed' | 'postponed' | 'cancelled';
 };
 
+const DDMMYYYY_RE = /^\d{2}\/\d{2}\/\d{4}$/;
+const HHMM_RE = /^\d{2}:\d{2}$/;
+
+export function assertDateFormat(date: string): void {
+  if (!DDMMYYYY_RE.test(date)) {
+    throw new Error(`matchday.date must be DD/MM/YYYY, got: ${date}`);
+  }
+}
+
+export function assertTimeFormat(time: string): void {
+  if (!HHMM_RE.test(time)) {
+    throw new Error(`matchday.time must be HH:MM, got: ${time}`);
+  }
+}
+
 export function getMatchdays(seasonId: number): Matchday[] {
   return getDb().prepare('SELECT * FROM matchdays WHERE season_id = ? ORDER BY round_number DESC').all(seasonId) as Matchday[];
 }
@@ -210,6 +225,8 @@ export function createMatchdayWithMatches(
   data: Omit<Matchday, 'id' | 'status'>,
   matchCount = 2,
 ): { matchday: Matchday; matches: Match[] } {
+  assertDateFormat(data.date);
+  assertTimeFormat(data.time);
   const db = getDb();
   return db.transaction(() => {
     const result = db.prepare(`
