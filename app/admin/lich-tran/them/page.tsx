@@ -37,7 +37,7 @@ export default function NewMatchdayPage() {
   }
 
   return (
-    <AdminShell title="Vòng mới" back="/admin/lich-tran">
+    <AdminShell>
       <div className="px-4 pt-4 lg:px-6">
         <div className="mb-1 font-sans text-[10px] font-extrabold uppercase tracking-wider text-green-700">THÊM VÀO LỊCH</div>
         <h2 className="m-0 mb-2 font-display text-[28px] font-black italic leading-none tracking-tight">Vòng mới<span className="text-green-500">.</span></h2>

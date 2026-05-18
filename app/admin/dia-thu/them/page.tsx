@@ -32,7 +32,7 @@ export default function AddPlayerPage() {
   const ROLES = ['HANDLER', 'CUTTER'];
 
   return (
-    <AdminShell title="Thêm đĩa thủ" back="/admin/dia-thu">
+    <AdminShell>
       <div className="px-4 pt-4 lg:px-6">
         <h2 className="m-0 mb-4 font-display text-[28px] font-black italic leading-none tracking-tight">Thêm đĩa thủ<span className="text-green-500">.</span></h2>
 

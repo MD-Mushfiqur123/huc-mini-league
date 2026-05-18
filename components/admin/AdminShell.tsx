@@ -4,45 +4,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Image from 'next/image';
 
-export function AdminShell({ children, title, back }: { children: React.ReactNode; title?: string; back?: string }) {
-  const path = usePathname();
-
-  return (
-    <div className="mx-auto flex min-h-screen max-w-[480px] flex-col bg-paper lg:max-w-[1080px]">
-      <AdminTopBar title={title} back={back} path={path} />
-      <div className="flex-1 overflow-y-auto pb-20">
-        {children}
-      </div>
-      <AdminBottomNav path={path} />
-    </div>
-  );
-}
-
-function AdminTopBar({ title, back, path }: { title?: string; back?: string; path: string }) {
-  const isLogin = path === '/admin/login';
-  if (isLogin) return null;
-
-  return (
-    <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-ink-200 bg-paper px-4 pt-5 pb-3.5 lg:px-6">
-      {back ? (
-        <Link href={back} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-ink-900 bg-white text-ink-900 no-underline shadow-[0_2px_0_var(--color-ink-900)]">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-        </Link>
-      ) : (
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-ink-900 bg-green-500 shadow-[0_2px_0_var(--color-ink-900)]">
-          <Image src="/assets/turtle-logo.svg" width={30} height={30} alt="HUC" />
-        </div>
-      )}
-      <div className="flex min-w-0 flex-1 flex-col leading-none">
-        {!back && <span className="font-display text-[17px] font-black italic tracking-tight text-ink-900">HUC<span className="text-green-500">.</span>5v5</span>}
-        <span className={`truncate font-sans ${back ? 'mt-0 text-[15px] font-extrabold tracking-tight text-ink-900' : 'mt-0.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-500'}`}>
-          {title || (back ? '' : 'ADMIN · PORTAL')}
-        </span>
-      </div>
-    </div>
-  );
-}
-
 const TABS = [
   { href: '/admin/lich-tran', label: 'Lịch',     icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> },
   { href: '/admin/ghi-tran',  label: 'Ghi trận', icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg> },
@@ -50,16 +11,88 @@ const TABS = [
   { href: '/admin/mua-giai',  label: 'Mùa giải', icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg> },
 ];
 
-function AdminBottomNav({ path }: { path: string }) {
-  if (path === '/admin/login') return null;
+export function AdminShell({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const isLogin = path === '/admin/login';
+
+  if (isLogin) return <>{children}</>;
+
   return (
-    <div className="fixed bottom-0 left-1/2 z-20 grid w-full max-w-[480px] -translate-x-1/2 grid-cols-4 gap-1 border-t-2 border-ink-900 bg-paper px-2 pt-2.5 pb-5 lg:max-w-[1080px]">
+    <div className="flex min-h-screen flex-col bg-paper">
+      <AdminTopBar path={path} />
+      <div className="mx-auto w-full max-w-screen-xl flex-1 pb-20 lg:pb-0">
+        {children}
+      </div>
+      <AdminBottomNav path={path} />
+    </div>
+  );
+}
+
+function AdminTopBar({ path }: { path: string }) {
+  return (
+    <div className="sticky top-0 z-10 border-b-2 border-ink-900 bg-paper">
+      <div className="mx-auto flex w-full max-w-screen-xl items-center gap-3 px-4 pt-4 pb-3 lg:px-6">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-ink-900 bg-green-500 shadow-[0_2px_0_var(--color-ink-900)]">
+          <Image src="/assets/turtle-logo.svg" width={30} height={30} alt="HUC" />
+        </div>
+        <div className="flex min-w-0 flex-col leading-none">
+          <span className="font-display text-[17px] font-black italic tracking-tight text-ink-900">
+            HUC<span className="text-green-500">.</span>5v5
+          </span>
+          <span className="mt-0.5 font-sans text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-500">
+            ADMIN · PORTAL
+          </span>
+        </div>
+
+        <nav className="ml-6 hidden items-center gap-2 lg:flex">
+          {TABS.map(t => {
+            const active = path.startsWith(t.href);
+            return (
+              <Link
+                key={t.href}
+                href={t.href}
+                className={`flex items-center gap-2 rounded-lg border-2 px-3 py-1.5 no-underline ${
+                  active
+                    ? 'border-ink-900 bg-green-500 text-white shadow-[0_2px_0_var(--color-ink-900)]'
+                    : 'border-transparent text-ink-500 hover:text-ink-900'
+                }`}
+              >
+                {t.icon}
+                <span className="font-sans text-[12px] font-extrabold uppercase tracking-tight">
+                  {t.label}
+                </span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+    </div>
+  );
+}
+
+function AdminBottomNav({ path }: { path: string }) {
+  return (
+    <div className="fixed bottom-0 left-0 right-0 z-20 grid grid-cols-4 gap-1 border-t-2 border-ink-900 bg-paper px-2 pt-2.5 pb-5 lg:hidden">
       {TABS.map(t => {
         const active = path.startsWith(t.href);
         return (
-          <Link key={t.href} href={t.href} className={`flex flex-col items-center gap-1 rounded-lg border-2 py-1.5 no-underline ${active ? 'border-ink-900 bg-green-500 text-white shadow-[0_2px_0_var(--color-ink-900)]' : 'border-transparent text-ink-500'}`}>
+          <Link
+            key={t.href}
+            href={t.href}
+            className={`flex flex-col items-center gap-1 rounded-lg border-2 py-1.5 no-underline ${
+              active
+                ? 'border-ink-900 bg-green-500 text-white shadow-[0_2px_0_var(--color-ink-900)]'
+                : 'border-transparent text-ink-500'
+            }`}
+          >
             {t.icon}
-            <span className={`font-sans text-[10px] font-extrabold uppercase tracking-tight ${active ? 'text-white' : 'text-ink-500'}`}>{t.label}</span>
+            <span
+              className={`font-sans text-[10px] font-extrabold uppercase tracking-tight ${
+                active ? 'text-white' : 'text-ink-500'
+              }`}
+            >
+              {t.label}
+            </span>
           </Link>
         );
       })}

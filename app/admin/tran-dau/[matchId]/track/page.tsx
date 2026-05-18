@@ -38,7 +38,7 @@ export default async function TrackerPage({ params }: { params: Promise<{ matchI
   };
 
   return (
-    <AdminShell title={`V${initial.roundNumber} · T${initial.matchNumber} · Ghi trận`} back="/admin/ghi-tran">
+    <AdminShell>
       <Tracker initial={initial} />
     </AdminShell>
   );

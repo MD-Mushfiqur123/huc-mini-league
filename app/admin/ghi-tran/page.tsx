@@ -13,7 +13,7 @@ export default async function GhiTranPage() {
   const open = matches.filter(m => m.status === 'upcoming');
 
   return (
-    <AdminShell title="Ghi trận">
+    <AdminShell>
       <div className="px-4 pt-5 lg:px-6">
         <SectionHead eyebrow="LIVE · TRACKER" title="Chọn trận để ghi" />
         {open.length === 0 && (
