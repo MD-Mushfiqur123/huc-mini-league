@@ -1,21 +1,22 @@
 import { requireAdmin } from '@/lib/auth';
 import { getAllPlayers } from '@/lib/db';
-import { AdminShell, AdminChip, SectionHead } from '@/components/admin/AdminShell';
+import { AdminChip, SectionHead } from '@/components/admin/AdminShell';
+import { EmptyDetailPane } from '@/components/admin/ListRail';
 import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
 
+const initials = (n: string) => n.split(' ').map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+
 export default async function PlayersPage() {
   await requireAdmin();
   const players = getAllPlayers();
-  const males   = players.filter(p => p.gender === 'male');
+  const males = players.filter(p => p.gender === 'male');
   const females = players.filter(p => p.gender === 'female');
 
-  const initials = (n: string) => n.split(' ').map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
-
   return (
-    <AdminShell>
-      <div className="px-4 pt-5 lg:px-6">
+    <>
+      <div className="px-4 pt-5 lg:hidden">
         <div className="mb-4 flex items-end justify-between">
           <SectionHead eyebrow="ROSTER" title="Đĩa thủ" />
           <Link href="/admin/dia-thu/them" className="flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-full border-2 border-ink-900 bg-ink-900 text-yellow-500 shadow-[0_2px_0_var(--color-ink-900)]">
@@ -49,11 +50,10 @@ export default async function PlayersPage() {
               </div>
             </Link>
           ))}
-          {players.length === 0 && (
-            <div className="px-5 py-10 text-center font-sans text-sm font-bold text-ink-500">Chưa có đĩa thủ nào.</div>
-          )}
         </div>
       </div>
-    </AdminShell>
+
+      <EmptyDetailPane>Chọn đĩa thủ từ danh sách bên trái.</EmptyDetailPane>
+    </>
   );
 }

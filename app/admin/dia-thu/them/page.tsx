@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AdminShell, AdminButton, AdminField } from '@/components/admin/AdminShell';
+import Link from 'next/link';
+import { AdminButton, AdminField } from '@/components/admin/AdminShell';
 
 export default function AddPlayerPage() {
   const router = useRouter();
@@ -32,8 +33,12 @@ export default function AddPlayerPage() {
   const ROLES = ['HANDLER', 'CUTTER'];
 
   return (
-    <AdminShell>
-      <div className="px-4 pt-4 lg:px-6">
+    <div className="px-4 pt-4 lg:px-6">
+      <Link href="/admin/dia-thu" className="mb-3 inline-flex items-center gap-1.5 font-sans text-[12px] font-extrabold uppercase tracking-wider text-ink-500 no-underline lg:hidden">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Đĩa thủ
+      </Link>
+      <div>
         <h2 className="m-0 mb-4 font-display text-[28px] font-black italic leading-none tracking-tight">Thêm đĩa thủ<span className="text-green-500">.</span></h2>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -81,6 +86,6 @@ export default function AddPlayerPage() {
           </div>
         </form>
       </div>
-    </AdminShell>
+    </div>
   );
 }
