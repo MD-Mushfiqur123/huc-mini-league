@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AdminShell, AdminButton, AdminField } from '@/components/admin/AdminShell';
+import { DatePicker } from '@/components/admin/DatePicker';
+import { TimePicker } from '@/components/admin/TimePicker';
+import { VenuePicker } from '@/components/admin/VenuePicker';
 
 export default function NewMatchdayPage() {
   const router = useRouter();
@@ -42,11 +45,9 @@ export default function NewMatchdayPage() {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <AdminField label="VÒNG SỐ" name="round_number" type="number" placeholder="5" hint="Tự gợi ý dựa trên mùa hiện tại." />
-          <div className="grid gap-3" style={{ gridTemplateColumns: '1.4fr 1fr' }}>
-            <AdminField label="NGÀY" name="date" placeholder="T7, 22/11" />
-            <AdminField label="GIỜ" name="time" defaultValue="17:00" />
-          </div>
-          <AdminField label="SÂN" name="venue" defaultValue="Sân Hồ Tây" />
+          <DatePicker name="date" />
+          <TimePicker name="time" defaultValue="17:00" />
+          <VenuePicker name="venue" />
           <AdminField label="GHI CHÚ (tuỳ chọn)" name="notes" placeholder="VD: Mang theo nước, đến sớm 15p để bốc đội." multiline />
 
           {msg && <div className="rounded-lg border border-green-700 bg-green-100 px-3.5 py-2.5 font-sans text-[13px] font-bold text-green-700">{msg}</div>}
