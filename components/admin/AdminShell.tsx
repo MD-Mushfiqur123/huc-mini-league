@@ -8,7 +8,7 @@ export function AdminShell({ children, title, back }: { children: React.ReactNod
   const path = usePathname();
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-[480px] flex-col bg-paper md:max-w-[1080px]">
+    <div className="mx-auto flex min-h-screen max-w-[480px] flex-col bg-paper lg:max-w-[1080px]">
       <AdminTopBar title={title} back={back} path={path} />
       <div className="flex-1 overflow-y-auto pb-20">
         {children}
@@ -23,7 +23,7 @@ function AdminTopBar({ title, back, path }: { title?: string; back?: string; pat
   if (isLogin) return null;
 
   return (
-    <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-ink-200 bg-paper px-4 pt-5 pb-3.5 md:px-6">
+    <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-ink-200 bg-paper px-4 pt-5 pb-3.5 lg:px-6">
       {back ? (
         <Link href={back} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-ink-900 bg-white text-ink-900 no-underline shadow-[0_2px_0_var(--color-ink-900)]">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -53,7 +53,7 @@ const TABS = [
 function AdminBottomNav({ path }: { path: string }) {
   if (path === '/admin/login') return null;
   return (
-    <div className="fixed bottom-0 left-1/2 z-20 grid w-full max-w-[480px] -translate-x-1/2 grid-cols-4 gap-1 border-t-2 border-ink-900 bg-paper px-2 pt-2.5 pb-5 md:max-w-[1080px]">
+    <div className="fixed bottom-0 left-1/2 z-20 grid w-full max-w-[480px] -translate-x-1/2 grid-cols-4 gap-1 border-t-2 border-ink-900 bg-paper px-2 pt-2.5 pb-5 lg:max-w-[1080px]">
       {TABS.map(t => {
         const active = path.startsWith(t.href);
         return (

@@ -15,7 +15,7 @@ export default async function SchedulePage() {
 
   return (
     <AdminShell>
-      <div className="px-4 pt-5 md:px-6">
+      <div className="px-4 pt-5 lg:px-6">
         <div className="mb-4 flex items-end justify-between">
           <SectionHead eyebrow={season ? `MÙA ${season.number} · ${past.length}/${season.total_rounds} VÒNG` : 'CHƯA CÓ MÙA'} title="Lịch trận" />
           <Link href="/admin/lich-tran/them" className="flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-full border-2 border-ink-900 bg-ink-900 text-yellow-500 shadow-[0_2px_0_var(--color-ink-900)]">

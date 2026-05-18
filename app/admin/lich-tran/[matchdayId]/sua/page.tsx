@@ -19,7 +19,7 @@ export default async function EditMatchdayPage({ params }: { params: Promise<{ m
 
   return (
     <AdminShell>
-      <div className="px-4 pt-5 md:px-6">
+      <div className="px-4 pt-5 lg:px-6">
         <SectionHead eyebrow={`VÒNG ${matchday.round_number} · ${formatMatchdayDate(matchday.date)}`} title="Chỉnh sửa roster" />
         <RosterEditor matchday={matchday} rosters={rosters} allPlayers={allPlayers} />
       </div>

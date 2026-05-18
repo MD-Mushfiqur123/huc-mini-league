@@ -33,7 +33,7 @@ export default function AddPlayerPage() {
 
   return (
     <AdminShell title="Thêm đĩa thủ" back="/admin/dia-thu">
-      <div className="px-4 pt-4 md:px-6">
+      <div className="px-4 pt-4 lg:px-6">
         <h2 className="m-0 mb-4 font-display text-[28px] font-black italic leading-none tracking-tight">Thêm đĩa thủ<span className="text-green-500">.</span></h2>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">

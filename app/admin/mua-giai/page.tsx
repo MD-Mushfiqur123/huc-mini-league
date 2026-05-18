@@ -15,7 +15,7 @@ export default async function SeasonsPage() {
 
   return (
     <AdminShell>
-      <div className="px-4 pt-5 md:px-6">
+      <div className="px-4 pt-5 lg:px-6">
         <SectionHead eyebrow="QUẢN LÝ MÙA" title="Mùa giải" />
 
         {!active ? (

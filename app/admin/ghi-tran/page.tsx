@@ -14,7 +14,7 @@ export default async function GhiTranPage() {
 
   return (
     <AdminShell title="Ghi trận">
-      <div className="px-4 pt-5 md:px-6">
+      <div className="px-4 pt-5 lg:px-6">
         <SectionHead eyebrow="LIVE · TRACKER" title="Chọn trận để ghi" />
         {open.length === 0 && (
           <p className="font-sans text-sm font-medium text-ink-500">Không có trận nào đang chờ ghi.</p>

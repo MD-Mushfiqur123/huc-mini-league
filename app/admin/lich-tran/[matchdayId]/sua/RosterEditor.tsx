@@ -50,7 +50,7 @@ export default function RosterEditor({
   return (
     <div className="flex flex-col gap-4">
       {rosters.length > 1 && (
-        <div className="flex gap-2 md:hidden">
+        <div className="flex gap-2 lg:hidden">
           {rosters.map(({ match }, i) => (
             <button
               key={match.id}
@@ -64,11 +64,11 @@ export default function RosterEditor({
         </div>
       )}
 
-      <div className="flex flex-col gap-5 md:flex-row md:gap-4">
+      <div className="flex flex-col gap-5 lg:flex-row lg:gap-4">
         {rosters.map(({ match }, i) => (
           <section
             key={match.id}
-            className={`rounded-2xl border-2 border-ink-900 bg-white p-4 shadow-[0_4px_0_var(--color-ink-900)] md:flex-1 md:p-4 ${i === activeIdx ? '' : 'hidden md:block'}`}
+            className={`rounded-2xl border-2 border-ink-900 bg-white p-4 shadow-[0_4px_0_var(--color-ink-900)] lg:flex-1 lg:p-4 ${i === activeIdx ? '' : 'hidden lg:block'}`}
           >
             <div className="mb-3 flex items-center justify-between">
               <strong className="font-sans text-sm font-black text-ink-900">TRẬN {match.match_number}</strong>

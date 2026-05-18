@@ -24,7 +24,6 @@
   --font-sans:    'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
   --font-display: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-num:     'Be Vietnam Pro', ui-monospace, monospace;
-  --breakpoint-md: 48rem;
 }
 
 @font-face { font-family: 'Be Vietnam Pro'; font-style: normal; font-weight: 100; font-display: swap; src: url('/fonts/BeVietnamPro-Thin.ttf') format('truetype'); }
