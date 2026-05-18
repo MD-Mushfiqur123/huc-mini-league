@@ -1,5 +1,6 @@
 import { computeMatchScore, formatScore } from '@/lib/scoring';
 import { deriveMatchMvp, type MatchPlayerRow } from '@/lib/mvp';
+import { formatMatchdayDate } from '@/lib/date';
 
 type RosterEntry = {
   player_id: string;
@@ -37,7 +38,7 @@ export default function MatchOverview({ matchday, match, roster }: Props) {
     <div className="flex flex-col gap-4">
       <header className="rounded-2xl border-2 border-ink-900 bg-white p-5 shadow-[0_4px_0_var(--color-ink-900)] md:p-6">
         <div className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">
-          VÒNG {matchday.round_number} · TRẬN {match.match_number} · {matchday.date}
+          VÒNG {matchday.round_number} · TRẬN {match.match_number} · {formatMatchdayDate(matchday.date)}
         </div>
         <div className="mt-1.5 flex items-baseline gap-4 md:gap-5">
           <ScoreBadge bg="bg-green-500" win={greenWon} value={match.status === 'completed' ? gs : null} />

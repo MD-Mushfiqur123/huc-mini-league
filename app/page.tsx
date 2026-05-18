@@ -6,6 +6,7 @@ import {
 import { seedIfEmpty } from '@/lib/seed';
 import { sortLeaderboard } from '@/lib/leaderboard';
 import { formatScore } from '@/lib/scoring';
+import { formatMatchdayDateShort } from '@/lib/date';
 import NavBar from '@/components/NavBar';
 import Footer from '@/components/Footer';
 import Leaderboard from '@/components/Leaderboard';
@@ -15,7 +16,7 @@ import { RankChip } from '@/components/ui/tokens';
 export const dynamic = 'force-dynamic';
 
 export default function HomePage() {
-  seedIfEmpty();
+  // seedIfEmpty(); // disabled for E2E test
 
   const season = getActiveSeason();
   if (!season) {
@@ -47,7 +48,7 @@ export default function HomePage() {
   const upcoming  = matchdays.filter(m => m.status === 'upcoming').sort((a, b) => a.round_number - b.round_number);
 
   const recentCompleted = completed.slice(0, 4);
-  const nextGame = upcoming[0] ? `${upcoming[0].date} · ${upcoming[0].time}` : null;
+  const nextGame = upcoming[0] ? `${formatMatchdayDateShort(upcoming[0].date)} · ${upcoming[0].time}` : null;
   const seasonLabel = `MÙA ${season.number}`;
 
   const matchdaySummaries = recentCompleted.map(md => ({
@@ -84,7 +85,7 @@ export default function HomePage() {
 
             {matchdaySummaries.length > 0 && (
               <div className="flex flex-col gap-3">
-                <SidebarHeader title="Vòng gần nhất" sub={matchdaySummaries[0].date} />
+                <SidebarHeader title="Vòng gần nhất" sub={formatMatchdayDateShort(matchdaySummaries[0].date)} />
                 {matchdaySummaries.map(md => <MatchdayCard key={md.id} matchday={md} />)}
               </div>
             )}

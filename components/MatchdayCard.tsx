@@ -1,3 +1,5 @@
+import { formatMatchdayDateShort } from '@/lib/date';
+
 type MatchSummary = {
   id: number;
   match_number: number;
@@ -23,7 +25,7 @@ export default function MatchdayCard({ matchday }: { matchday: MatchdaySummary }
     <article className="flex flex-col gap-3 rounded-xl border border-ink-200 bg-white p-4 shadow-[0_4px_0_var(--color-ink-900)] md:p-5">
       <div className="flex items-center justify-between">
         <div className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-green-700">
-          VÒNG {matchday.round_number} · {matchday.date.toUpperCase()}
+          VÒNG {matchday.round_number} · {formatMatchdayDateShort(matchday.date).toUpperCase()}
         </div>
         <span className="rounded border-[1.5px] border-ink-300 px-2 py-0.5 font-sans text-[9px] font-extrabold uppercase tracking-wider text-ink-500">
           {label}

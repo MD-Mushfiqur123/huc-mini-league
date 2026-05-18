@@ -1,6 +1,7 @@
 import { requireAdmin } from '@/lib/auth';
 import { getActiveSeason, getMatchdays, getMatchesForMatchday } from '@/lib/db';
 import { AdminShell, AdminChip, SectionHead } from '@/components/admin/AdminShell';
+import { formatMatchdayDate, formatMatchdayDateShort } from '@/lib/date';
 import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
@@ -39,7 +40,7 @@ export default async function SchedulePage() {
                 <div className="mt-3 grid grid-cols-2 gap-2.5">
                   <div>
                     <div className="font-sans text-[9px] font-extrabold uppercase tracking-wider opacity-70">NGÀY</div>
-                    <div className="mt-1 font-num text-xl font-extrabold italic leading-none">{m.date}</div>
+                    <div className="mt-1 font-num text-xl font-extrabold italic leading-none">{formatMatchdayDate(m.date)}</div>
                   </div>
                   <div>
                     <div className="font-sans text-[9px] font-extrabold uppercase tracking-wider opacity-70">GIỜ</div>
@@ -70,7 +71,7 @@ export default async function SchedulePage() {
                     <span className="font-num text-lg font-black italic leading-none text-ink-900">{m.round_number}</span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="font-sans text-sm font-extrabold text-ink-900">{m.date}</div>
+                    <div className="font-sans text-sm font-extrabold text-ink-900">{formatMatchdayDateShort(m.date)}</div>
                     <div className="mt-0.5 flex flex-col gap-0.5">
                       {matches.map(mt => (
                         <div key={mt.id} className="flex items-center gap-1.5">

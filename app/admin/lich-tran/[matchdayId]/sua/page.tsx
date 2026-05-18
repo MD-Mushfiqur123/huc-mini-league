@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/auth';
 import { getMatchday, getMatchesForMatchday, getRoster, getAllPlayers } from '@/lib/db';
 import { AdminShell, SectionHead } from '@/components/admin/AdminShell';
+import { formatMatchdayDate } from '@/lib/date';
 import RosterEditor from './RosterEditor';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +20,7 @@ export default async function EditMatchdayPage({ params }: { params: Promise<{ m
   return (
     <AdminShell>
       <div className="px-4 pt-5 md:px-6">
-        <SectionHead eyebrow={`VÒNG ${matchday.round_number} · ${matchday.date}`} title="Chỉnh sửa roster" />
+        <SectionHead eyebrow={`VÒNG ${matchday.round_number} · ${formatMatchdayDate(matchday.date)}`} title="Chỉnh sửa roster" />
         <RosterEditor matchday={matchday} rosters={rosters} allPlayers={allPlayers} />
       </div>
     </AdminShell>
