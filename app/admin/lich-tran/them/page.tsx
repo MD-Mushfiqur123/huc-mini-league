@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AdminShell, AdminButton, AdminField } from '@/components/admin/AdminShell';
+import Link from 'next/link';
+import { AdminButton, AdminField } from '@/components/admin/AdminShell';
 import { DatePicker } from '@/components/admin/DatePicker';
 import { TimePicker } from '@/components/admin/TimePicker';
 import { VenuePicker } from '@/components/admin/VenuePicker';
@@ -37,8 +38,12 @@ export default function NewMatchdayPage() {
   }
 
   return (
-    <AdminShell>
-      <div className="px-4 pt-4 lg:px-6">
+    <div className="px-4 pt-4 lg:px-6">
+      <Link href="/admin/lich-tran" className="mb-3 inline-flex items-center gap-1.5 font-sans text-[12px] font-extrabold uppercase tracking-wider text-ink-500 no-underline lg:hidden">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Lịch trận
+      </Link>
+      <div>
         <div className="mb-1 font-sans text-[10px] font-extrabold uppercase tracking-wider text-green-700">THÊM VÀO LỊCH</div>
         <h2 className="m-0 mb-2 font-display text-[28px] font-black italic leading-none tracking-tight">Vòng mới<span className="text-green-500">.</span></h2>
         <p className="m-0 mb-5 font-sans text-[13px] font-medium leading-snug text-ink-500">Đặt lịch xong, mọi người có thể xem trên website.</p>
@@ -60,6 +65,6 @@ export default function NewMatchdayPage() {
           </div>
         </form>
       </div>
-    </AdminShell>
+    </div>
   );
 }

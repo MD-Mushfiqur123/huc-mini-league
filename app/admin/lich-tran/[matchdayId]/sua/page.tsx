@@ -1,9 +1,10 @@
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/auth';
 import { getMatchday, getMatchesForMatchday, getRoster, getAllPlayers } from '@/lib/db';
-import { AdminShell, SectionHead } from '@/components/admin/AdminShell';
+import { SectionHead } from '@/components/admin/AdminShell';
 import { formatMatchdayDate } from '@/lib/date';
 import RosterEditor from './RosterEditor';
+import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,11 +19,16 @@ export default async function EditMatchdayPage({ params }: { params: Promise<{ m
   const allPlayers = getAllPlayers();
 
   return (
-    <AdminShell>
-      <div className="px-4 pt-5 lg:px-6">
-        <SectionHead eyebrow={`VÒNG ${matchday.round_number} · ${formatMatchdayDate(matchday.date)}`} title="Chỉnh sửa roster" />
-        <RosterEditor matchday={matchday} rosters={rosters} allPlayers={allPlayers} />
-      </div>
-    </AdminShell>
+    <div className="px-4 pt-5 lg:px-6">
+      <Link href="/admin/lich-tran" className="mb-3 inline-flex items-center gap-1.5 font-sans text-[12px] font-extrabold uppercase tracking-wider text-ink-500 no-underline lg:hidden">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Lịch trận
+      </Link>
+      <SectionHead
+        eyebrow={`VÒNG ${matchday.round_number} · ${formatMatchdayDate(matchday.date)}`}
+        title="Chỉnh sửa roster"
+      />
+      <RosterEditor matchday={matchday} rosters={rosters} allPlayers={allPlayers} />
+    </div>
   );
 }

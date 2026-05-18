@@ -1,6 +1,7 @@
 import { requireAdmin } from '@/lib/auth';
 import { getActiveSeason, getMatchdays, getMatchesForMatchday } from '@/lib/db';
-import { AdminShell, AdminChip, SectionHead } from '@/components/admin/AdminShell';
+import { AdminChip, SectionHead } from '@/components/admin/AdminShell';
+import { EmptyDetailPane } from '@/components/admin/ListRail';
 import { formatMatchdayDate, formatMatchdayDateShort } from '@/lib/date';
 import Link from 'next/link';
 
@@ -10,15 +11,21 @@ export default async function SchedulePage() {
   await requireAdmin();
   const season = getActiveSeason();
   const matchdays = season ? getMatchdays(season.id) : [];
-  const upcoming  = matchdays.filter(m => m.status === 'upcoming').sort((a, b) => a.round_number - b.round_number);
-  const past      = matchdays.filter(m => m.status === 'completed').sort((a, b) => b.round_number - a.round_number);
+  const upcoming = matchdays.filter(m => m.status === 'upcoming').sort((a, b) => a.round_number - b.round_number);
+  const past = matchdays.filter(m => m.status === 'completed').sort((a, b) => b.round_number - a.round_number);
 
   return (
-    <AdminShell>
-      <div className="px-4 pt-5 lg:px-6">
+    <>
+      <div className="px-4 pt-5 lg:hidden">
         <div className="mb-4 flex items-end justify-between">
-          <SectionHead eyebrow={season ? `MÙA ${season.number} · ${past.length}/${season.total_rounds} VÒNG` : 'CHƯA CÓ MÙA'} title="Lịch trận" />
-          <Link href="/admin/lich-tran/them" className="flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-full border-2 border-ink-900 bg-ink-900 text-yellow-500 shadow-[0_2px_0_var(--color-ink-900)]">
+          <SectionHead
+            eyebrow={season ? `MÙA ${season.number} · ${past.length}/${season.total_rounds} VÒNG` : 'CHƯA CÓ MÙA'}
+            title="Lịch trận"
+          />
+          <Link
+            href="/admin/lich-tran/them"
+            className="flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-full border-2 border-ink-900 bg-ink-900 text-yellow-500 shadow-[0_2px_0_var(--color-ink-900)]"
+          >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
           </Link>
         </div>
@@ -98,6 +105,8 @@ export default async function SchedulePage() {
           </div>
         )}
       </div>
-    </AdminShell>
+
+      <EmptyDetailPane>Chọn vòng đấu từ danh sách bên trái.</EmptyDetailPane>
+    </>
   );
 }
