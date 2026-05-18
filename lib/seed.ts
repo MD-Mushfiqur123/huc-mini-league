@@ -35,7 +35,7 @@ export function seedIfEmpty() {
 
   // Round 1: two matches per matchday
   const r1 = createMatchdayWithMatches(
-    { season_id: season.id, round_number: 1, date: 'T7, 28/10', time: '17:00', venue: 'Sân Hồ Tây', notes: null },
+    { season_id: season.id, round_number: 1, date: '28/10/2026', time: '17:00', venue: 'Sân Hồ Tây', notes: null },
     2,
   );
   bulkSeedMatchResults(r1.matches[0].id, 13, 5, buildStats([
@@ -65,7 +65,7 @@ export function seedIfEmpty() {
 
   // Round 2: two matches
   const r2 = createMatchdayWithMatches(
-    { season_id: season.id, round_number: 2, date: 'T7, 04/11', time: '17:00', venue: 'Sân Hồ Tây', notes: null },
+    { season_id: season.id, round_number: 2, date: '04/11/2026', time: '17:00', venue: 'Sân Hồ Tây', notes: null },
     2,
   );
   bulkSeedMatchResults(r2.matches[0].id, 13, 8, buildStats([
@@ -95,7 +95,7 @@ export function seedIfEmpty() {
 
   // Round 3: upcoming with empty matches
   createMatchdayWithMatches(
-    { season_id: season.id, round_number: 3, date: 'T7, 11/11', time: '17:00', venue: 'Sân Hồ Tây', notes: null },
+    { season_id: season.id, round_number: 3, date: '11/11/2026', time: '17:00', venue: 'Sân Hồ Tây', notes: null },
     2,
   );
 }
