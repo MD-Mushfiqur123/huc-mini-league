@@ -25,25 +25,32 @@ export default function HomePage() {
     );
   }
 
-  const rows = getSeasonLeaderboard(season.id);
-  const ranked = sortLeaderboard(rows);
+  const rowsRaw = getSeasonLeaderboard(season.id);
+  const ranked = sortLeaderboard(rowsRaw);
 
   const king  = ranked.find(r => r.gender === 'male')   ?? null;
   const queen = ranked.find(r => r.gender === 'female') ?? null;
 
   const topBy = (key: 'g' | 'a' | 'b') => {
-    const sorted = [...rows].sort((a, b) => b[key] - a[key]);
+    const sorted = [...rowsRaw].sort((a, b) => b[key] - a[key]);
     return sorted[0] && sorted[0][key] > 0 ? sorted[0] : null;
   };
   const topG = topBy('g');
   const topA = topBy('a');
   const topB = topBy('b');
 
-  const topPP3 = [...rows].sort((a, b) => b.pp - a.pp).filter(r => r.pp > 0).slice(0, 3);
+  const topPP3 = [...rowsRaw].sort((a, b) => b.pp - a.pp).filter(r => r.pp > 0).slice(0, 3);
 
   const matchdays = getMatchdays(season.id);
   const completed = matchdays.filter(m => m.status === 'completed');
   const upcoming  = matchdays.filter(m => m.status === 'upcoming').sort((a, b) => a.week_number - b.week_number);
+
+  const completedAsc = [...completed].sort((a, b) => a.week_number - b.week_number);
+  const priorWeek = completedAsc.length >= 2 ? completedAsc[completedAsc.length - 2].week_number : null;
+  const priorRows = priorWeek !== null ? getSeasonLeaderboard(season.id, priorWeek) : [];
+  const priorRankByPlayer = new Map<string, number>();
+  sortLeaderboard(priorRows).forEach((p, i) => priorRankByPlayer.set(p.player_id, i + 1));
+  const rows = rowsRaw.map(r => ({ ...r, lastRank: priorRankByPlayer.get(r.player_id) }));
 
   const nextGame = upcoming[0] ? `${formatMatchdayDateShort(upcoming[0].date)} · ${upcoming[0].time}` : null;
   const seasonLabel = `MÙA ${season.number}`;

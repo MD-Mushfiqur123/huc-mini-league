@@ -511,7 +511,9 @@ export function bulkSeedMatchResults(
 }
 
 // ── Leaderboard ─────────────────────────────────────────────
-export function getSeasonLeaderboard(seasonId: number): LeaderboardEntry[] {
+export function getSeasonLeaderboard(seasonId: number, maxWeekNumber?: number): LeaderboardEntry[] {
+  const filter = maxWeekNumber !== undefined ? 'AND md.week_number <= ?' : '';
+  const params: unknown[] = maxWeekNumber !== undefined ? [seasonId, maxWeekNumber] : [seasonId];
   return getDb().prepare(`
     SELECT
       p.id   AS player_id,
@@ -533,9 +535,9 @@ export function getSeasonLeaderboard(seasonId: number): LeaderboardEntry[] {
     JOIN players  p  ON p.id = pm.player_id
     JOIN matches  m  ON m.id = pm.match_id
     JOIN matchdays md ON md.id = m.matchday_id
-    WHERE md.season_id = ? AND m.status = 'completed'
+    WHERE md.season_id = ? AND m.status = 'completed' ${filter}
     GROUP BY pm.player_id
-  `).all(seasonId) as LeaderboardEntry[];
+  `).all(...params) as LeaderboardEntry[];
 }
 
 export function getPlayerMatchLog(playerId: string, seasonId: number): (PlayerMatch & {
