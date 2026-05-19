@@ -117,7 +117,6 @@ function GameHistoryCard({ g }: { g: MatchLog }) {
   const myScore   = (g.team === 'green' ? g.green_score : g.red_score) ?? 0;
   const oppScore  = (g.team === 'green' ? g.red_score   : g.green_score) ?? 0;
   const result: 'W' | 'L' | 'D' = myScore > oppScore ? 'W' : myScore === oppScore ? 'D' : 'L';
-  const teamLabel = g.team === 'green' ? 'TURTLE' : 'DRAGON';
   const gameScore = computeMatchScore({
     g: g.g, a: g.a, b: g.b, ta: g.ta, d: g.d, stl: g.stl, c: g.c,
     team_score: g.team === 'green' ? (g.green_score ?? 0) : (g.red_score ?? 0),
@@ -144,7 +143,7 @@ function GameHistoryCard({ g }: { g: MatchLog }) {
           <span className="font-num text-sm font-extrabold tabular-nums">{myScore}–{oppScore}</span>
         </div>
         <div className="flex items-center gap-2">
-          <WLDChip kind={result} label={teamLabel} />
+          <WLDChip kind={result} label={result} />
         </div>
       </div>
       <div className="grid px-4 py-3 md:px-5" style={{ gridTemplateColumns: '90px 1fr' }}>
