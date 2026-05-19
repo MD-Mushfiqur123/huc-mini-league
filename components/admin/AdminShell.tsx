@@ -100,17 +100,19 @@ function AdminBottomNav({ path }: { path: string }) {
   );
 }
 
-export function AdminButton({ variant = 'primary', children, onClick, icon, fullWidth, size = 'md', type = 'button' }: {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'ink' | 'danger';
+export function AdminButton({ variant = 'primary', children, onClick, icon, fullWidth, size = 'md', type = 'button', disabled }: {
+  variant?: 'primary' | 'secondary' | 'ghost' | 'ink' | 'danger' | 'green';
   children: React.ReactNode;
   onClick?: () => void;
   icon?: React.ReactNode;
   fullWidth?: boolean;
   size?: 'sm' | 'md' | 'lg';
   type?: 'button' | 'submit';
+  disabled?: boolean;
 }) {
   const variantCls = {
     primary:   'bg-green-500 text-white border-2 border-ink-900 shadow-[0_2px_0_var(--color-ink-900)]',
+    green:     'bg-green-500 text-white border-2 border-ink-900 shadow-[0_2px_0_var(--color-ink-900)]',
     secondary: 'bg-white text-ink-900 border-2 border-ink-900 shadow-[0_2px_0_var(--color-ink-900)]',
     danger:    'bg-red-500 text-white border-2 border-ink-900 shadow-[0_2px_0_var(--color-ink-900)]',
     ink:       'bg-ink-900 text-white border-2 border-ink-900 shadow-[0_2px_0_var(--color-ink-900)]',
@@ -121,7 +123,8 @@ export function AdminButton({ variant = 'primary', children, onClick, icon, full
     <button
       type={type}
       onClick={onClick}
-      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl text-center font-sans font-extrabold tracking-tight ${sizeCls} ${variantCls} ${fullWidth ? 'w-full' : ''}`}
+      disabled={disabled}
+      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl text-center font-sans font-extrabold tracking-tight disabled:opacity-50 ${sizeCls} ${variantCls} ${fullWidth ? 'w-full' : ''}`}
     >
       {icon}{children}
     </button>
