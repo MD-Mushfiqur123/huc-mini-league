@@ -30,7 +30,10 @@ export default function NewMatchdayPage() {
     });
     if (res.ok) {
       setMsg('Đã lưu tuần đấu!');
-      setTimeout(() => router.push('/admin/lich-tran'), 800);
+      setTimeout(() => {
+        router.push('/admin/lich-tran');
+        router.refresh();
+      }, 800);
     } else {
       setMsg('Lỗi khi lưu. Thử lại nhé.');
       setLoading(false);

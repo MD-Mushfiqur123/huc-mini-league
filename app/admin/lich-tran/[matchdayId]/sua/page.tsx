@@ -4,6 +4,7 @@ import { getMatchday, getMatchesForMatchday, getRoster, getAllPlayers } from '@/
 import { SectionHead } from '@/components/admin/AdminShell';
 import { formatMatchdayDate } from '@/lib/date';
 import RosterEditor from './RosterEditor';
+import WeekStatusActions from './WeekStatusActions';
 import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +29,9 @@ export default async function EditMatchdayPage({ params }: { params: Promise<{ m
         eyebrow={`TUẦN ${matchday.week_number} · ${formatMatchdayDate(matchday.date)}`}
         title="Chỉnh sửa roster"
       />
+      <div className="mb-5">
+        <WeekStatusActions matchday={matchday} />
+      </div>
       <RosterEditor matchday={matchday} rosters={rosters} allPlayers={allPlayers} />
     </div>
   );
