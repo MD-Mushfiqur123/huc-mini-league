@@ -13,7 +13,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(season, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';
-    const status = /already exists/i.test(message) ? 409 : 400;
+    // Matches "Cannot create season: a/an <status> season already exists" from lib/db.ts createSeason
+    const status = /season already exists$/i.test(message) ? 409 : 400;
     return NextResponse.json({ error: message }, { status });
   }
 }

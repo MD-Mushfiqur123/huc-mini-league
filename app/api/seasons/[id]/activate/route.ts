@@ -12,7 +12,8 @@ export async function POST(_req: NextRequest, { params }: Ctx) {
     return NextResponse.json(season);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';
-    const status = /already active/i.test(message) ? 409 : 400;
+    // Matches "Another season (id=N) is already active" from lib/db.ts activateSeason
+    const status = /is already active$/i.test(message) ? 409 : 400;
     return NextResponse.json({ error: message }, { status });
   }
 }
