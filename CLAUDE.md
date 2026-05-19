@@ -42,24 +42,42 @@ Per `lib/scoring.ts:SCORE_FORMULA`. `C` = callahans. `STL` subtracted (counted a
 - `computeMatchScore(MatchStatRow)` computes PD inline from per-match `team_score`/`opp_score`
 - Both functions in `lib/scoring.ts`. Equivalent at the sum level.
 
+Per-player **W** (wins) and **L** (losses) are aggregated alongside the scoring stats in `getSeasonLeaderboard`. They do NOT feed the score formula — they are display-only metrics surfaced as their own leaderboard columns and player-profile tiles.
+
 Leaderboard tiebreaker chain: **Score → PP → G → A → B → Female-before-Male**. Implemented in `lib/leaderboard.ts:sortLeaderboard`.
+
+MVP per-match tiebreaker (`lib/mvp.ts:deriveMatchMvp`): **MatchScore → PP → Female-before-Male → G → A → B**. Gender is bumped earlier than in the season chain by design.
+
+Home-page Top G/A/B/W panel uses its own chain (`app/page.tsx:topBy`): **stat desc → Female-before-Male → more W → higher Score**. Top PP panel (`topPP3`): **PP desc → Female-before-Male → higher Score**. Different chains for different surfaces — do not assume one is canonical.
 
 ## Data model
 
-`seasons` → `matchdays` (1:N) → `matches` (1:N, typically 2 per matchday) → `player_match` (M:N players × matches).
+`seasons` → `matchdays` (1:N) → `matches` (1:N, `games_per_week` per matchday — defaults to 2 but season-configurable) → `player_match` (M:N players × matches).
 
-Each matchday has multiple matches (hat reshuffle support — teams can differ between matches). `player_match` joins per match with `team` ('green'|'red'), per-match stat counters (g, a, b, ta, d, stl, pp), no MVP field. MVP is **derived on read** by `deriveMatchMvp` (`lib/mvp.ts`), not stored — top match score across both teams, tiebroken via same chain as leaderboard. Avoids stat-edit desync.
+**Terminology:** internal table names stay `matchdays` / `matches` but every user-facing surface uses **week** / **game** (Vietnamese: `TUẦN` / `TRẬN`). The matchday position column is `week_number` (not `round_number`). Public/admin route slugs (`lich-tran`, `tran-dau`, `ghi-tran`) are kept for bookmark stability.
+
+Each matchday has multiple matches (hat reshuffle support — teams can differ between matches). `player_match` joins per match with `team` ('green'|'red'), per-match stat counters (g, a, b, ta, d, stl, pp), no MVP field. MVP is **derived on read** by `deriveMatchMvp` (`lib/mvp.ts`), not stored — top match score across both teams, tiebroken via the MVP chain above. Avoids stat-edit desync.
 
 Stat field `ta` (throwaways) replaced earlier `t`. CSV uploads accept either via `app/api/upload/parse/route.ts` for legacy compat.
 
 **Status state machines** (`status` is source of truth; datetimes display-only):
-- Matchday: `upcoming | completed | postponed | cancelled`
-- Match: `upcoming | completed | cancelled`
-- Cancelling a matchday cascades to its matches (transactional, `updateMatchdayStatus`).
+- Season: `draft | active | archived` (see "Season config" below).
+- Matchday: `upcoming | completed | postponed`. **No `cancelled` state** — cancelling a week is a hard delete (DELETE `/api/matchdays/[id]`); cascades through matches → player_match + point_events via FK `ON DELETE CASCADE`. The CHECK constraint still includes `'cancelled'` for backwards compat, but `updateMatchdayStatus` throws if anyone tries to set it. A one-time migration in `initSchema` purges any pre-existing cancelled rows.
+- Match: `upcoming | completed | cancelled`.
 
 **End-of-season awards** at archive time: `seasons.king_player_id` (top-Score male) and `seasons.queen_player_id` (top-Score female) get snapshotted. Active season computes live.
 
 Schema lives in `lib/db.ts:initSchema`. DB at `data/huc.db`. Seed via `seedIfEmpty()` from `lib/seed.ts` invoked on first page load.
+
+## Season config (preparation phase + lock)
+
+Season lifecycle is `draft → active → archived`. The four config fields (`number`, `total_weeks`, `games_per_week`, `planned_start_date`) are editable only while `status='draft'`. Once `activateSeason(id)` flips to `'active'`, all writes to those columns must go through `updateDraftSeason`, which throws on non-draft rows. `number` is auto-assigned (`MAX(number)+1`) at draft creation; everything else is admin-edited via the `SeasonDraftForm` in `app/admin/mua-giai/[seasonId]/`.
+
+**Coexistence rule:** at most one of `draft` / `active` can exist at a time. `createSeason` and `activateSeason` both enforce. Archived seasons accumulate without limit.
+
+Week creation (`createMatchdayWithMatches`) requires `season.status === 'active'` and inserts exactly `season.games_per_week` matches. The number of games is therefore season-level, not per-week.
+
+Design spec: `docs/superpowers/specs/2026-05-19-season-config-design.md`.
 
 ## Offline live tracker
 
@@ -71,19 +89,23 @@ Live event tracker (admin records points in real-time) is offline-first. Writes 
   - `serviceMeta` (kv)
 - `lib/idb/outbox.ts` — single-flight `flushOutbox(matchId)` drains pending ops with exponential backoff `[1, 2, 4, 8, 16, 30]s`. Skips when `navigator.onLine === false`.
 - Outbox op kinds: `POST` (new point), `PATCH` (edit point N), `DELETE { target: 'last' }`, `FINISH`.
+- Stat buttons in the active-point view open paired prompts: `G` asks "who assisted?", `A` asks "who scored?", `B` asks "whose throwaway?", `TA` asks "who blocked?". G/A commit a point on resolve; B/TA only stamp paired stats on the active point. `lastEvent` carries an optional `pair` so the Undo button reverts both sides of a paired tap. End-game button confirms, awaits `flushOutbox` (so the last POST drains before FINISH ships), and renders an inline completion banner.
 - Server idempotency via `client_uuid` on each cached point. Outbox treats HTTP 409 as success (server already has it), 422 as fatal (marks row `failed`), everything else retry.
 - Service worker: `public/tracker-sw.js`, registered by `components/RegisterTrackerSW.tsx`. Provides background-sync wake for the outbox. SW is scoped to tracker pages only — the rest of the app has no SW.
 
 ## Vietnamese routes (gloss)
 
 Public:
-- `/tran-dau/[matchId]` — match detail
-- `/dia-thu/[id]` — player profile
+- `/tran-dau/[matchId]` — game (match) detail
+- `/dia-thu/[id]` — player profile (handles new players with zero stats — synthesises a zero `LeaderboardEntry` instead of 404'ing when `getSeasonLeaderboard` returns no row)
 
 Admin (`/admin/*`, gated by `proxy.ts`):
-- `ghi-tran` — enter match stats
-- `lich-tran/[matchdayId]`, `lich-tran/them` — matchday detail / create
-- `mua-giai` — season management (archive, awards snapshot)
+- `ghi-tran` — enter game stats
+- `lich-tran/[matchdayId]/sua`, `lich-tran/them` — week detail / create. `sua/WeekStatusActions.tsx` flips week to `completed` / `postponed` or deletes the week entirely.
+- `mua-giai` — season management (draft prep, activate, archive, awards snapshot)
+- `tran-dau/[matchId]/track` — live event tracker (offline-first)
+
+Vietnamese UI display strings use `TUẦN` (week) / `TRẬN` (game). Column label for drops is `Dr` (not `D`) to disambiguate from `B` at a glance.
 
 ## Auth (admin portal)
 
@@ -100,15 +122,30 @@ Two-tier responsive: mobile-first, `md:` = desktop. Public uses `BottomTabBar` m
 
 **Anti-pattern**: do NOT combine `style={{ all: 'unset' }}` with a styling `className`. Inline `style` outranks utilities — `all: unset` wipes everything the className was supposed to apply. If a `<button>` needs a CSS reset, rely on Tailwind v4 Preflight (handles most UA defaults) and add `border-0 bg-transparent p-0 outline-none` to className if anything bleeds through.
 
-Tooltips on the leaderboard's column headers use `position: fixed` + JS-computed coords (`getBoundingClientRect`) to escape the right pane's `overflow-x-auto` (which clips both axes per spec).
+## Leaderboard tooltips
+
+Every column header (left pane: `±`, `ĐIỂM`; right pane: G/A/B/Dr/TA/STL/PP/W/L) uses the `useInfoTooltip` hook in `components/Leaderboard.tsx`. Two surfaces from the same state:
+- Desktop (`md:` ≥ 768px): `onMouseEnter` shows a `position: fixed` panel anchored via `getBoundingClientRect` to escape the right pane's `overflow-x-auto`. Panel is `hidden md:block`.
+- Mobile: a clickable ⓘ icon button next to the label (`md:hidden`) opens a centered `MobileInfoModal` with dimmed backdrop. Necessary because right-anchored panels get clipped by narrow viewports.
+
+When adding a new column, render its tooltip through `useInfoTooltip` — never the native `title` attribute.
 
 ## Leaderboard layout
 
 `components/Leaderboard.tsx` splits into two static panes joined by a single border:
 - Left pane: rank / ± / name / score (statically positioned, no `sticky`)
-- Right pane: `overflow-x-auto` containing G/A/B/D/TA/STL/PP
+- Right pane: `overflow-x-auto` containing G/A/B/Dr/TA/STL/PP/W/L. Grid width is `repeat(COLS.length, 40px)` so adding/removing entries from the `COLS` array auto-resizes.
 
 Row alignment maintained via fixed `height: 64px` per body row + `height: 44px` per header. Earlier sticky-column-in-grid approach was abandoned for jank reasons.
+
+## Optimistic updates pattern
+
+The `dia-thu` admin uses React 19 `useOptimistic` + `useTransition` to make the sidebar rail reflect a new player instantly on submit. Pattern:
+- Server layout fetches initial list and wraps `children` in a client `DiaThuProvider` (`app/admin/dia-thu/DiaThuRail.tsx`).
+- The provider holds `useOptimistic(serverList, append)` and exposes `addOptimistic` + `startTransition` via context.
+- Form (`them/page.tsx`) calls `addOptimistic` inside `startTransition` before the POST, then `router.refresh()` reconciles the optimistic overlay with the server-fetched list.
+
+Apply this pattern when another admin list needs instant feedback. Optimistic rows must use a synthetic id (`optimistic-<slug>-<ts>`) and render as non-interactive so a stray click can't navigate to a 404.
 
 ## Next.js 16 specifics
 
