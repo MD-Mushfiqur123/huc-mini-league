@@ -312,3 +312,31 @@ describe('archiveSeason', () => {
     expect(() => archiveSeason(9999, null, null)).toThrow(/not found/i);
   });
 });
+
+describe('createMatchdayWithMatches', () => {
+  it('inserts exactly games_per_week matches', async () => {
+    const { getDb, createSeason, activateSeason, createMatchdayWithMatches } = await import('../db');
+    const s = createSeason({ total_weeks: 5, games_per_week: 3 });
+    activateSeason(s.id);
+    const { matches } = createMatchdayWithMatches({
+      season_id: s.id, week_number: 1, date: '01/11/2026', time: '17:00', venue: 'Sân Hồ Tây', notes: null,
+    });
+    expect(matches).toHaveLength(3);
+  });
+
+  it('throws if season is not active (draft)', async () => {
+    const { createSeason, createMatchdayWithMatches } = await import('../db');
+    const s = createSeason({ total_weeks: 5, games_per_week: 2 });
+    expect(() => createMatchdayWithMatches({
+      season_id: s.id, week_number: 1, date: '01/11/2026', time: '17:00', venue: 'Sân Hồ Tây', notes: null,
+    })).toThrow(/active/i);
+  });
+
+  it('throws if season is archived', async () => {
+    const { getDb, createMatchdayWithMatches } = await import('../db');
+    const r = getDb().prepare(`INSERT INTO seasons (number, status, total_weeks, games_per_week) VALUES (1, 'archived', 5, 2)`).run();
+    expect(() => createMatchdayWithMatches({
+      season_id: Number(r.lastInsertRowid), week_number: 1, date: '01/11/2026', time: '17:00', venue: 'Sân Hồ Tây', notes: null,
+    })).toThrow(/active/i);
+  });
+});

@@ -322,7 +322,7 @@ function slugifyName(name: string): string {
 export type Matchday = {
   id: number;
   season_id: number;
-  round_number: number;
+  week_number: number;
   date: string;
   time: string;
   venue: string;
@@ -355,16 +355,19 @@ export function getMatchday(id: number): Matchday | null {
 
 export function createMatchdayWithMatches(
   data: Omit<Matchday, 'id' | 'status'>,
-  matchCount = 2,
 ): { matchday: Matchday; matches: Match[] } {
   assertDateFormat(data.date);
   assertTimeFormat(data.time);
   const db = getDb();
   return db.transaction(() => {
+    const season = db.prepare('SELECT * FROM seasons WHERE id = ?').get(data.season_id) as Season | undefined;
+    if (!season) throw new Error(`Season ${data.season_id} not found`);
+    if (season.status !== 'active') throw new Error(`Cannot create matchday: season is ${season.status}, must be active`);
+
     const result = db.prepare(`
-      INSERT INTO matchdays (season_id, round_number, date, time, venue, notes, status)
+      INSERT INTO matchdays (season_id, week_number, date, time, venue, notes, status)
       VALUES (?, ?, ?, ?, ?, ?, 'upcoming')
-    `).run(data.season_id, data.round_number, data.date, data.time, data.venue, data.notes ?? null);
+    `).run(data.season_id, data.week_number, data.date, data.time, data.venue, data.notes ?? null);
 
     const matchday = db.prepare('SELECT * FROM matchdays WHERE id = ?').get(result.lastInsertRowid) as Matchday;
 
@@ -372,7 +375,7 @@ export function createMatchdayWithMatches(
       INSERT INTO matches (matchday_id, match_number, status) VALUES (?, ?, 'upcoming')
     `);
     const matches: Match[] = [];
-    for (let i = 1; i <= matchCount; i++) {
+    for (let i = 1; i <= season.games_per_week; i++) {
       const r = insertMatch.run(matchday.id, i);
       matches.push(db.prepare('SELECT * FROM matches WHERE id = ?').get(r.lastInsertRowid) as Match);
     }
