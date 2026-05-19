@@ -294,7 +294,9 @@ describe('archiveSeason', () => {
     const s = createSeason({ total_weeks: 5, games_per_week: 2 });
     activateSeason(s.id);
     archiveSeason(s.id, 'king-1', 'queen-1');
-    const row = getDb().prepare('SELECT * FROM seasons WHERE id = ?').get(s.id) as any;
+    const row = getDb().prepare('SELECT * FROM seasons WHERE id = ?').get(s.id) as {
+      status: string; ended_at: string | null; king_player_id: string | null; queen_player_id: string | null;
+    };
     expect(row.status).toBe('archived');
     expect(row.ended_at).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(row.king_player_id).toBe('king-1');
@@ -315,7 +317,7 @@ describe('archiveSeason', () => {
 
 describe('createMatchdayWithMatches', () => {
   it('inserts exactly games_per_week matches', async () => {
-    const { getDb, createSeason, activateSeason, createMatchdayWithMatches } = await import('../db');
+    const { createSeason, activateSeason, createMatchdayWithMatches } = await import('../db');
     const s = createSeason({ total_weeks: 5, games_per_week: 3 });
     activateSeason(s.id);
     const { matches } = createMatchdayWithMatches({
