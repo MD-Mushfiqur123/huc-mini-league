@@ -21,7 +21,7 @@ export default async function GhiTranMatchPage({ params }: { params: Promise<{ m
         Ghi trận
       </Link>
       <SectionHead
-        eyebrow={`VÒNG ${matchday?.week_number ?? '—'} · TRẬN ${match.match_number}`}
+        eyebrow={`TUẦN ${matchday?.week_number ?? '—'} · TRẬN ${match.match_number}`}
         title={matchday ? formatMatchdayDate(matchday.date) : 'Trận'}
       />
 

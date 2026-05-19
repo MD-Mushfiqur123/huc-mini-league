@@ -32,7 +32,7 @@ export default function MatchdaysPage() {
     <>
       <NavBar season={`MÙA ${season.number}`} nextGame={null} />
       <main className="mx-auto flex w-full max-w-[920px] flex-col gap-4 px-4 pt-7 pb-14 md:px-6">
-        <h1 className="font-display text-3xl font-black italic tracking-tight text-ink-900 md:text-4xl">Tất cả vòng đấu</h1>
+        <h1 className="font-display text-3xl font-black italic tracking-tight text-ink-900 md:text-4xl">Tất cả tuần đấu</h1>
         {summaries.map(md => <MatchdayCard key={md.id} matchday={md} />)}
       </main>
       <Footer />

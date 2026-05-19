@@ -74,7 +74,7 @@ export default function HomePage() {
       <NavBar season={seasonLabel} nextGame={nextGame} />
       <main className="mx-auto w-full max-w-[1240px] px-4 pt-7 pb-14 md:px-6">
         <div className="grid items-start gap-6 md:grid-cols-[1fr_360px]">
-          <Leaderboard rows={rows} season={`${seasonLabel} · VÒNG ${completed.length}/${season.total_weeks}`} />
+          <Leaderboard rows={rows} season={`${seasonLabel} · TUẦN ${completed.length}/${season.total_weeks}`} />
 
           <aside className="flex flex-col gap-5">
             <KingQueenPanel king={king} queen={queen} />
@@ -85,7 +85,7 @@ export default function HomePage() {
 
             {matchdaySummaries.length > 0 && (
               <div className="flex flex-col gap-3">
-                <SidebarHeader title="Vòng gần nhất" sub={formatMatchdayDateShort(matchdaySummaries[0].date)} />
+                <SidebarHeader title="Tuần gần nhất" sub={formatMatchdayDateShort(matchdaySummaries[0].date)} />
                 {matchdaySummaries.map(md => <MatchdayCard key={md.id} matchday={md} />)}
               </div>
             )}

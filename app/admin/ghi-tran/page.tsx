@@ -26,7 +26,7 @@ export default async function GhiTranPage() {
               <div className="flex items-center justify-between rounded-xl border-2 border-ink-900 bg-white px-4 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
                 <div className="flex flex-col">
                   <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500">
-                    Vòng {m.week_number} · Trận {m.match_number}
+                    Tuần {m.week_number} · Trận {m.match_number}
                   </span>
                   <span className="mt-1 font-sans text-[14px] font-bold text-ink-900">
                     {formatMatchdayDateShort(m.date)}

@@ -14,7 +14,7 @@ export default async function LichTranLayout({ children }: { children: React.Rea
   return (
     <AdminShell>
       <div className="flex">
-        <ListRail add={{ href: '/admin/lich-tran/them', label: 'Vòng mới' }}>
+        <ListRail add={{ href: '/admin/lich-tran/them', label: 'Tuần mới' }}>
           {matchdays.map(m => {
             const matches = getMatchesForMatchday(m.id);
             const done = matches.filter(x => x.status === 'completed').length;
@@ -38,7 +38,7 @@ export default async function LichTranLayout({ children }: { children: React.Rea
           })}
           {matchdays.length === 0 && (
             <div className="px-3 py-6 text-center font-sans text-[12px] font-medium text-ink-500">
-              Chưa có vòng nào.
+              Chưa có tuần nào.
             </div>
           )}
         </ListRail>

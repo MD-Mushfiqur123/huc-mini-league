@@ -19,7 +19,7 @@ export default async function GhiTranLayout({ children }: { children: React.Reac
           {open.map(m => (
             <ListRailItem key={m.id} href={`/admin/ghi-tran/${m.id}`}>
               <div className="font-sans text-[12px] font-extrabold tracking-tight">
-                Vòng {m.week_number} · Trận {m.match_number}
+                Tuần {m.week_number} · Trận {m.match_number}
               </div>
               <div className="mt-0.5 font-sans text-[11px] font-bold opacity-80">
                 {formatMatchdayDateShort(m.date)}

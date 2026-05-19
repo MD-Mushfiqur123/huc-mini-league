@@ -25,7 +25,7 @@ export default async function EditMatchdayPage({ params }: { params: Promise<{ m
         Lịch trận
       </Link>
       <SectionHead
-        eyebrow={`VÒNG ${matchday.week_number} · ${formatMatchdayDate(matchday.date)}`}
+        eyebrow={`TUẦN ${matchday.week_number} · ${formatMatchdayDate(matchday.date)}`}
         title="Chỉnh sửa roster"
       />
       <RosterEditor matchday={matchday} rosters={rosters} allPlayers={allPlayers} />

@@ -57,7 +57,7 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
         <div className="shrink-0 border-r border-ink-200">
           <div className="grid items-center gap-2 border-b border-ink-200 bg-green-050 px-5 font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500 md:px-6" style={{ gridTemplateColumns: leftCols, height: HEAD_HEIGHT }}>
             <div>#</div>
-            <div className="text-center" title="Mức thay đổi so với vòng trước">±</div>
+            <div className="text-center" title="Mức thay đổi so với tuần trước">±</div>
             <div>Đĩa thủ</div>
             <ScoreColHeader active={sortKey === 'score'} onClick={() => setSortKey('score')} />
           </div>
@@ -125,7 +125,7 @@ function RankMovement({ delta, showDelta }: { delta: number; showDelta: boolean 
   const climbed = delta > 0;
   const cls = climbed ? 'bg-green-100 text-green-700 border-green-700' : 'bg-red-100 text-red-600 border-red-600';
   const icon = climbed ? '▲' : '▼';
-  const title = climbed ? `Lên ${delta} hạng so với vòng trước` : `Tụt ${Math.abs(delta)} hạng so với vòng trước`;
+  const title = climbed ? `Lên ${delta} hạng so với tuần trước` : `Tụt ${Math.abs(delta)} hạng so với tuần trước`;
   return (
     <div className="flex justify-center" title={title}>
       <span className={`inline-flex items-center gap-0.5 rounded border px-1.5 py-0.5 font-num text-xs font-black italic ${cls}`}>

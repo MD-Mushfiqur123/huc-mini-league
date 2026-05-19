@@ -56,9 +56,9 @@ export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; l
       {log.length > 0 && (
         <section className="rounded-xl border border-ink-200 bg-white p-5 shadow-[0_4px_0_var(--color-ink-900)] md:p-6">
           <div className="mb-3.5">
-            <Eyebrow>GOALS + ASSISTS PER VÒNG</Eyebrow>
+            <Eyebrow>GOALS + ASSISTS PER TUẦN</Eyebrow>
             <div className="mt-1 font-sans text-[13px] font-semibold text-ink-500">
-              Đỉnh cao: vòng {log.indexOf(log.find(g => (g.g + g.a) === maxPt)!) + 1} · {maxPt} điểm trực tiếp
+              Đỉnh cao: tuần {log.indexOf(log.find(g => (g.g + g.a) === maxPt)!) + 1} · {maxPt} điểm trực tiếp
             </div>
           </div>
           <Sparkline log={log} maxPt={maxPt} />
@@ -153,7 +153,7 @@ function GameHistoryCard({ g }: { g: MatchLog }) {
   return (
     <article className="overflow-hidden rounded-xl border border-ink-200 bg-white shadow-[0_4px_0_var(--color-ink-900)]">
       <div className={`grid items-center gap-3 border-b-2 border-ink-900 px-4 py-3 md:px-5 ${teamBg}`} style={{ gridTemplateColumns: 'auto 1fr auto' }}>
-        <span className="rounded bg-ink-900 px-2 py-1 font-sans text-[11px] font-black tracking-wider text-white">VÒNG {g.week_number} · T{g.match_number}</span>
+        <span className="rounded bg-ink-900 px-2 py-1 font-sans text-[11px] font-black tracking-wider text-white">TUẦN {g.week_number} · T{g.match_number}</span>
         <div className="flex items-center gap-2 text-ink-900 md:gap-3">
           <span className={`h-5 w-5 shrink-0 rounded-full border-2 border-ink-900 shadow-[0_2px_0_var(--color-ink-900)] ${teamBg}`} />
           <span className="font-display text-base font-black italic tracking-tight">vs</span>

@@ -19,7 +19,7 @@ export default async function SchedulePage() {
       <div className="px-4 pt-5 lg:hidden">
         <div className="mb-4 flex items-end justify-between">
           <SectionHead
-            eyebrow={season ? `MÙA ${season.number} · ${past.length}/${season.total_weeks} VÒNG` : 'CHƯA CÓ MÙA'}
+            eyebrow={season ? `MÙA ${season.number} · ${past.length}/${season.total_weeks} TUẦN` : 'CHƯA CÓ MÙA'}
             title="Lịch trận"
           />
           <Link
@@ -38,7 +38,7 @@ export default async function SchedulePage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="font-sans text-[9px] font-extrabold uppercase tracking-wider text-ink-900">SẮP TỚI</div>
-                    <div className="mt-1.5 font-display text-3xl font-black italic leading-none tracking-tight">Vòng {m.week_number}</div>
+                    <div className="mt-1.5 font-display text-3xl font-black italic leading-none tracking-tight">Tuần {m.week_number}</div>
                   </div>
                   <Link href={`/admin/lich-tran/${m.id}/sua`} className="cursor-pointer">
                     <AdminChip variant="paper">CHỈNH SỬA</AdminChip>
@@ -67,14 +67,14 @@ export default async function SchedulePage() {
           <>
             <div className="mt-1 mb-2.5 flex items-baseline justify-between">
               <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500">ĐÃ DIỄN RA</span>
-              <span className="font-sans text-[11px] font-bold text-ink-500">{past.length} vòng</span>
+              <span className="font-sans text-[11px] font-bold text-ink-500">{past.length} tuần</span>
             </div>
             {past.map(m => {
               const matches = getMatchesForMatchday(m.id);
               return (
                 <div key={m.id} className="mb-2.5 flex items-center gap-3 rounded-xl border border-ink-200 bg-white px-3.5 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
                   <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg border-[1.5px] border-ink-200 bg-green-050">
-                    <span className="font-sans text-[7px] font-extrabold tracking-wider text-ink-500">VÒNG</span>
+                    <span className="font-sans text-[7px] font-extrabold tracking-wider text-ink-500">TUẦN</span>
                     <span className="font-num text-lg font-black italic leading-none text-ink-900">{m.week_number}</span>
                   </div>
                   <div className="min-w-0 flex-1">
@@ -101,12 +101,12 @@ export default async function SchedulePage() {
 
         {matchdays.length === 0 && (
           <div className="px-5 py-10 text-center font-sans text-sm font-bold text-ink-500">
-            Chưa có vòng đấu nào. Nhấn + để tạo mới.
+            Chưa có tuần đấu nào. Nhấn + để tạo mới.
           </div>
         )}
       </div>
 
-      <EmptyDetailPane>Chọn vòng đấu từ danh sách bên trái.</EmptyDetailPane>
+      <EmptyDetailPane>Chọn tuần đấu từ danh sách bên trái.</EmptyDetailPane>
     </>
   );
 }

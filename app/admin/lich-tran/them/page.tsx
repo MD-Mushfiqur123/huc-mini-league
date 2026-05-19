@@ -29,7 +29,7 @@ export default function NewMatchdayPage() {
       }),
     });
     if (res.ok) {
-      setMsg('Đã lưu vòng đấu!');
+      setMsg('Đã lưu tuần đấu!');
       setTimeout(() => router.push('/admin/lich-tran'), 800);
     } else {
       setMsg('Lỗi khi lưu. Thử lại nhé.');
@@ -45,11 +45,11 @@ export default function NewMatchdayPage() {
       </Link>
       <div>
         <div className="mb-1 font-sans text-[10px] font-extrabold uppercase tracking-wider text-green-700">THÊM VÀO LỊCH</div>
-        <h2 className="m-0 mb-2 font-display text-[28px] font-black italic leading-none tracking-tight">Vòng mới<span className="text-green-500">.</span></h2>
+        <h2 className="m-0 mb-2 font-display text-[28px] font-black italic leading-none tracking-tight">Tuần mới<span className="text-green-500">.</span></h2>
         <p className="m-0 mb-5 font-sans text-[13px] font-medium leading-snug text-ink-500">Đặt lịch xong, mọi người có thể xem trên website.</p>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <AdminField label="VÒNG SỐ" name="week_number" type="number" placeholder="5" hint="Tự gợi ý dựa trên mùa hiện tại." />
+          <AdminField label="TUẦN SỐ" name="week_number" type="number" placeholder="5" hint="Tự gợi ý dựa trên mùa hiện tại." />
           <DatePicker name="date" />
           <TimePicker name="time" defaultValue="17:00" />
           <VenuePicker name="venue" />
@@ -59,7 +59,7 @@ export default function NewMatchdayPage() {
 
           <div className="mt-3 flex flex-col gap-2.5">
             <AdminButton fullWidth size="lg" variant="primary" type="submit" icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>}>
-              {loading ? 'Đang lưu…' : 'Lưu vòng đấu'}
+              {loading ? 'Đang lưu…' : 'Lưu tuần đấu'}
             </AdminButton>
             <AdminButton fullWidth variant="ghost" onClick={() => router.push('/admin/lich-tran')}>Huỷ</AdminButton>
           </div>
