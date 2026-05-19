@@ -60,6 +60,7 @@ export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; l
           <SeasonTile label="Drops"   value={totals.d}   meta={`${perGame(totals.d)} avg`}   accent={totals.d > 6 ? 'text-red-500' : undefined} />
           <SeasonTile label="TA"      value={totals.ta}  meta={`${perGame(totals.ta)} avg`}  accent={totals.ta > 8 ? 'text-red-500' : undefined} />
           <SeasonTile label="Stalled" value={totals.stl} meta={`${perGame(totals.stl)} avg`} accent={totals.stl > 2 ? 'text-red-500' : undefined} />
+          <SeasonTile label="PP"      value={totals.pp}  meta={`${perGame(totals.pp)} avg`} />
           <SeasonTile label="Wins"    value={totals.w}   meta={percent(totals.w, totals.matches_played)}   accent="text-green-700" />
           <SeasonTile label="Losses"  value={totals.l}   meta={percent(totals.l, totals.matches_played)}   accent="text-red-500" />
         </div>
@@ -149,6 +150,7 @@ function GameHistoryCard({ g }: { g: MatchLog }) {
     { label: 'Dr', v: g.d, accent: g.d > 1 ? 'text-red-500' : undefined },
     { label: 'TA', v: g.ta, accent: g.ta > 2 ? 'text-red-500' : undefined },
     { label: 'STL', v: g.stl, accent: g.stl > 0 ? 'text-red-500' : undefined },
+    { label: 'PP', v: g.pp, accent: undefined },
   ];
   return (
     <article className="overflow-hidden rounded-xl border border-ink-200 bg-white shadow-[0_4px_0_var(--color-ink-900)]">
@@ -171,7 +173,7 @@ function GameHistoryCard({ g }: { g: MatchLog }) {
           <span className={`font-num text-3xl font-black italic leading-none tracking-tight tabular-nums md:text-4xl ${gameScore >= 0 ? 'text-green-700' : 'text-red-500'}`}>{formatScore(gameScore)}</span>
           <span className="font-sans text-[10px] font-extrabold tracking-wider text-ink-500">ĐIỂM</span>
         </div>
-        <div className="grid grid-cols-6 pl-3">
+        <div className="grid grid-cols-7 pl-3">
           {stats.map((s, i) => (
             <div key={i} className={`flex flex-col items-start gap-1 px-1.5 ${i === 0 ? '' : 'border-l border-ink-100'}`}>
               <span className={`font-num text-xl font-black italic leading-none tracking-tight tabular-nums md:text-2xl ${s.accent || 'text-ink-900'}`}>{s.v}</span>
