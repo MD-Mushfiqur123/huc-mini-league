@@ -145,19 +145,27 @@ function migrateMatchdaysV1toV2(db: Database.Database) {
 }
 
 // ── Season ──────────────────────────────────────────────────
+export type SeasonStatus = 'draft' | 'active' | 'archived';
+
 export type Season = {
   id: number;
   number: number;
-  total_rounds: number;
+  status: SeasonStatus;
+  total_weeks: number;
+  games_per_week: number;
+  planned_start_date: string | null;
   started_at: string | null;
   ended_at: string | null;
-  is_active: number;
   king_player_id: string | null;
   queen_player_id: string | null;
 };
 
 export function getActiveSeason(): Season | null {
-  return getDb().prepare('SELECT * FROM seasons WHERE is_active = 1 ORDER BY number DESC LIMIT 1').get() as Season | null;
+  return (getDb().prepare(`SELECT * FROM seasons WHERE status = 'active' LIMIT 1`).get() as Season | undefined) ?? null;
+}
+
+export function getDraftSeason(): Season | null {
+  return (getDb().prepare(`SELECT * FROM seasons WHERE status = 'draft' LIMIT 1`).get() as Season | undefined) ?? null;
 }
 
 export function getAllSeasons(): Season[] {

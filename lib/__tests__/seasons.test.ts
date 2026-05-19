@@ -108,3 +108,22 @@ describe('initSchema — migration from v1', () => {
     ]);
   });
 });
+
+describe('getActiveSeason / getAllSeasons', () => {
+  it('getActiveSeason returns the row with status=active', async () => {
+    const { getDb, getActiveSeason } = await import('../db');
+    getDb().prepare(`INSERT INTO seasons (number, status, total_weeks, games_per_week) VALUES (1, 'archived', 5, 2)`).run();
+    getDb().prepare(`INSERT INTO seasons (number, status, total_weeks, games_per_week) VALUES (2, 'active', 5, 2)`).run();
+    const s = getActiveSeason();
+    expect(s?.number).toBe(2);
+    expect(s?.status).toBe('active');
+    expect(s?.total_weeks).toBe(5);
+    expect(s?.games_per_week).toBe(2);
+  });
+
+  it('getActiveSeason returns null when no active row exists', async () => {
+    const { getDb, getActiveSeason } = await import('../db');
+    getDb().prepare(`INSERT INTO seasons (number, status, total_weeks, games_per_week) VALUES (1, 'draft', 5, 2)`).run();
+    expect(getActiveSeason()).toBeNull();
+  });
+});
