@@ -9,10 +9,8 @@ export const dynamic = 'force-dynamic';
 
 export default async function SeasonsPage() {
   await requireAdmin();
-  const active = getActiveSeason();
-  if (active) redirect(`/admin/mua-giai/${active.id}`);
-  const draft = getDraftSeason();
-  if (draft) redirect(`/admin/mua-giai/${draft.id}`);
+  const target = getActiveSeason() ?? getDraftSeason();
+  if (target) redirect(`/admin/mua-giai/${target.id}`);
 
   const all = getAllSeasons();
   const nextNumber = (all[0]?.number ?? 0) + 1;
