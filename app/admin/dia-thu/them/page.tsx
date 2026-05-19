@@ -4,9 +4,20 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AdminButton, AdminField } from '@/components/admin/AdminShell';
+import { useDiaThuRail } from '../DiaThuRail';
+import type { Player } from '@/lib/db';
+
+function slugifyName(name: string): string {
+  return name.toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
 
 export default function AddPlayerPage() {
   const router = useRouter();
+  const { addOptimistic, startTransition } = useDiaThuRail();
   const [role, setRole] = useState('HANDLER');
   const [gender, setGender] = useState<'male'|'female'>('male');
   const [loading, setLoading] = useState(false);
@@ -16,18 +27,33 @@ export default function AddPlayerPage() {
     e.preventDefault();
     setLoading(true);
     const fd = new FormData(e.currentTarget);
-    const res = await fetch('/api/players', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: fd.get('name'), number: fd.get('number') ? Number(fd.get('number')) : null, role, gender }),
+    const name = String(fd.get('name') ?? '').trim();
+    const number = fd.get('number') ? Number(fd.get('number')) : null;
+
+    const optimisticPlayer: Player = {
+      id: `optimistic-${slugifyName(name)}-${Date.now()}`,
+      name,
+      number,
+      role,
+      gender,
+    };
+
+    startTransition(async () => {
+      addOptimistic(optimisticPlayer);
+      const res = await fetch('/api/players', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, number, role, gender }),
+      });
+      if (res.ok) {
+        setMsg('Đã thêm đĩa thủ!');
+        router.push('/admin/dia-thu');
+        router.refresh();
+      } else {
+        setMsg('Lỗi khi lưu. Thử lại nhé.');
+        setLoading(false);
+      }
     });
-    if (res.ok) {
-      setMsg('Đã thêm đĩa thủ!');
-      setTimeout(() => router.push('/admin/dia-thu'), 800);
-    } else {
-      setMsg('Lỗi khi lưu. Thử lại nhé.');
-      setLoading(false);
-    }
   }
 
   const ROLES = ['HANDLER', 'CUTTER'];
