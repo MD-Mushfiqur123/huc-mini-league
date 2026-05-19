@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import {
   getActiveSeason, getSeasonLeaderboard, getMatchdays,
-  getMatchesForMatchday, getMatchMvp, getPlayer,
 } from '@/lib/db';
 import { seedIfEmpty } from '@/lib/seed';
 import { sortLeaderboard } from '@/lib/leaderboard';
@@ -10,7 +9,6 @@ import { formatMatchdayDateShort } from '@/lib/date';
 import NavBar from '@/components/NavBar';
 import Footer from '@/components/Footer';
 import Leaderboard from '@/components/Leaderboard';
-import MatchdayCard from '@/components/MatchdayCard';
 import { RankChip } from '@/components/ui/tokens';
 
 export const dynamic = 'force-dynamic';
@@ -47,27 +45,8 @@ export default function HomePage() {
   const completed = matchdays.filter(m => m.status === 'completed');
   const upcoming  = matchdays.filter(m => m.status === 'upcoming').sort((a, b) => a.week_number - b.week_number);
 
-  const recentCompleted = completed.slice(0, 4);
   const nextGame = upcoming[0] ? `${formatMatchdayDateShort(upcoming[0].date)} · ${upcoming[0].time}` : null;
   const seasonLabel = `MÙA ${season.number}`;
-
-  const matchdaySummaries = recentCompleted.map(md => ({
-    id: md.id,
-    week_number: md.week_number,
-    date: md.date,
-    status: md.status,
-    matches: getMatchesForMatchday(md.id).map(m => {
-      const mvpId = m.status === 'completed' ? getMatchMvp(m.id) : null;
-      return {
-        id: m.id,
-        match_number: m.match_number,
-        green_score: m.green_score,
-        red_score: m.red_score,
-        status: m.status,
-        mvp_name: mvpId ? getPlayer(mvpId)?.name ?? null : null,
-      };
-    }),
-  }));
 
   return (
     <>
@@ -82,13 +61,6 @@ export default function HomePage() {
             {(topG || topA || topB) && <TopStatsPanel topG={topG} topA={topA} topB={topB} />}
 
             {topPP3.length > 0 && <TopPPPanel leaders={topPP3} />}
-
-            {matchdaySummaries.length > 0 && (
-              <div className="flex flex-col gap-3">
-                <SidebarHeader title="Tuần gần nhất" sub={formatMatchdayDateShort(matchdaySummaries[0].date)} />
-                {matchdaySummaries.map(md => <MatchdayCard key={md.id} matchday={md} />)}
-              </div>
-            )}
           </aside>
         </div>
       </main>
