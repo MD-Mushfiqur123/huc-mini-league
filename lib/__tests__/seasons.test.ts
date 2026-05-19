@@ -135,3 +135,49 @@ describe('getActiveSeason / getDraftSeason', () => {
     expect(s?.status).toBe('draft');
   });
 });
+
+describe('createSeason', () => {
+  it('creates a draft with auto-assigned number = 1 when no seasons exist', async () => {
+    const { createSeason } = await import('../db');
+    const s = createSeason({ total_weeks: 5, games_per_week: 2 });
+    expect(s.number).toBe(1);
+    expect(s.status).toBe('draft');
+    expect(s.total_weeks).toBe(5);
+    expect(s.games_per_week).toBe(2);
+    expect(s.planned_start_date).toBeNull();
+    expect(s.started_at).toBeNull();
+  });
+
+  it('assigns number = MAX(number) + 1', async () => {
+    const { getDb, createSeason } = await import('../db');
+    getDb().prepare(`INSERT INTO seasons (number, status, total_weeks, games_per_week) VALUES (7, 'archived', 5, 2)`).run();
+    const s = createSeason({ total_weeks: 5, games_per_week: 2 });
+    expect(s.number).toBe(8);
+  });
+
+  it('accepts planned_start_date', async () => {
+    const { createSeason } = await import('../db');
+    const s = createSeason({ total_weeks: 5, games_per_week: 2, planned_start_date: '28/10/2026' });
+    expect(s.planned_start_date).toBe('28/10/2026');
+  });
+
+  it('throws if a draft already exists', async () => {
+    const { createSeason } = await import('../db');
+    createSeason({ total_weeks: 5, games_per_week: 2 });
+    expect(() => createSeason({ total_weeks: 5, games_per_week: 2 })).toThrow(/draft.*exists|already/i);
+  });
+
+  it('throws if an active season exists', async () => {
+    const { getDb, createSeason } = await import('../db');
+    getDb().prepare(`INSERT INTO seasons (number, status, total_weeks, games_per_week) VALUES (1, 'active', 5, 2)`).run();
+    expect(() => createSeason({ total_weeks: 5, games_per_week: 2 })).toThrow(/active.*exists|already/i);
+  });
+
+  it('allows creation when only archived seasons exist', async () => {
+    const { getDb, createSeason } = await import('../db');
+    getDb().prepare(`INSERT INTO seasons (number, status, total_weeks, games_per_week) VALUES (1, 'archived', 5, 2)`).run();
+    const s = createSeason({ total_weeks: 5, games_per_week: 2 });
+    expect(s.number).toBe(2);
+    expect(s.status).toBe('draft');
+  });
+});

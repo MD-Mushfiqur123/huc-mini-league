@@ -172,14 +172,32 @@ export function getAllSeasons(): Season[] {
   return getDb().prepare('SELECT * FROM seasons ORDER BY number DESC').all() as Season[];
 }
 
-export function createSeason(number: number, totalRounds: number): Season {
+export type CreateSeasonInput = {
+  total_weeks: number;
+  games_per_week: number;
+  planned_start_date?: string | null;
+};
+
+export function createSeason(input: CreateSeasonInput): Season {
+  if (input.planned_start_date) assertDateFormat(input.planned_start_date);
+  if (input.total_weeks < 1) throw new Error('total_weeks must be >= 1');
+  if (input.games_per_week < 1) throw new Error('games_per_week must be >= 1');
+
   const db = getDb();
-  db.prepare('UPDATE seasons SET is_active = 0').run();
-  const result = db.prepare(
-    `INSERT INTO seasons (number, total_rounds, started_at, is_active)
-     VALUES (?, ?, date('now'), 1)`
-  ).run(number, totalRounds);
-  return db.prepare('SELECT * FROM seasons WHERE id = ?').get(result.lastInsertRowid) as Season;
+  return db.transaction(() => {
+    const existing = db.prepare(`SELECT status FROM seasons WHERE status IN ('draft','active')`).get() as { status: string } | undefined;
+    if (existing) throw new Error(`Cannot create season: a ${existing.status} season already exists`);
+
+    const row = db.prepare(`SELECT COALESCE(MAX(number), 0) + 1 AS next FROM seasons`).get() as { next: number };
+    const next = row.next;
+
+    const result = db.prepare(
+      `INSERT INTO seasons (number, status, total_weeks, games_per_week, planned_start_date)
+       VALUES (?, 'draft', ?, ?, ?)`
+    ).run(next, input.total_weeks, input.games_per_week, input.planned_start_date ?? null);
+
+    return db.prepare('SELECT * FROM seasons WHERE id = ?').get(result.lastInsertRowid) as Season;
+  })();
 }
 
 export function archiveSeason(seasonId: number, kingId: string | null, queenId: string | null): void {
