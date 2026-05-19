@@ -23,6 +23,10 @@ npx tsc --noEmit         # type check only
 
 Test single file: `npm test -- lib/__tests__/scoring.test.ts`. Test single name: `npm test -- -t "name pattern"`.
 
+## Branches
+
+Single long-lived branch: `main` (local + `origin/main`). No `master` branch — it does not exist locally or on remote. All work commits to `main`; PRs target `main`. Do not attempt to `git checkout master`, merge into `master`, or push to `master`.
+
 Docker: `ADMIN_PASSWORD=yourpass docker compose up --build`. Data persists in named volume `huc-data` → `/app/data/huc.db`.
 
 Commits in this repo must pass `-c commit.gpgsign=false` to `git commit` due to local signing server misconfig.
