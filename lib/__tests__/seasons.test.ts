@@ -260,3 +260,28 @@ describe('activateSeason', () => {
     expect(() => activateSeason(9999)).toThrow(/not found/i);
   });
 });
+
+describe('deleteDraftSeason', () => {
+  it('deletes a draft season', async () => {
+    const { getDb, createSeason, deleteDraftSeason } = await import('../db');
+    const s = createSeason({ total_weeks: 5, games_per_week: 2 });
+    deleteDraftSeason(s.id);
+    const row = getDb().prepare('SELECT * FROM seasons WHERE id = ?').get(s.id);
+    expect(row).toBeUndefined();
+  });
+
+  it('rejects when status is not draft', async () => {
+    const { getDb, deleteDraftSeason } = await import('../db');
+    const r = getDb().prepare(`INSERT INTO seasons (number, status, total_weeks, games_per_week) VALUES (1, 'active', 5, 2)`).run();
+    expect(() => deleteDraftSeason(Number(r.lastInsertRowid))).toThrow(/draft/i);
+  });
+
+  it('rejects when matchdays reference the season', async () => {
+    const { getDb, createSeason, deleteDraftSeason } = await import('../db');
+    const s = createSeason({ total_weeks: 5, games_per_week: 2 });
+    getDb().prepare(
+      `INSERT INTO matchdays (season_id, week_number, date) VALUES (?, 1, '01/11/2026')`
+    ).run(s.id);
+    expect(() => deleteDraftSeason(s.id)).toThrow(/matchday|week|reference/i);
+  });
+});

@@ -253,6 +253,18 @@ export function activateSeason(id: number): Season {
   })();
 }
 
+export function deleteDraftSeason(id: number): void {
+  const db = getDb();
+  db.transaction(() => {
+    const current = db.prepare('SELECT * FROM seasons WHERE id = ?').get(id) as Season | undefined;
+    if (!current) throw new Error(`Season ${id} not found`);
+    if (current.status !== 'draft') throw new Error(`Season ${id} is ${current.status}, only drafts can be deleted`);
+    const refCount = db.prepare(`SELECT COUNT(*) AS n FROM matchdays WHERE season_id = ?`).get(id) as { n: number };
+    if (refCount.n > 0) throw new Error(`Cannot delete: ${refCount.n} matchday(s) reference this season`);
+    db.prepare('DELETE FROM seasons WHERE id = ?').run(id);
+  })();
+}
+
 export function archiveSeason(seasonId: number, kingId: string | null, queenId: string | null): void {
   getDb().prepare(
     `UPDATE seasons SET is_active = 0, ended_at = date('now'),
