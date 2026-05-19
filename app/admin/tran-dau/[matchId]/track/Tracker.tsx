@@ -37,7 +37,8 @@ type Phase =
   | { kind: 'IDLE' }
   | { kind: 'LINE_SELECT'; green: string[]; red: string[] }
   | ActivePoint
-  | { kind: 'GOAL_PROMPT'; scorer: string; activePoint: ActivePoint };
+  | { kind: 'GOAL_PROMPT'; scorer: string; activePoint: ActivePoint }
+  | { kind: 'ASSIST_PROMPT'; assister: string; activePoint: ActivePoint };
 
 export default function Tracker({ initial }: { initial: InitialProps }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'IDLE' });
@@ -103,6 +104,73 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         lastEvent: null,
       };
     });
+  }
+
+  function commitPoint(
+    activePoint: ActivePoint,
+    scorer: string,
+    scorerTeam: 'green' | 'red',
+    assist: string | null,
+    callahan: boolean,
+  ) {
+    const withScore = applyTap(activePoint.tallies, scorer, 'g', +1);
+    const withAssist = assist ? applyTap(withScore, assist, 'a', +1) : withScore;
+    const withCallahan = callahan ? applyTap(withAssist, scorer, 'c', +1) : withAssist;
+
+    if (editingPointNumber !== null) {
+      const existing = points.find(p => p.point_number === editingPointNumber);
+      if (!existing) {
+        setEditingPointNumber(null);
+        setPhase({ kind: 'IDLE' });
+        return;
+      }
+      const updated: CachedPoint = {
+        point_number: editingPointNumber,
+        scoring_team: scorerTeam,
+        is_callahan: callahan ? 1 : 0,
+        participants_green: activePoint.participantsGreen,
+        participants_red:   activePoint.participantsRed,
+        tallies: withCallahan,
+        client_uuid: existing.client_uuid,
+      };
+      const newPoints = points.map(p => p.point_number === editingPointNumber ? updated : p);
+      setPoints(newPoints);
+      setGreenScore(newPoints.filter(p => p.scoring_team === 'green').length);
+      setRedScore(newPoints.filter(p => p.scoring_team === 'red').length);
+      void trackerDb().matchCache.update(initial.matchId, { points: newPoints });
+      void enqueue({
+        matchId: initial.matchId,
+        op: { op: 'PATCH', pointNumber: editingPointNumber, payload: updated },
+        client_uuid: newClientUuid(),
+      });
+      void requestBackgroundSync(initial.matchId);
+      void flushOutbox(initial.matchId);
+      setEditingPointNumber(null);
+      setPhase({ kind: 'IDLE' });
+      return;
+    }
+
+    const point: CachedPoint = {
+      point_number: points.length + 1,
+      scoring_team: scorerTeam,
+      is_callahan: callahan ? 1 : 0,
+      participants_green: activePoint.participantsGreen,
+      participants_red:   activePoint.participantsRed,
+      tallies: withCallahan,
+      client_uuid: newClientUuid(),
+    };
+
+    const newPoints = [...points, point];
+    setPoints(newPoints);
+    setGreenScore(newPoints.filter(p => p.scoring_team === 'green').length);
+    setRedScore(newPoints.filter(p => p.scoring_team === 'red').length);
+
+    void trackerDb().matchCache.update(initial.matchId, { points: newPoints });
+    void enqueue({ matchId: initial.matchId, op: { op: 'POST', payload: point }, client_uuid: point.client_uuid });
+    void requestBackgroundSync(initial.matchId);
+    void flushOutbox(initial.matchId);
+
+    setPhase({ kind: 'IDLE' });
   }
 
   if (phase.kind === 'IDLE') {
@@ -203,6 +271,10 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         setPhase({ kind: 'GOAL_PROMPT', scorer: pid, activePoint: ap });
         return;
       }
+      if (key === 'a') {
+        setPhase({ kind: 'ASSIST_PROMPT', assister: pid, activePoint: ap });
+        return;
+      }
       setPhase({
         ...ap,
         tallies: applyTap(ap.tallies, pid, key, +1),
@@ -242,66 +314,8 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     const teammates = (scorerTeam === 'green' ? gp.activePoint.lineGreen : gp.activePoint.lineRed)
       .filter(p => p !== gp.scorer);
 
-    const commit = (assist: string | null, callahan: boolean) => {
-      const tallies = applyTap(gp.activePoint.tallies, gp.scorer, 'g', +1);
-      const withAssist = assist ? applyTap(tallies, assist, 'a', +1) : tallies;
-      const withCallahan = callahan ? applyTap(withAssist, gp.scorer, 'c', +1) : withAssist;
-
-      if (editingPointNumber !== null) {
-        const existing = points.find(p => p.point_number === editingPointNumber);
-        if (!existing) {
-          setEditingPointNumber(null);
-          setPhase({ kind: 'IDLE' });
-          return;
-        }
-        const updated: CachedPoint = {
-          point_number: editingPointNumber,
-          scoring_team: scorerTeam,
-          is_callahan: callahan ? 1 : 0,
-          participants_green: gp.activePoint.participantsGreen,
-          participants_red:   gp.activePoint.participantsRed,
-          tallies: withCallahan,
-          client_uuid: existing.client_uuid,
-        };
-        const newPoints = points.map(p => p.point_number === editingPointNumber ? updated : p);
-        setPoints(newPoints);
-        setGreenScore(newPoints.filter(p => p.scoring_team === 'green').length);
-        setRedScore(newPoints.filter(p => p.scoring_team === 'red').length);
-        void trackerDb().matchCache.update(initial.matchId, { points: newPoints });
-        void enqueue({
-          matchId: initial.matchId,
-          op: { op: 'PATCH', pointNumber: editingPointNumber, payload: updated },
-          client_uuid: newClientUuid(),
-        });
-        void requestBackgroundSync(initial.matchId);
-        void flushOutbox(initial.matchId);
-        setEditingPointNumber(null);
-        setPhase({ kind: 'IDLE' });
-        return;
-      }
-
-      const point: CachedPoint = {
-        point_number: points.length + 1,
-        scoring_team: scorerTeam,
-        is_callahan: callahan ? 1 : 0,
-        participants_green: gp.activePoint.participantsGreen,
-        participants_red:   gp.activePoint.participantsRed,
-        tallies: withCallahan,
-        client_uuid: newClientUuid(),
-      };
-
-      const newPoints = [...points, point];
-      setPoints(newPoints);
-      setGreenScore(newPoints.filter(p => p.scoring_team === 'green').length);
-      setRedScore(newPoints.filter(p => p.scoring_team === 'red').length);
-
-      void trackerDb().matchCache.update(initial.matchId, { points: newPoints });
-      void enqueue({ matchId: initial.matchId, op: { op: 'POST', payload: point }, client_uuid: point.client_uuid });
-      void requestBackgroundSync(initial.matchId);
-      void flushOutbox(initial.matchId);
-
-      setPhase({ kind: 'IDLE' });
-    };
+    const commit = (assist: string | null, callahan: boolean) =>
+      commitPoint(gp.activePoint, gp.scorer, scorerTeam, assist, callahan);
 
     const scorerName = initial.roster.find(r => r.player_id === gp.scorer)?.name ?? gp.scorer;
     return (
@@ -332,6 +346,44 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
           <AdminButton fullWidth variant="danger" onClick={() => commit(null, true)}>⚡ Callahan</AdminButton>
         </div>
         <AdminButton variant="ghost" onClick={() => setPhase(gp.activePoint)}>Quay lại điểm</AdminButton>
+      </div>
+    );
+  }
+
+  if (phase.kind === 'ASSIST_PROMPT') {
+    const ap = phase;
+    const assisterTeam: 'green' | 'red' = ap.activePoint.lineGreen.includes(ap.assister) ? 'green' : 'red';
+    const teammates = (assisterTeam === 'green' ? ap.activePoint.lineGreen : ap.activePoint.lineRed)
+      .filter(p => p !== ap.assister);
+
+    const pickScorer = (scorer: string) =>
+      commitPoint(ap.activePoint, scorer, assisterTeam, ap.assister, false);
+
+    const assisterName = initial.roster.find(r => r.player_id === ap.assister)?.name ?? ap.assister;
+    return (
+      <div className="flex flex-col gap-3 px-4 py-5">
+        <ScoreHeader green={greenScore} red={redScore} />
+        <div className="rounded-xl border-2 border-ink-900 bg-yellow-500 px-4 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
+          <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">ASSIST</span>
+          <div className="font-display text-xl font-black italic">{assisterName} ({assisterTeam === 'green' ? 'TURTLE' : 'DRAGON'})</div>
+        </div>
+        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">Ai ghi bàn?</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {teammates.map(pid => {
+            const name = initial.roster.find(r => r.player_id === pid)?.name ?? pid;
+            return (
+              <button
+                key={pid}
+                type="button"
+                onClick={() => pickScorer(pid)}
+                className="rounded-xl border-2 border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]"
+              >
+                {name}
+              </button>
+            );
+          })}
+        </div>
+        <AdminButton variant="ghost" onClick={() => setPhase(ap.activePoint)}>Quay lại điểm</AdminButton>
       </div>
     );
   }
