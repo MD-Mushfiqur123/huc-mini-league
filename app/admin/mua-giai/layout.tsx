@@ -21,10 +21,10 @@ export default async function MuaGiaiLayout({ children }: { children: React.Reac
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-sans text-[12px] font-extrabold tracking-tight">Mùa {s.number}</div>
-                  <div className="mt-0.5 font-sans text-[10px] font-bold opacity-80">{s.total_rounds} vòng</div>
+                  <div className="mt-0.5 font-sans text-[10px] font-bold opacity-80">{s.total_weeks} vòng</div>
                 </div>
-                <AdminChip variant={s.is_active ? 'green' : 'paper'}>
-                  {s.is_active ? 'ĐANG' : 'LƯU TRỮ'}
+                <AdminChip variant={s.status === 'active' ? 'green' : 'paper'}>
+                  {s.status === 'active' ? 'ĐANG' : 'LƯU TRỮ'}
                 </AdminChip>
               </div>
             </ListRailItem>

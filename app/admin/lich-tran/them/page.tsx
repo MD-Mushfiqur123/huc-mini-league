@@ -21,7 +21,7 @@ export default function NewMatchdayPage() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        round_number: Number(fd.get('round_number')),
+        week_number: Number(fd.get('week_number')),
         date: fd.get('date'),
         time: fd.get('time'),
         venue: fd.get('venue'),
@@ -49,7 +49,7 @@ export default function NewMatchdayPage() {
         <p className="m-0 mb-5 font-sans text-[13px] font-medium leading-snug text-ink-500">Đặt lịch xong, mọi người có thể xem trên website.</p>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <AdminField label="VÒNG SỐ" name="round_number" type="number" placeholder="5" hint="Tự gợi ý dựa trên mùa hiện tại." />
+          <AdminField label="VÒNG SỐ" name="week_number" type="number" placeholder="5" hint="Tự gợi ý dựa trên mùa hiện tại." />
           <DatePicker name="date" />
           <TimePicker name="time" defaultValue="17:00" />
           <VenuePicker name="venue" />

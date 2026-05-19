@@ -45,7 +45,7 @@ export default function HomePage() {
 
   const matchdays = getMatchdays(season.id);
   const completed = matchdays.filter(m => m.status === 'completed');
-  const upcoming  = matchdays.filter(m => m.status === 'upcoming').sort((a, b) => a.round_number - b.round_number);
+  const upcoming  = matchdays.filter(m => m.status === 'upcoming').sort((a, b) => a.week_number - b.week_number);
 
   const recentCompleted = completed.slice(0, 4);
   const nextGame = upcoming[0] ? `${formatMatchdayDateShort(upcoming[0].date)} · ${upcoming[0].time}` : null;
@@ -53,7 +53,7 @@ export default function HomePage() {
 
   const matchdaySummaries = recentCompleted.map(md => ({
     id: md.id,
-    round_number: md.round_number,
+    week_number: md.week_number,
     date: md.date,
     status: md.status,
     matches: getMatchesForMatchday(md.id).map(m => {
@@ -74,7 +74,7 @@ export default function HomePage() {
       <NavBar season={seasonLabel} nextGame={nextGame} />
       <main className="mx-auto w-full max-w-[1240px] px-4 pt-7 pb-14 md:px-6">
         <div className="grid items-start gap-6 md:grid-cols-[1fr_360px]">
-          <Leaderboard rows={rows} season={`${seasonLabel} · VÒNG ${completed.length}/${season.total_rounds}`} />
+          <Leaderboard rows={rows} season={`${seasonLabel} · VÒNG ${completed.length}/${season.total_weeks}`} />
 
           <aside className="flex flex-col gap-5">
             <KingQueenPanel king={king} queen={queen} />

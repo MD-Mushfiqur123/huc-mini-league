@@ -1,4 +1,4 @@
-import { getDb, createSeason, upsertPlayer, createMatchdayWithMatches, bulkSeedMatchResults } from './db';
+import { getDb, createSeason, activateSeason, upsertPlayer, createMatchdayWithMatches, bulkSeedMatchResults } from './db';
 
 type SeedStat = { player: string; team: 'green' | 'red'; g: number; a: number; b: number; ta: number; d: number; stl: number; pp: number };
 
@@ -7,7 +7,8 @@ export function seedIfEmpty() {
   const count = (db.prepare('SELECT COUNT(*) as c FROM players').get() as { c: number }).c;
   if (count > 0) return;
 
-  const season = createSeason(1, 8);
+  const draft = createSeason({ total_weeks: 8, games_per_week: 2 });
+  const season = activateSeason(draft.id);
 
   const players = [
     { name: 'Quang Nguyễn Trân', gender: 'male'   as const, role: 'HANDLER', number: 11 },
@@ -35,8 +36,7 @@ export function seedIfEmpty() {
 
   // Round 1: two matches per matchday
   const r1 = createMatchdayWithMatches(
-    { season_id: season.id, round_number: 1, date: '28/10/2026', time: '17:00', venue: 'Sân Hồ Tây', notes: null },
-    2,
+    { season_id: season.id, week_number: 1, date: '28/10/2026', time: '17:00', venue: 'Sân Hồ Tây', notes: null },
   );
   bulkSeedMatchResults(r1.matches[0].id, 13, 5, buildStats([
     { player: 'Quang Nguyễn Trân', team: 'green', g: 4, a: 2, b: 1, ta: 1, d: 1, stl: 0, pp: 8 },
@@ -65,8 +65,7 @@ export function seedIfEmpty() {
 
   // Round 2: two matches
   const r2 = createMatchdayWithMatches(
-    { season_id: season.id, round_number: 2, date: '04/11/2026', time: '17:00', venue: 'Sân Hồ Tây', notes: null },
-    2,
+    { season_id: season.id, week_number: 2, date: '04/11/2026', time: '17:00', venue: 'Sân Hồ Tây', notes: null },
   );
   bulkSeedMatchResults(r2.matches[0].id, 13, 8, buildStats([
     { player: 'Linh Phạm',         team: 'green', g: 4, a: 3, b: 1, ta: 1, d: 1, stl: 1, pp: 9 },
@@ -95,7 +94,6 @@ export function seedIfEmpty() {
 
   // Round 3: upcoming with empty matches
   createMatchdayWithMatches(
-    { season_id: season.id, round_number: 3, date: '11/11/2026', time: '17:00', venue: 'Sân Hồ Tây', notes: null },
-    2,
+    { season_id: season.id, week_number: 3, date: '11/11/2026', time: '17:00', venue: 'Sân Hồ Tây', notes: null },
   );
 }

@@ -22,7 +22,7 @@ export default async function LichTranLayout({ children }: { children: React.Rea
               <ListRailItem key={m.id} href={`/admin/lich-tran/${m.id}/sua`}>
                 <div className="flex items-center gap-3">
                   <div className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-md border-2 border-current bg-white/10 font-num text-[13px] font-black italic leading-none">
-                    {m.round_number}
+                    {m.week_number}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-sans text-[12px] font-extrabold tracking-tight">

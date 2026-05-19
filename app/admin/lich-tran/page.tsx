@@ -11,15 +11,15 @@ export default async function SchedulePage() {
   await requireAdmin();
   const season = getActiveSeason();
   const matchdays = season ? getMatchdays(season.id) : [];
-  const upcoming = matchdays.filter(m => m.status === 'upcoming').sort((a, b) => a.round_number - b.round_number);
-  const past = matchdays.filter(m => m.status === 'completed').sort((a, b) => b.round_number - a.round_number);
+  const upcoming = matchdays.filter(m => m.status === 'upcoming').sort((a, b) => a.week_number - b.week_number);
+  const past = matchdays.filter(m => m.status === 'completed').sort((a, b) => b.week_number - a.week_number);
 
   return (
     <>
       <div className="px-4 pt-5 lg:hidden">
         <div className="mb-4 flex items-end justify-between">
           <SectionHead
-            eyebrow={season ? `MÙA ${season.number} · ${past.length}/${season.total_rounds} VÒNG` : 'CHƯA CÓ MÙA'}
+            eyebrow={season ? `MÙA ${season.number} · ${past.length}/${season.total_weeks} VÒNG` : 'CHƯA CÓ MÙA'}
             title="Lịch trận"
           />
           <Link
@@ -38,7 +38,7 @@ export default async function SchedulePage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="font-sans text-[9px] font-extrabold uppercase tracking-wider text-ink-900">SẮP TỚI</div>
-                    <div className="mt-1.5 font-display text-3xl font-black italic leading-none tracking-tight">Vòng {m.round_number}</div>
+                    <div className="mt-1.5 font-display text-3xl font-black italic leading-none tracking-tight">Vòng {m.week_number}</div>
                   </div>
                   <Link href={`/admin/lich-tran/${m.id}/sua`} className="cursor-pointer">
                     <AdminChip variant="paper">CHỈNH SỬA</AdminChip>
@@ -75,7 +75,7 @@ export default async function SchedulePage() {
                 <div key={m.id} className="mb-2.5 flex items-center gap-3 rounded-xl border border-ink-200 bg-white px-3.5 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
                   <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg border-[1.5px] border-ink-200 bg-green-050">
                     <span className="font-sans text-[7px] font-extrabold tracking-wider text-ink-500">VÒNG</span>
-                    <span className="font-num text-lg font-black italic leading-none text-ink-900">{m.round_number}</span>
+                    <span className="font-num text-lg font-black italic leading-none text-ink-900">{m.week_number}</span>
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="font-sans text-sm font-extrabold text-ink-900">{formatMatchdayDateShort(m.date)}</div>

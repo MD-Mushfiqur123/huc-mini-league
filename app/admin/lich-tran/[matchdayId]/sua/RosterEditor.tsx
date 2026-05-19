@@ -10,7 +10,7 @@ type RosterBlock = { match: Match; roster: { player_id: string; team: 'green' | 
 export default function RosterEditor({
   matchday, rosters, allPlayers,
 }: {
-  matchday: { id: number; round_number: number };
+  matchday: { id: number; week_number: number };
   rosters: RosterBlock[];
   allPlayers: Player[];
 }) {

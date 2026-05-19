@@ -19,7 +19,7 @@ export default async function TrackerPage({ params }: { params: Promise<{ matchI
 
   const initial = {
     matchId: id,
-    roundNumber: matchday?.round_number ?? 0,
+    roundNumber: matchday?.week_number ?? 0,
     matchNumber: match.match_number,
     date: matchday?.date ?? '',
     greenScore: match.green_score ?? 0,

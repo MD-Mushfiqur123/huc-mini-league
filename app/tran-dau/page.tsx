@@ -12,7 +12,7 @@ export default function MatchdaysPage() {
   const matchdays = getMatchdays(season.id);
   const summaries = matchdays.map(md => ({
     id: md.id,
-    round_number: md.round_number,
+    week_number: md.week_number,
     date: md.date,
     status: md.status,
     matches: getMatchesForMatchday(md.id).map(m => {

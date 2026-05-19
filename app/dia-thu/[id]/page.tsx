@@ -20,7 +20,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
 
   const log = getPlayerMatchLog(id, season.id).map(l => ({
     match_id: l.match_id,
-    round_number: l.round_number,
+    week_number: l.week_number,
     match_number: l.match_number,
     date: l.date,
     team: l.team,

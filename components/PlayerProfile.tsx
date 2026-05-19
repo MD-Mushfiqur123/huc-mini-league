@@ -5,7 +5,7 @@ import { Eyebrow, WLDChip } from './ui/tokens';
 import { computeScore, computeMatchScore, formatScore } from '@/lib/scoring';
 
 type SeasonTotals = { name: string; role: string; matches_played: number; g: number; a: number; b: number; ta: number; d: number; stl: number; c: number; pp: number; pd: number; apps_green: number; apps_red: number; };
-type MatchLog = { match_id: number; round_number: number; match_number: number; date: string; team: 'green' | 'red'; green_score: number | null; red_score: number | null; g: number; a: number; b: number; ta: number; d: number; stl: number; c: number; pp: number; };
+type MatchLog = { match_id: number; week_number: number; match_number: number; date: string; team: 'green' | 'red'; green_score: number | null; red_score: number | null; g: number; a: number; b: number; ta: number; d: number; stl: number; c: number; pp: number; };
 
 export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; log: MatchLog[] }) {
   const score = computeScore(totals);
@@ -111,7 +111,7 @@ function Sparkline({ log, maxPt }: { log: MatchLog[]; maxPt: number }) {
   const pts = log.map((g, i) => ({
     x: padX + (log.length === 1 ? w / 2 : (i / (log.length - 1)) * w),
     y: padY + h - ((g.g + g.a) / maxPt) * h,
-    val: g.g + g.a, md: g.round_number,
+    val: g.g + g.a, md: g.week_number,
   }));
   const d = pts.map((p, i) => (i === 0 ? `M ${p.x} ${p.y}` : `L ${p.x} ${p.y}`)).join(' ');
   return (
@@ -153,7 +153,7 @@ function GameHistoryCard({ g }: { g: MatchLog }) {
   return (
     <article className="overflow-hidden rounded-xl border border-ink-200 bg-white shadow-[0_4px_0_var(--color-ink-900)]">
       <div className={`grid items-center gap-3 border-b-2 border-ink-900 px-4 py-3 md:px-5 ${teamBg}`} style={{ gridTemplateColumns: 'auto 1fr auto' }}>
-        <span className="rounded bg-ink-900 px-2 py-1 font-sans text-[11px] font-black tracking-wider text-white">VÒNG {g.round_number} · T{g.match_number}</span>
+        <span className="rounded bg-ink-900 px-2 py-1 font-sans text-[11px] font-black tracking-wider text-white">VÒNG {g.week_number} · T{g.match_number}</span>
         <div className="flex items-center gap-2 text-ink-900 md:gap-3">
           <span className={`h-5 w-5 shrink-0 rounded-full border-2 border-ink-900 shadow-[0_2px_0_var(--color-ink-900)] ${teamBg}`} />
           <span className="font-display text-base font-black italic tracking-tight">vs</span>
