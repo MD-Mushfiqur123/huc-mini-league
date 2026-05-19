@@ -238,6 +238,21 @@ export function updateDraftSeason(id: number, input: UpdateDraftSeasonInput): Se
   })();
 }
 
+export function activateSeason(id: number): Season {
+  const db = getDb();
+  return db.transaction(() => {
+    const current = db.prepare('SELECT * FROM seasons WHERE id = ?').get(id) as Season | undefined;
+    if (!current) throw new Error(`Season ${id} not found`);
+    if (current.status !== 'draft') throw new Error(`Season ${id} is ${current.status}, only drafts can be activated`);
+
+    const otherActive = db.prepare(`SELECT id FROM seasons WHERE status = 'active' AND id != ?`).get(id) as { id: number } | undefined;
+    if (otherActive) throw new Error(`Another season (id=${otherActive.id}) is already active`);
+
+    db.prepare(`UPDATE seasons SET status = 'active', started_at = date('now') WHERE id = ?`).run(id);
+    return db.prepare('SELECT * FROM seasons WHERE id = ?').get(id) as Season;
+  })();
+}
+
 export function archiveSeason(seasonId: number, kingId: string | null, queenId: string | null): void {
   getDb().prepare(
     `UPDATE seasons SET is_active = 0, ended_at = date('now'),

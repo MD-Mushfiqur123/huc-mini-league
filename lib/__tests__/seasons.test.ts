@@ -229,3 +229,28 @@ describe('updateDraftSeason', () => {
     expect(updated.planned_start_date).toBeNull();
   });
 });
+
+describe('activateSeason', () => {
+  it('flips draft → active and stamps started_at', async () => {
+    const { createSeason, activateSeason } = await import('../db');
+    const s = createSeason({ total_weeks: 5, games_per_week: 2 });
+    const activated = activateSeason(s.id);
+    expect(activated.status).toBe('active');
+    expect(activated.started_at).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('rejects when season is not in draft state', async () => {
+    const { getDb, activateSeason } = await import('../db');
+    const r = getDb().prepare(`INSERT INTO seasons (number, status, total_weeks, games_per_week) VALUES (1, 'archived', 5, 2)`).run();
+    expect(() => activateSeason(Number(r.lastInsertRowid))).toThrow(/draft/i);
+  });
+
+  it('rejects when another active season exists', async () => {
+    // Per spec, createSeason already prevents draft+active coexistence,
+    // but activateSeason re-checks defensively in case of out-of-band inserts.
+    const { getDb, activateSeason } = await import('../db');
+    getDb().prepare(`INSERT INTO seasons (number, status, total_weeks, games_per_week) VALUES (1, 'active', 5, 2)`).run();
+    const r = getDb().prepare(`INSERT INTO seasons (number, status, total_weeks, games_per_week) VALUES (2, 'draft', 5, 2)`).run();
+    expect(() => activateSeason(Number(r.lastInsertRowid))).toThrow(/active/i);
+  });
+});
