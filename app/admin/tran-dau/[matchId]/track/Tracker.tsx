@@ -23,6 +23,8 @@ type Tally = { g: number; a: number; b: number; ta: number; d: number; stl: numb
 
 const emptyTally = (): Tally => ({ g: 0, a: 0, b: 0, ta: 0, d: 0, stl: 0, c: 0 });
 
+type TallyEvent = { pid: string; key: keyof Tally; pair?: { pid: string; key: keyof Tally } };
+
 type ActivePoint = {
   kind: 'ACTIVE_POINT';
   lineGreen: string[];
@@ -30,7 +32,7 @@ type ActivePoint = {
   participantsGreen: string[];
   participantsRed: string[];
   tallies: Record<string, Tally>;
-  lastEvent: { pid: string; key: keyof Tally } | null;
+  lastEvent: TallyEvent | null;
 };
 
 type Phase =
@@ -38,7 +40,9 @@ type Phase =
   | { kind: 'LINE_SELECT'; green: string[]; red: string[] }
   | ActivePoint
   | { kind: 'GOAL_PROMPT'; scorer: string; activePoint: ActivePoint }
-  | { kind: 'ASSIST_PROMPT'; assister: string; activePoint: ActivePoint };
+  | { kind: 'ASSIST_PROMPT'; assister: string; activePoint: ActivePoint }
+  | { kind: 'BLOCK_PROMPT'; defender: string; activePoint: ActivePoint }
+  | { kind: 'THROWAWAY_PROMPT'; thrower: string; activePoint: ActivePoint };
 
 export default function Tracker({ initial }: { initial: InitialProps }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'IDLE' });
@@ -275,6 +279,14 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         setPhase({ kind: 'ASSIST_PROMPT', assister: pid, activePoint: ap });
         return;
       }
+      if (key === 'b') {
+        setPhase({ kind: 'BLOCK_PROMPT', defender: pid, activePoint: ap });
+        return;
+      }
+      if (key === 'ta') {
+        setPhase({ kind: 'THROWAWAY_PROMPT', thrower: pid, activePoint: ap });
+        return;
+      }
       setPhase({
         ...ap,
         tallies: applyTap(ap.tallies, pid, key, +1),
@@ -283,9 +295,13 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     };
     const undoTap = () => {
       if (!ap.lastEvent) return;
+      let nextTallies = applyTap(ap.tallies, ap.lastEvent.pid, ap.lastEvent.key, -1);
+      if (ap.lastEvent.pair) {
+        nextTallies = applyTap(nextTallies, ap.lastEvent.pair.pid, ap.lastEvent.pair.key, -1);
+      }
       setPhase({
         ...ap,
-        tallies: applyTap(ap.tallies, ap.lastEvent.pid, ap.lastEvent.key, -1),
+        tallies: nextTallies,
         lastEvent: null,
       });
     };
@@ -384,6 +400,96 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
           })}
         </div>
         <AdminButton variant="ghost" onClick={() => setPhase(ap.activePoint)}>Quay lại điểm</AdminButton>
+      </div>
+    );
+  }
+
+  if (phase.kind === 'BLOCK_PROMPT') {
+    const bp = phase;
+    const defenderTeam: 'green' | 'red' = bp.activePoint.lineGreen.includes(bp.defender) ? 'green' : 'red';
+    const opposingLine = defenderTeam === 'green' ? bp.activePoint.lineRed : bp.activePoint.lineGreen;
+    const defenderName = initial.roster.find(r => r.player_id === bp.defender)?.name ?? bp.defender;
+
+    const pickThrower = (thrower: string) => {
+      const t1 = applyTap(bp.activePoint.tallies, bp.defender, 'b', +1);
+      const t2 = applyTap(t1, thrower, 'ta', +1);
+      setPhase({ ...bp.activePoint, tallies: t2, lastEvent: { pid: bp.defender, key: 'b', pair: { pid: thrower, key: 'ta' } } });
+    };
+    const skip = () => {
+      const t1 = applyTap(bp.activePoint.tallies, bp.defender, 'b', +1);
+      setPhase({ ...bp.activePoint, tallies: t1, lastEvent: { pid: bp.defender, key: 'b' } });
+    };
+
+    return (
+      <div className="flex flex-col gap-3 px-4 py-5">
+        <ScoreHeader green={greenScore} red={redScore} />
+        <div className="rounded-xl border-2 border-ink-900 bg-yellow-500 px-4 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
+          <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">BLOCK</span>
+          <div className="font-display text-xl font-black italic">{defenderName} ({defenderTeam === 'green' ? 'TURTLE' : 'DRAGON'})</div>
+        </div>
+        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">Ai mất đĩa?</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {opposingLine.map(pid => {
+            const name = initial.roster.find(r => r.player_id === pid)?.name ?? pid;
+            return (
+              <button
+                key={pid}
+                type="button"
+                onClick={() => pickThrower(pid)}
+                className="rounded-xl border-2 border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]"
+              >
+                {name}
+              </button>
+            );
+          })}
+        </div>
+        <AdminButton fullWidth variant="ghost" onClick={skip}>Bỏ qua (không TA)</AdminButton>
+        <AdminButton variant="ghost" onClick={() => setPhase(bp.activePoint)}>Quay lại điểm</AdminButton>
+      </div>
+    );
+  }
+
+  if (phase.kind === 'THROWAWAY_PROMPT') {
+    const tp = phase;
+    const throwerTeam: 'green' | 'red' = tp.activePoint.lineGreen.includes(tp.thrower) ? 'green' : 'red';
+    const opposingLine = throwerTeam === 'green' ? tp.activePoint.lineRed : tp.activePoint.lineGreen;
+    const throwerName = initial.roster.find(r => r.player_id === tp.thrower)?.name ?? tp.thrower;
+
+    const pickDefender = (defender: string) => {
+      const t1 = applyTap(tp.activePoint.tallies, tp.thrower, 'ta', +1);
+      const t2 = applyTap(t1, defender, 'b', +1);
+      setPhase({ ...tp.activePoint, tallies: t2, lastEvent: { pid: tp.thrower, key: 'ta', pair: { pid: defender, key: 'b' } } });
+    };
+    const skip = () => {
+      const t1 = applyTap(tp.activePoint.tallies, tp.thrower, 'ta', +1);
+      setPhase({ ...tp.activePoint, tallies: t1, lastEvent: { pid: tp.thrower, key: 'ta' } });
+    };
+
+    return (
+      <div className="flex flex-col gap-3 px-4 py-5">
+        <ScoreHeader green={greenScore} red={redScore} />
+        <div className="rounded-xl border-2 border-ink-900 bg-yellow-500 px-4 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
+          <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">THROWAWAY</span>
+          <div className="font-display text-xl font-black italic">{throwerName} ({throwerTeam === 'green' ? 'TURTLE' : 'DRAGON'})</div>
+        </div>
+        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">Ai chặn được?</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {opposingLine.map(pid => {
+            const name = initial.roster.find(r => r.player_id === pid)?.name ?? pid;
+            return (
+              <button
+                key={pid}
+                type="button"
+                onClick={() => pickDefender(pid)}
+                className="rounded-xl border-2 border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]"
+              >
+                {name}
+              </button>
+            );
+          })}
+        </div>
+        <AdminButton fullWidth variant="ghost" onClick={skip}>Bỏ qua (không B)</AdminButton>
+        <AdminButton variant="ghost" onClick={() => setPhase(tp.activePoint)}>Quay lại điểm</AdminButton>
       </div>
     );
   }
