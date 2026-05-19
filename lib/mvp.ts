@@ -25,10 +25,11 @@ export function deriveMatchMvp(
   scored.sort((a, b) => {
     if (b.score   !== a.score)   return b.score   - a.score;
     if (b.row.pp  !== a.row.pp)  return b.row.pp  - a.row.pp;
+    if (a.row.gender !== b.row.gender) return a.row.gender === 'female' ? -1 : 1;
     if (b.row.g   !== a.row.g)   return b.row.g   - a.row.g;
     if (b.row.a   !== a.row.a)   return b.row.a   - a.row.a;
     if (b.row.b   !== a.row.b)   return b.row.b   - a.row.b;
-    return (a.row.gender === 'female' ? 0 : 1) - (b.row.gender === 'female' ? 0 : 1);
+    return 0;
   });
   return scored[0].row;
 }
