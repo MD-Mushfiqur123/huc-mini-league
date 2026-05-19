@@ -10,6 +10,7 @@ type MatchLog = { match_id: number; week_number: number; match_number: number; d
 export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; log: MatchLog[] }) {
   const score = computeScore(totals);
   const perGame = (n: number) => (n / Math.max(totals.matches_played, 1)).toFixed(1);
+  const percent = (n: number, total: number) => `${Math.round((n / Math.max(total, 1)) * 100)}%`;
 
   const points = log.map(g => g.g + g.a);
   const maxPt = Math.max(...points, 1);
@@ -38,14 +39,14 @@ export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; l
           <h2 className="m-0 font-display text-2xl font-black italic tracking-tight md:text-3xl">Cả mùa.</h2>
         </div>
         <div className="grid grid-cols-2 gap-3 rounded-xl border border-ink-200 bg-white p-5 shadow-[0_4px_0_var(--color-ink-900)] md:grid-cols-4 md:p-6">
-          <SeasonTile label="Goals"   value={totals.g}   avg={perGame(totals.g)}   accent="text-green-700" />
-          <SeasonTile label="Assists" value={totals.a}   avg={perGame(totals.a)} />
-          <SeasonTile label="Blocks"  value={totals.b}   avg={perGame(totals.b)} />
-          <SeasonTile label="Drops"   value={totals.d}   avg={perGame(totals.d)}   accent={totals.d > 6 ? 'text-red-500' : undefined} />
-          <SeasonTile label="TA"      value={totals.ta}  avg={perGame(totals.ta)}  accent={totals.ta > 8 ? 'text-red-500' : undefined} />
-          <SeasonTile label="Stalled" value={totals.stl} avg={perGame(totals.stl)} accent={totals.stl > 2 ? 'text-red-500' : undefined} />
-          <SeasonTile label="Wins"    value={totals.w}   avg={perGame(totals.w)}   accent="text-green-700" />
-          <SeasonTile label="Losses"  value={totals.l}   avg={perGame(totals.l)}   accent="text-red-500" />
+          <SeasonTile label="Goals"   value={totals.g}   meta={`${perGame(totals.g)} avg`}   accent="text-green-700" />
+          <SeasonTile label="Assists" value={totals.a}   meta={`${perGame(totals.a)} avg`} />
+          <SeasonTile label="Blocks"  value={totals.b}   meta={`${perGame(totals.b)} avg`} />
+          <SeasonTile label="Drops"   value={totals.d}   meta={`${perGame(totals.d)} avg`}   accent={totals.d > 6 ? 'text-red-500' : undefined} />
+          <SeasonTile label="TA"      value={totals.ta}  meta={`${perGame(totals.ta)} avg`}  accent={totals.ta > 8 ? 'text-red-500' : undefined} />
+          <SeasonTile label="Stalled" value={totals.stl} meta={`${perGame(totals.stl)} avg`} accent={totals.stl > 2 ? 'text-red-500' : undefined} />
+          <SeasonTile label="Wins"    value={totals.w}   meta={percent(totals.w, totals.matches_played)}   accent="text-green-700" />
+          <SeasonTile label="Losses"  value={totals.l}   meta={percent(totals.l, totals.matches_played)}   accent="text-red-500" />
         </div>
       </section>
 
@@ -76,12 +77,12 @@ export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; l
   );
 }
 
-function SeasonTile({ label, value, avg, accent }: { label: string; value: number; avg?: string; accent?: string }) {
+function SeasonTile({ label, value, meta, accent }: { label: string; value: number; meta?: string; accent?: string }) {
   return (
     <div className="flex flex-col gap-1.5 border-l border-ink-100 pl-3.5">
       <span className={`font-num text-3xl font-black italic leading-none tracking-tight tabular-nums md:text-4xl ${accent || 'text-ink-900'}`}>{value}</span>
       <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500">
-        {label}{avg !== undefined && <span className="ml-1 normal-case font-bold text-ink-300">({avg} avg)</span>}
+        {label}{meta !== undefined && <span className="ml-1 normal-case font-bold text-ink-300">({meta})</span>}
       </span>
     </div>
   );
@@ -132,10 +133,14 @@ function GameHistoryCard({ g }: { g: MatchLog }) {
   ];
   return (
     <article className="overflow-hidden rounded-xl border border-ink-200 bg-white shadow-[0_4px_0_var(--color-ink-900)]">
-      <div className="grid items-center gap-3 border-b-2 border-ink-900 bg-paper px-4 py-3 md:px-5" style={{ gridTemplateColumns: 'auto 1fr auto' }}>
+      <div
+        className={`grid items-center gap-3 border-b-2 border-ink-900 px-4 py-3 md:px-5 ${
+          result === 'W' ? 'bg-green-100' : result === 'L' ? 'bg-red-100' : 'bg-yellow-100'
+        }`}
+        style={{ gridTemplateColumns: 'auto 1fr auto' }}
+      >
         <span className="rounded bg-ink-900 px-2 py-1 font-sans text-[11px] font-black tracking-wider text-white">TUẦN {g.week_number} · T{g.match_number}</span>
-        <div className="flex items-center gap-2 text-ink-900 md:gap-3">
-          <span className="font-sans text-[11px] font-extrabold tracking-wider">vs</span>
+        <div className="flex items-center justify-center text-ink-900">
           <span className="font-num text-sm font-extrabold tabular-nums">{myScore}–{oppScore}</span>
         </div>
         <div className="flex items-center gap-2">
