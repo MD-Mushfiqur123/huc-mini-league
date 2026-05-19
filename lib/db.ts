@@ -179,14 +179,17 @@ export type CreateSeasonInput = {
 };
 
 export function createSeason(input: CreateSeasonInput): Season {
-  if (input.planned_start_date) assertDateFormat(input.planned_start_date);
+  if (input.planned_start_date) assertDateFormat(input.planned_start_date, 'season.planned_start_date');
   if (input.total_weeks < 1) throw new Error('total_weeks must be >= 1');
   if (input.games_per_week < 1) throw new Error('games_per_week must be >= 1');
 
   const db = getDb();
   return db.transaction(() => {
     const existing = db.prepare(`SELECT status FROM seasons WHERE status IN ('draft','active')`).get() as { status: string } | undefined;
-    if (existing) throw new Error(`Cannot create season: a ${existing.status} season already exists`);
+    if (existing) {
+      const article = existing.status === 'active' ? 'an' : 'a';
+      throw new Error(`Cannot create season: ${article} ${existing.status} season already exists`);
+    }
 
     const row = db.prepare(`SELECT COALESCE(MAX(number), 0) + 1 AS next FROM seasons`).get() as { next: number };
     const next = row.next;
@@ -262,9 +265,9 @@ export type Matchday = {
 const DDMMYYYY_RE = /^\d{2}\/\d{2}\/\d{4}$/;
 const HHMM_RE = /^\d{2}:\d{2}$/;
 
-export function assertDateFormat(date: string): void {
+export function assertDateFormat(date: string, field = 'matchday.date'): void {
   if (!DDMMYYYY_RE.test(date)) {
-    throw new Error(`matchday.date must be DD/MM/YYYY, got: ${date}`);
+    throw new Error(`${field} must be DD/MM/YYYY, got: ${date}`);
   }
 }
 

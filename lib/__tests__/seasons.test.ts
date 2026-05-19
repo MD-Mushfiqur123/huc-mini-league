@@ -164,13 +164,13 @@ describe('createSeason', () => {
   it('throws if a draft already exists', async () => {
     const { createSeason } = await import('../db');
     createSeason({ total_weeks: 5, games_per_week: 2 });
-    expect(() => createSeason({ total_weeks: 5, games_per_week: 2 })).toThrow(/draft.*exists|already/i);
+    expect(() => createSeason({ total_weeks: 5, games_per_week: 2 })).toThrow(/a draft season already exists/i);
   });
 
   it('throws if an active season exists', async () => {
     const { getDb, createSeason } = await import('../db');
     getDb().prepare(`INSERT INTO seasons (number, status, total_weeks, games_per_week) VALUES (1, 'active', 5, 2)`).run();
-    expect(() => createSeason({ total_weeks: 5, games_per_week: 2 })).toThrow(/active.*exists|already/i);
+    expect(() => createSeason({ total_weeks: 5, games_per_week: 2 })).toThrow(/an active season already exists/i);
   });
 
   it('allows creation when only archived seasons exist', async () => {
