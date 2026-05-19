@@ -51,6 +51,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
   const [redScore, setRedScore] = useState(initial.redScore);
   const [subFor, setSubFor] = useState<{ pid: string; team: 'green' | 'red' } | null>(null);
   const [editingPointNumber, setEditingPointNumber] = useState<number | null>(null);
+  const [finishState, setFinishState] = useState<'idle' | 'pending' | 'done'>('idle');
 
   useEffect(() => {
     void trackerDb().matchCache.put({
@@ -198,14 +199,22 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         <AdminButton fullWidth size="lg" variant="primary" onClick={startLineSelect}>
           Bắt đầu điểm {points.length + 1}
         </AdminButton>
-        {points.length > 0 && (
-          <AdminButton fullWidth variant="ink" onClick={() => {
-            void enqueue({ matchId: initial.matchId, op: { op: 'FINISH' }, client_uuid: newClientUuid() });
+        {points.length > 0 && finishState !== 'done' && (
+          <AdminButton fullWidth variant="ink" disabled={finishState === 'pending'} onClick={async () => {
+            if (!confirm('Kết thúc trận này? Cấu hình sẽ không thể thay đổi.')) return;
+            setFinishState('pending');
+            await enqueue({ matchId: initial.matchId, op: { op: 'FINISH' }, client_uuid: newClientUuid() });
             void requestBackgroundSync(initial.matchId);
-            void flushOutbox(initial.matchId);
+            await flushOutbox(initial.matchId);
+            setFinishState('done');
           }}>
-            Kết thúc trận
+            {finishState === 'pending' ? 'Đang kết thúc…' : 'Kết thúc trận'}
           </AdminButton>
+        )}
+        {finishState === 'done' && (
+          <div className="rounded-xl border-2 border-ink-900 bg-green-100 px-4 py-3 font-sans text-[13px] font-extrabold text-green-700 shadow-[0_2px_0_var(--color-ink-900)]">
+            ✓ Đã kết thúc trận. Tỷ số {greenScore} – {redScore}.
+          </div>
         )}
         <History points={points} onPopLast={() => { void popLast(initial.matchId, setPoints, setGreenScore, setRedScore); }} onEdit={openEdit} />
       </div>
