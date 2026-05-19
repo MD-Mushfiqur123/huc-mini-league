@@ -12,8 +12,23 @@ export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; l
   const perGame = (n: number) => (n / Math.max(totals.matches_played, 1)).toFixed(1);
   const percent = (n: number, total: number) => `${Math.round((n / Math.max(total, 1)) * 100)}%`;
 
-  const points = log.map(g => g.g + g.a);
-  const maxPt = Math.max(...points, 1);
+  const weeklyScores = (() => {
+    const byWeek = new Map<number, number>();
+    for (const m of log) {
+      const ms = computeMatchScore({
+        g: m.g, a: m.a, b: m.b, ta: m.ta, d: m.d, stl: m.stl, c: m.c,
+        team_score: m.team === 'green' ? (m.green_score ?? 0) : (m.red_score ?? 0),
+        opp_score:  m.team === 'green' ? (m.red_score ?? 0)   : (m.green_score ?? 0),
+      });
+      byWeek.set(m.week_number, (byWeek.get(m.week_number) ?? 0) + ms);
+    }
+    return [...byWeek.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([week, val]) => ({ week, val }));
+  })();
+  const peakWeek = weeklyScores.length
+    ? weeklyScores.reduce((best, cur) => (cur.val > best.val ? cur : best), weeklyScores[0])
+    : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -50,15 +65,15 @@ export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; l
         </div>
       </section>
 
-      {log.length > 0 && (
+      {weeklyScores.length > 0 && peakWeek && (
         <section className="rounded-xl border border-ink-200 bg-white p-5 shadow-[0_4px_0_var(--color-ink-900)] md:p-6">
           <div className="mb-3.5">
-            <Eyebrow>GOALS + ASSISTS PER TUẦN</Eyebrow>
+            <Eyebrow>ĐIỂM HÀNG TUẦN</Eyebrow>
             <div className="mt-1 font-sans text-[13px] font-semibold text-ink-500">
-              Đỉnh cao: tuần {log.indexOf(log.find(g => (g.g + g.a) === maxPt)!) + 1} · {maxPt} điểm trực tiếp
+              Đỉnh cao: tuần {peakWeek.week} · {formatScore(peakWeek.val)} điểm
             </div>
           </div>
-          <Sparkline log={log} maxPt={maxPt} />
+          <Sparkline pts={weeklyScores} />
         </section>
       )}
 
@@ -88,25 +103,30 @@ function SeasonTile({ label, value, meta, accent }: { label: string; value: numb
   );
 }
 
-function Sparkline({ log, maxPt }: { log: MatchLog[]; maxPt: number }) {
-  const W = 800, H = 110, padX = 14, padY = 12;
+function Sparkline({ pts }: { pts: { week: number; val: number }[] }) {
+  const W = 800, H = 120, padX = 14, padY = 18;
   const w = W - padX * 2, h = H - padY * 2;
-  const pts = log.map((g, i) => ({
-    x: padX + (log.length === 1 ? w / 2 : (i / (log.length - 1)) * w),
-    y: padY + h - ((g.g + g.a) / maxPt) * h,
-    val: g.g + g.a, md: g.week_number,
+  const ymin = Math.min(...pts.map(p => p.val), 0);
+  const ymax = Math.max(...pts.map(p => p.val), 0.5);
+  const range = Math.max(ymax - ymin, 0.0001);
+  const yFor = (val: number) => padY + h - ((val - ymin) / range) * h;
+  const zeroY = yFor(0);
+  const dots = pts.map((p, i) => ({
+    x: padX + (pts.length === 1 ? w / 2 : (i / (pts.length - 1)) * w),
+    y: yFor(p.val),
+    val: p.val, week: p.week,
   }));
-  const d = pts.map((p, i) => (i === 0 ? `M ${p.x} ${p.y}` : `L ${p.x} ${p.y}`)).join(' ');
+  const d = dots.map((p, i) => (i === 0 ? `M ${p.x} ${p.y}` : `L ${p.x} ${p.y}`)).join(' ');
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full">
-      <line x1={padX} x2={W - padX} y1={H - padY} y2={H - padY} stroke="var(--color-ink-200)" strokeWidth="1" />
-      <path d={`${d} L ${pts[pts.length - 1].x} ${H - padY} L ${pts[0].x} ${H - padY} Z`} fill="rgba(116,187,1,0.18)" />
+      <line x1={padX} x2={W - padX} y1={zeroY} y2={zeroY} stroke="var(--color-ink-200)" strokeWidth="1" />
+      <path d={`${d} L ${dots[dots.length - 1].x} ${zeroY} L ${dots[0].x} ${zeroY} Z`} fill="rgba(116,187,1,0.18)" />
       <path d={d} fill="none" stroke="var(--color-green-700)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      {pts.map((pt, i) => (
+      {dots.map((pt, i) => (
         <g key={i}>
-          <circle cx={pt.x} cy={pt.y} r="6" fill="#fff" stroke="var(--color-ink-900)" strokeWidth="2" />
-          <text x={pt.x} y={pt.y - 12} textAnchor="middle" style={{ fontFamily: 'var(--font-num)', fontWeight: 800, fontSize: 13 } as React.CSSProperties} fill="var(--color-ink-900)">{pt.val}</text>
-          <text x={pt.x} y={H} textAnchor="middle" style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 10 } as React.CSSProperties} fill="var(--color-ink-500)">V{pt.md}</text>
+          <circle cx={pt.x} cy={pt.y} r="6" fill="#fff" stroke={pt.val < 0 ? 'var(--color-red-500)' : 'var(--color-ink-900)'} strokeWidth="2" />
+          <text x={pt.x} y={pt.y - 12} textAnchor="middle" style={{ fontFamily: 'var(--font-num)', fontWeight: 800, fontSize: 13 } as React.CSSProperties} fill={pt.val < 0 ? 'var(--color-red-500)' : 'var(--color-ink-900)'}>{formatScore(pt.val)}</text>
+          <text x={pt.x} y={H} textAnchor="middle" style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 10 } as React.CSSProperties} fill="var(--color-ink-500)">T{pt.week}</text>
         </g>
       ))}
     </svg>
