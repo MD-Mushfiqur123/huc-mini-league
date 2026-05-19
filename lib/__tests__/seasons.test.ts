@@ -285,3 +285,19 @@ describe('deleteDraftSeason', () => {
     expect(() => deleteDraftSeason(s.id)).toThrow(/matchday|week|reference/i);
   });
 });
+
+describe('archiveSeason', () => {
+  it('flips active → archived, stamps ended_at, snapshots king/queen', async () => {
+    const { getDb, createSeason, activateSeason, archiveSeason } = await import('../db');
+    getDb().prepare(`INSERT INTO players (id, name, gender) VALUES ('king-1', 'King', 'male')`).run();
+    getDb().prepare(`INSERT INTO players (id, name, gender) VALUES ('queen-1', 'Queen', 'female')`).run();
+    const s = createSeason({ total_weeks: 5, games_per_week: 2 });
+    activateSeason(s.id);
+    archiveSeason(s.id, 'king-1', 'queen-1');
+    const row = getDb().prepare('SELECT * FROM seasons WHERE id = ?').get(s.id) as any;
+    expect(row.status).toBe('archived');
+    expect(row.ended_at).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(row.king_player_id).toBe('king-1');
+    expect(row.queen_player_id).toBe('queen-1');
+  });
+});

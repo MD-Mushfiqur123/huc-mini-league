@@ -267,7 +267,7 @@ export function deleteDraftSeason(id: number): void {
 
 export function archiveSeason(seasonId: number, kingId: string | null, queenId: string | null): void {
   getDb().prepare(
-    `UPDATE seasons SET is_active = 0, ended_at = date('now'),
+    `UPDATE seasons SET status = 'archived', ended_at = date('now'),
        king_player_id = ?, queen_player_id = ? WHERE id = ?`
   ).run(kingId, queenId, seasonId);
 }
