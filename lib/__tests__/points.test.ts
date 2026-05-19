@@ -161,8 +161,8 @@ async function seedMatchFixture() {
   const db = await import('../db');
   const conn = db.getDb();
   conn.exec(`
-    INSERT INTO seasons (number, total_rounds, is_active) VALUES (1, 8, 1);
-    INSERT INTO matchdays (season_id, round_number, date) VALUES (1, 1, '2026-05-01');
+    INSERT INTO seasons (number, total_weeks, games_per_week, status) VALUES (1, 5, 2, 'active');
+    INSERT INTO matchdays (season_id, week_number, date) VALUES (1, 1, '2026-05-01');
     INSERT INTO matches (matchday_id, match_number, status) VALUES (1, 1, 'upcoming');
   `);
   const players = [
