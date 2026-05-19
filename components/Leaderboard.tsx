@@ -157,14 +157,8 @@ function useInfoTooltip() {
 
 const TIP_PANEL = 'fixed z-[100] hidden min-w-[200px] rounded-[10px] border-2 border-ink-900 bg-white px-3.5 py-3 shadow-[0_6px_24px_-8px_rgba(15,20,16,0.25),0_2px_0_var(--color-ink-900)] md:block';
 
-function InfoIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-      <circle cx="8" cy="8" r="6.5" />
-      <path d="M8 6.5v.5M8 9v3" strokeLinecap="round" />
-      <circle cx="8" cy="5.2" r="0.8" fill="currentColor" />
-    </svg>
-  );
+function isDesktopViewport() {
+  return typeof window !== 'undefined' && window.matchMedia('(min-width: 48rem)').matches;
 }
 
 function MobileInfoModal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
@@ -196,16 +190,20 @@ function MobileInfoModal({ title, onClose, children }: { title: string; onClose:
 function MovementColHeader() {
   const tip = useInfoTooltip();
   const description = 'Mức thay đổi hạng so với tuần trước. ▲ = lên, ▼ = tụt, — = giữ nguyên hoặc chưa có dữ liệu tuần trước.';
+  function handleClick(e: React.MouseEvent) {
+    if (isDesktopViewport()) return;
+    e.stopPropagation();
+    tip.openMobile(e);
+  }
   return (
-    <div ref={tip.ref} className="relative flex items-center justify-center gap-0.5" onMouseEnter={tip.show} onMouseLeave={tip.hide}>
-      <span>±</span>
+    <div ref={tip.ref} className="relative flex items-center justify-center" onMouseEnter={tip.show} onMouseLeave={tip.hide}>
       <button
         type="button"
-        onClick={tip.openMobile}
+        onClick={handleClick}
         aria-label="Mức thay đổi hạng"
-        className="inline-flex cursor-pointer items-center text-ink-500 md:hidden"
+        className="cursor-pointer border-0 bg-transparent p-0 font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500 outline-none"
       >
-        <InfoIcon />
+        ±
       </button>
       {tip.coords && (
         <div className={TIP_PANEL} style={{ top: tip.coords.top, right: tip.coords.right }}>
@@ -225,20 +223,19 @@ function MovementColHeader() {
 
 function ScoreColHeader({ active, onClick }: { active: boolean; onClick: () => void }) {
   const tip = useInfoTooltip();
+  function handleClick(e: React.MouseEvent) {
+    if (isDesktopViewport()) {
+      onClick();
+      return;
+    }
+    e.stopPropagation();
+    tip.openMobile(e);
+  }
   return (
-    <div ref={tip.ref} className="relative flex items-center justify-end gap-1" onMouseEnter={tip.show} onMouseLeave={tip.hide}>
-      <button onClick={onClick} className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2 py-1 font-sans text-[10px] font-black tracking-wider ${active ? 'border-ink-900 bg-ink-900 text-yellow-500' : 'border-dashed border-ink-500 bg-transparent text-ink-900'}`}>
+    <div ref={tip.ref} className="relative flex items-center justify-end" onMouseEnter={tip.show} onMouseLeave={tip.hide}>
+      <button onClick={handleClick} className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2 py-1 font-sans text-[10px] font-black tracking-wider ${active ? 'border-ink-900 bg-ink-900 text-yellow-500' : 'border-dashed border-ink-500 bg-transparent text-ink-900'}`}>
         ĐIỂM
-        <span className="hidden md:inline-flex"><InfoIcon /></span>
         {active && <span className="text-[9px]">▼</span>}
-      </button>
-      <button
-        type="button"
-        onClick={tip.openMobile}
-        aria-label="Công thức điểm"
-        className="inline-flex cursor-pointer items-center text-ink-500 md:hidden"
-      >
-        <InfoIcon />
       </button>
       {tip.coords && (
         <div className={TIP_PANEL} style={{ top: tip.coords.top, right: tip.coords.right }}>
@@ -257,18 +254,18 @@ function ScoreColHeader({ active, onClick }: { active: boolean; onClick: () => v
 
 function ColHeader({ col, active, onClick }: { col: (typeof COLS)[number]; active: boolean; onClick: () => void }) {
   const tip = useInfoTooltip();
+  function handleClick(e: React.MouseEvent) {
+    if (isDesktopViewport()) {
+      onClick();
+      return;
+    }
+    e.stopPropagation();
+    tip.openMobile(e);
+  }
   return (
-    <div ref={tip.ref} className="relative flex items-center justify-end gap-1" onMouseEnter={tip.show} onMouseLeave={tip.hide}>
-      <button onClick={onClick} className={`flex cursor-pointer items-center justify-end gap-1 rounded px-1.5 py-1 text-right font-sans text-[10px] tracking-wider ${active ? 'bg-ink-900 font-black text-yellow-500' : 'bg-transparent font-extrabold text-ink-500'}`}>
+    <div ref={tip.ref} className="relative flex items-center justify-end" onMouseEnter={tip.show} onMouseLeave={tip.hide}>
+      <button onClick={handleClick} aria-label={col.name} className={`flex cursor-pointer items-center justify-end gap-1 rounded px-1.5 py-1 text-right font-sans text-[10px] tracking-wider ${active ? 'bg-ink-900 font-black text-yellow-500' : 'bg-transparent font-extrabold text-ink-500'}`}>
         {col.label}{active && <span className="text-[9px]">▼</span>}
-      </button>
-      <button
-        type="button"
-        onClick={tip.openMobile}
-        aria-label={`Thông tin ${col.name}`}
-        className="inline-flex cursor-pointer items-center text-ink-500 md:hidden"
-      >
-        <InfoIcon />
       </button>
       {tip.coords && (
         <div className={TIP_PANEL} style={{ top: tip.coords.top, right: tip.coords.right }}>
