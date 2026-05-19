@@ -126,7 +126,7 @@ function Sparkline({ pts }: { pts: { week: number; val: number }[] }) {
         <g key={i}>
           <circle cx={pt.x} cy={pt.y} r="6" fill="#fff" stroke={pt.val < 0 ? 'var(--color-red-500)' : 'var(--color-ink-900)'} strokeWidth="2" />
           <text x={pt.x} y={pt.y - 12} textAnchor="middle" style={{ fontFamily: 'var(--font-num)', fontWeight: 800, fontSize: 13 } as React.CSSProperties} fill={pt.val < 0 ? 'var(--color-red-500)' : 'var(--color-ink-900)'}>{formatScore(pt.val)}</text>
-          <text x={pt.x} y={H} textAnchor="middle" style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 10 } as React.CSSProperties} fill="var(--color-ink-500)">T{pt.week}</text>
+          <text x={pt.x} y={H} textAnchor="middle" style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 10 } as React.CSSProperties} fill="var(--color-ink-500)">W{pt.week}</text>
         </g>
       ))}
     </svg>
