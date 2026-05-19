@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
-import { getActiveSeason, createMatchdayWithMatches } from '@/lib/db';
+import { getActiveSeason, getNextWeekNumber, createMatchdayWithMatches } from '@/lib/db';
 
 export async function POST(req: NextRequest) {
   if (!(await getSession())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -9,9 +9,9 @@ export async function POST(req: NextRequest) {
   const season = getActiveSeason();
   if (!season) return NextResponse.json({ error: 'No active season' }, { status: 400 });
 
-  const weekNumber = Number(body.week_number);
-  if (!Number.isFinite(weekNumber)) {
-    return NextResponse.json({ error: 'week_number required' }, { status: 400 });
+  const weekNumber = getNextWeekNumber(season.id);
+  if (weekNumber > season.total_weeks) {
+    return NextResponse.json({ error: `Mùa đã đủ ${season.total_weeks} tuần` }, { status: 400 });
   }
 
   try {

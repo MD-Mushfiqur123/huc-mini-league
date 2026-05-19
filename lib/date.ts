@@ -34,3 +34,11 @@ export function formatMatchdayDateShort(s: string): string {
   const [dd, mm] = s.split('/');
   return `${VI_WEEKDAYS[d.getUTCDay()]}, ${dd}/${mm}`;
 }
+
+const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+export function isoToDDMMYYYY(s: string | null | undefined): string | null {
+  if (!s) return null;
+  const m = ISO_DATE_RE.exec(s);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : s;
+}

@@ -3,6 +3,7 @@
 import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { AdminButton } from '@/components/admin/AdminShell';
+import { DatePicker } from '@/components/admin/DatePicker';
 import type { Season } from '@/lib/db';
 
 export default function SeasonDraftForm({ season }: { season: Season }) {
@@ -54,14 +55,14 @@ export default function SeasonDraftForm({ season }: { season: Season }) {
         <input id="games_per_week" type="number" min={1} required value={gamesPerWeek}
           onChange={e => setGamesPerWeek(e.target.value)} className={inputClass} />
       </div>
-      <div>
-        <label className={labelClass} htmlFor="planned_start_date">Ngày bắt đầu dự kiến (DD/MM/YYYY)</label>
-        <input id="planned_start_date" type="text" placeholder="28/10/2026" value={plannedDate}
-          onChange={e => setPlannedDate(e.target.value)} className={inputClass} />
-      </div>
+      <DatePicker
+        label="Ngày bắt đầu dự kiến"
+        value={plannedDate}
+        onChange={setPlannedDate}
+      />
       {error && <div className="font-sans text-xs font-bold text-red-600">{error}</div>}
       {saved && !error && <div className="font-sans text-xs font-bold text-green-700">Đã lưu</div>}
-      <AdminButton variant="primary" size="sm" disabled={saving}>
+      <AdminButton variant="primary" size="sm" type="submit" disabled={saving}>
         {saving ? 'Đang lưu…' : 'Lưu'}
       </AdminButton>
     </form>

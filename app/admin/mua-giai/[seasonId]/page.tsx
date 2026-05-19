@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/auth';
 import { getAllSeasons, getMatchdays } from '@/lib/db';
+import { isoToDDMMYYYY } from '@/lib/date';
 import { AdminChip, SectionHead } from '@/components/admin/AdminShell';
 import SeasonActions from '../SeasonActions';
 import SeasonDraftForm from './SeasonDraftForm';
@@ -33,7 +34,7 @@ export default async function SeasonDetailPage({ params }: { params: Promise<{ s
       </Link>
       <SectionHead eyebrow={eyebrow} title={`Mùa ${season.number}`} />
 
-      <div className="relative mb-5 overflow-hidden rounded-2xl border-2 border-ink-900 bg-white p-5 shadow-[0_4px_0_var(--color-ink-900)]">
+      <div className="relative mb-5 rounded-2xl border-2 border-ink-900 bg-white p-5 shadow-[0_4px_0_var(--color-ink-900)]">
         <div className="absolute right-3.5 top-3.5">
           <AdminChip variant={chipVariant}>{chipLabel}</AdminChip>
         </div>
@@ -56,7 +57,7 @@ export default async function SeasonDetailPage({ params }: { params: Promise<{ s
                 <div className="mt-1 font-sans text-[9px] font-extrabold uppercase tracking-wider text-ink-500">TUẦN</div>
               </div>
               <div>
-                <div className="font-num text-2xl font-black italic leading-none text-ink-900">{season.started_at ?? '—'}</div>
+                <div className="font-num text-2xl font-black italic leading-none text-ink-900">{isoToDDMMYYYY(season.started_at) ?? '—'}</div>
                 <div className="mt-1 font-sans text-[9px] font-extrabold uppercase tracking-wider text-ink-500">BẮT ĐẦU</div>
               </div>
             </div>
@@ -68,7 +69,7 @@ export default async function SeasonDetailPage({ params }: { params: Promise<{ s
                 />
               </div>
               <div className="mt-1.5 font-sans text-[11px] font-bold text-ink-500">
-                {season.status === 'active' ? `Còn ${season.total_weeks - completed} tuần nữa` : `Kết thúc ${season.ended_at ?? '?'}`}
+                {season.status === 'active' ? `Còn ${season.total_weeks - completed} tuần nữa` : `Kết thúc ${isoToDDMMYYYY(season.ended_at) ?? '?'}`}
               </div>
             </div>
             <dl className="mt-4 grid grid-cols-3 gap-2 border-t-2 border-ink-100 pt-3 font-sans text-[11px]">

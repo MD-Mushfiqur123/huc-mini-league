@@ -34,10 +34,26 @@ function buildMonthGrid(viewYear: number, viewMonth0: number): Cell[] {
   return cells;
 }
 
-export function DatePicker({ name, defaultValue }: { name: string; defaultValue?: string }) {
+type DatePickerProps = {
+  name?: string;
+  defaultValue?: string;
+  value?: string;
+  onChange?: (next: string) => void;
+  label?: string;
+  minToday?: boolean;
+};
+
+export function DatePicker({ name, defaultValue, value: valueProp, onChange, label = 'NGÀY', minToday = true }: DatePickerProps) {
   const today = new Date();
-  const initial = defaultValue && isDDMMYYYY(defaultValue) ? defaultValue : '';
-  const [value, setValue] = useState<string>(initial);
+  const todayMidnightUtc = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  const initial = defaultValue && isDDMMYYYY(defaultValue) ? defaultValue : (valueProp && isDDMMYYYY(valueProp) ? valueProp : '');
+  const [internal, setInternal] = useState<string>(initial);
+  const isControlled = valueProp !== undefined;
+  const value = isControlled ? valueProp : internal;
+  function setValue(next: string) {
+    if (!isControlled) setInternal(next);
+    onChange?.(next);
+  }
   const [open, setOpen] = useState(false);
 
   const initialView = useMemo(() => {
@@ -79,7 +95,11 @@ export function DatePicker({ name, defaultValue }: { name: string; defaultValue?
     setViewY(y); setViewM(m);
   }
 
+  function isDisabled(cell: Cell) {
+    return minToday && cell.date.getTime() < todayMidnightUtc;
+  }
   function pick(cell: Cell) {
+    if (isDisabled(cell)) return;
     const s = toDDMMYYYY(cell.date);
     setValue(s);
     setOpen(false);
@@ -92,7 +112,7 @@ export function DatePicker({ name, defaultValue }: { name: string; defaultValue?
   return (
     <div className="flex flex-col gap-2" ref={wrapRef}>
       <label className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500">
-        NGÀY
+        {label}
       </label>
       <div className="relative">
         <button
@@ -124,19 +144,23 @@ export function DatePicker({ name, defaultValue }: { name: string; defaultValue?
               ))}
               {cells.map((c, i) => {
                 const selected = value === toDDMMYYYY(c.date);
+                const disabled = isDisabled(c);
                 return (
                   <button
                     key={i}
                     type="button"
                     onClick={() => pick(c)}
-                    className={`flex aspect-square cursor-pointer items-center justify-center rounded-md font-num text-[12px] font-extrabold tabular-nums ${
-                      selected
-                        ? 'bg-green-500 text-white border-2 border-ink-900 shadow-[0_2px_0_var(--color-ink-900)]'
+                    disabled={disabled}
+                    className={`flex aspect-square items-center justify-center rounded-md font-num text-[12px] font-extrabold tabular-nums ${
+                      disabled
+                        ? 'cursor-not-allowed text-ink-200'
+                        : selected
+                        ? 'cursor-pointer bg-green-500 text-white border-2 border-ink-900 shadow-[0_2px_0_var(--color-ink-900)]'
                         : c.inMonth
                         ? c.weekend
-                          ? 'bg-green-100 text-ink-900 hover:bg-green-300'
-                          : 'text-ink-900 hover:bg-ink-100'
-                        : 'text-ink-300'
+                          ? 'cursor-pointer bg-green-100 text-ink-900 hover:bg-green-300'
+                          : 'cursor-pointer text-ink-900 hover:bg-ink-100'
+                        : 'cursor-pointer text-ink-300'
                     }`}
                   >
                     {c.date.getUTCDate()}
@@ -147,7 +171,7 @@ export function DatePicker({ name, defaultValue }: { name: string; defaultValue?
           </div>
         )}
       </div>
-      <input type="hidden" name={name} value={value} />
+      {name && <input type="hidden" name={name} value={value} />}
     </div>
   );
 }

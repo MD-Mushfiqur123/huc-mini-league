@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 
-const PRESETS = ['15:00', '16:00', '17:00', '18:00', '19:00'] as const;
 const HHMM_RE = /^\d{2}:\d{2}$/;
 
 export function TimePicker({ name, defaultValue = '17:00' }: { name: string; defaultValue?: string }) {
@@ -15,23 +14,6 @@ export function TimePicker({ name, defaultValue = '17:00' }: { name: string; def
       <label className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500">
         GIỜ BẮT ĐẦU
       </label>
-      <div className="flex flex-wrap gap-2">
-        {PRESETS.map(p => {
-          const active = p === value;
-          return (
-            <button
-              key={p}
-              type="button"
-              onClick={() => setValue(p)}
-              className={`cursor-pointer rounded-full border-2 border-ink-900 px-3.5 py-2 font-num text-[12px] font-extrabold tracking-tight tabular-nums shadow-[0_2px_0_var(--color-ink-900)] ${
-                active ? 'bg-green-500 text-white' : 'bg-white text-ink-900'
-              }`}
-            >
-              {p}
-            </button>
-          );
-        })}
-      </div>
       <input
         type="time"
         value={value}

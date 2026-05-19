@@ -350,6 +350,11 @@ export function getMatchdays(seasonId: number): Matchday[] {
   return getDb().prepare('SELECT * FROM matchdays WHERE season_id = ? ORDER BY week_number DESC').all(seasonId) as Matchday[];
 }
 
+export function getNextWeekNumber(seasonId: number): number {
+  const row = getDb().prepare('SELECT MAX(week_number) AS max FROM matchdays WHERE season_id = ?').get(seasonId) as { max: number | null };
+  return (row.max ?? 0) + 1;
+}
+
 export function getMatchday(id: number): Matchday | null {
   return getDb().prepare('SELECT * FROM matchdays WHERE id = ?').get(id) as Matchday | null;
 }
