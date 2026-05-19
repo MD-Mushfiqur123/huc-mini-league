@@ -21,7 +21,7 @@ export default async function MuaGiaiLayout({ children }: { children: React.Reac
         <ListRail>
           {seasons.map(s => {
             const chipVariant = s.status === 'active' ? 'green' : s.status === 'draft' ? 'yellow' : 'paper';
-            const chipLabel = s.status === 'active' ? 'ĐANG' : s.status === 'draft' ? 'NHÁP' : 'LƯU TRỮ';
+            const chipLabel = s.status === 'active' ? 'ĐANG DIỄN RA' : s.status === 'draft' ? 'NHÁP' : 'LƯU TRỮ';
             return (
               <ListRailItem key={s.id} href={`/admin/mua-giai/${s.id}`}>
                 <div className="flex items-center gap-3">

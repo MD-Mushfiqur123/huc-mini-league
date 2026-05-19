@@ -23,7 +23,7 @@ export default async function SeasonDetailPage({ params }: { params: Promise<{ s
 
   const eyebrow = season.status === 'draft' ? 'CHUẨN BỊ' : season.status === 'active' ? 'ĐANG DIỄN RA' : 'ĐÃ LƯU TRỮ';
   const chipVariant = season.status === 'draft' ? 'yellow' : season.status === 'active' ? 'green' : 'paper';
-  const chipLabel = season.status === 'draft' ? 'NHÁP' : season.status === 'active' ? 'ĐANG' : 'LƯU TRỮ';
+  const chipLabel = season.status === 'draft' ? 'NHÁP' : season.status === 'active' ? 'ĐANG DIỄN RA' : 'LƯU TRỮ';
 
   return (
     <div className="px-4 pt-5 lg:px-6">
