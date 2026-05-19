@@ -147,7 +147,7 @@ type PPLeader = { player_id: string; name: string; pp: number };
 function TopPPPanel({ leaders }: { leaders: PPLeader[] }) {
   return (
     <div className="flex flex-col gap-3">
-      <SidebarHeader title="Bám sân" sub="Top PP · Points Played" />
+      <SidebarHeader title="Lầy" sub="Top PP · Points Played" />
       <div className="overflow-hidden rounded-xl border border-ink-200 bg-white shadow-[0_4px_0_var(--color-ink-900)]">
         {leaders.map((p, i) => (
           <div key={p.player_id}>
