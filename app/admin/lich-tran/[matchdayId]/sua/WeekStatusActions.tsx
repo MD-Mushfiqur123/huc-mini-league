@@ -5,9 +5,11 @@ import { useRouter } from 'next/navigation';
 import { AdminButton } from '@/components/admin/AdminShell';
 import type { Matchday } from '@/lib/db';
 
+type Pending = Matchday['status'] | 'delete' | null;
+
 export default function WeekStatusActions({ matchday }: { matchday: Matchday }) {
   const router = useRouter();
-  const [pending, setPending] = useState<Matchday['status'] | null>(null);
+  const [pending, setPending] = useState<Pending>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function setStatus(status: Matchday['status'], confirmText: string) {
@@ -29,8 +31,19 @@ export default function WeekStatusActions({ matchday }: { matchday: Matchday }) 
     router.refresh();
   }
 
-  if (matchday.status === 'cancelled') {
-    return <div className="font-sans text-[12px] font-extrabold uppercase tracking-wider text-red-500">ĐÃ HUỶ TUẦN</div>;
+  async function deleteWeek() {
+    if (!confirm(`Huỷ Tuần ${matchday.week_number}? Toàn bộ trận và dữ liệu sẽ bị xoá vĩnh viễn.`)) return;
+    setPending('delete');
+    setError(null);
+    const res = await fetch(`/api/matchdays/${matchday.id}`, { method: 'DELETE' });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({ error: 'Lỗi' }));
+      setError(data.error ?? 'Lỗi');
+      setPending(null);
+      return;
+    }
+    router.push('/admin/lich-tran');
+    router.refresh();
   }
 
   if (matchday.status === 'completed') {
@@ -72,9 +85,9 @@ export default function WeekStatusActions({ matchday }: { matchday: Matchday }) 
           variant="danger"
           size="sm"
           disabled={pending !== null}
-          onClick={() => setStatus('cancelled', `Huỷ Tuần ${matchday.week_number}? Tất cả trận sẽ huỷ theo.`)}
+          onClick={deleteWeek}
         >
-          Huỷ
+          {pending === 'delete' ? 'Đang xoá…' : 'Huỷ'}
         </AdminButton>
       </div>
       {error && <div className="font-sans text-xs font-bold text-red-600">{error}</div>}

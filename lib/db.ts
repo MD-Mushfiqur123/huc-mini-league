@@ -142,6 +142,7 @@ function migrateMatchdaysV1toV2(db: Database.Database) {
   if (names.has('round_number') && !names.has('week_number')) {
     db.exec(`ALTER TABLE matchdays RENAME COLUMN round_number TO week_number`);
   }
+  db.exec(`DELETE FROM matchdays WHERE status = 'cancelled'`);
 }
 
 // ── Season ──────────────────────────────────────────────────
@@ -384,13 +385,12 @@ export function createMatchdayWithMatches(
 }
 
 export function updateMatchdayStatus(id: number, status: Matchday['status']): void {
-  const db = getDb();
-  db.transaction(() => {
-    db.prepare('UPDATE matchdays SET status = ? WHERE id = ?').run(status, id);
-    if (status === 'cancelled') {
-      db.prepare(`UPDATE matches SET status = 'cancelled' WHERE matchday_id = ?`).run(id);
-    }
-  })();
+  if (status === 'cancelled') throw new Error('Use deleteMatchday to cancel a week');
+  getDb().prepare('UPDATE matchdays SET status = ? WHERE id = ?').run(status, id);
+}
+
+export function deleteMatchday(id: number): void {
+  getDb().prepare('DELETE FROM matchdays WHERE id = ?').run(id);
 }
 
 // ── Matches ─────────────────────────────────────────────────
