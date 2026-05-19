@@ -138,52 +138,117 @@ function RankMovement({ delta, showDelta }: { delta: number; showDelta: boolean 
 
 type Coords = { top: number; right: number };
 
-function useHoverCoords() {
+function useInfoTooltip() {
   const ref = useRef<HTMLDivElement>(null);
   const [coords, setCoords] = useState<Coords | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
   function show() {
     if (!ref.current) return;
     const r = ref.current.getBoundingClientRect();
     setCoords({ top: r.bottom + 8, right: window.innerWidth - r.right });
   }
   function hide() { setCoords(null); }
-  return { ref, coords, show, hide };
+  function openMobile(e: React.MouseEvent) { e.stopPropagation(); setMobileOpen(true); }
+  function closeMobile() { setMobileOpen(false); }
+  return { ref, coords, show, hide, mobileOpen, openMobile, closeMobile };
 }
 
-const TIP_PANEL = 'fixed z-[100] min-w-[200px] rounded-[10px] border-2 border-ink-900 bg-white px-3.5 py-3 shadow-[0_6px_24px_-8px_rgba(15,20,16,0.25),0_2px_0_var(--color-ink-900)]';
+const TIP_PANEL = 'fixed z-[100] hidden min-w-[200px] rounded-[10px] border-2 border-ink-900 bg-white px-3.5 py-3 shadow-[0_6px_24px_-8px_rgba(15,20,16,0.25),0_2px_0_var(--color-ink-900)] md:block';
+
+function InfoIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <circle cx="8" cy="8" r="6.5" />
+      <path d="M8 6.5v.5M8 9v3" strokeLinecap="round" />
+      <circle cx="8" cy="5.2" r="0.8" fill="currentColor" />
+    </svg>
+  );
+}
+
+function MobileInfoModal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <div
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 px-4 md:hidden"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div
+        className="w-full max-w-sm rounded-2xl border-2 border-ink-900 bg-white p-4 shadow-[0_4px_0_var(--color-ink-900)]"
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="mb-2 font-sans text-[12px] font-black uppercase tracking-wider text-ink-900">{title}</div>
+        {children}
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-4 w-full rounded-lg border-2 border-ink-900 bg-ink-900 px-3 py-2 font-sans text-[11px] font-extrabold uppercase tracking-wider text-yellow-500"
+        >
+          Đóng
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function ScoreColHeader({ active, onClick }: { active: boolean; onClick: () => void }) {
-  const { ref, coords, show, hide } = useHoverCoords();
+  const tip = useInfoTooltip();
   return (
-    <div ref={ref} className="relative flex justify-end" onMouseEnter={show} onMouseLeave={hide}>
+    <div ref={tip.ref} className="relative flex items-center justify-end gap-1" onMouseEnter={tip.show} onMouseLeave={tip.hide}>
       <button onClick={onClick} className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2 py-1 font-sans text-[10px] font-black tracking-wider ${active ? 'border-ink-900 bg-ink-900 text-yellow-500' : 'border-dashed border-ink-500 bg-transparent text-ink-900'}`}>
         ĐIỂM
-        <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="8" cy="8" r="6.5"/><path d="M8 6.5v.5M8 9v3" strokeLinecap="round"/><circle cx="8" cy="5.2" r="0.8" fill="currentColor"/></svg>
+        <span className="hidden md:inline-flex"><InfoIcon /></span>
         {active && <span className="text-[9px]">▼</span>}
       </button>
-      {coords && (
-        <div className={TIP_PANEL} style={{ top: coords.top, right: coords.right }}>
+      <button
+        type="button"
+        onClick={tip.openMobile}
+        aria-label="Công thức điểm"
+        className="inline-flex cursor-pointer items-center text-ink-500 md:hidden"
+      >
+        <InfoIcon />
+      </button>
+      {tip.coords && (
+        <div className={TIP_PANEL} style={{ top: tip.coords.top, right: tip.coords.right }}>
           <div className="absolute -top-2 right-5 h-3 w-3 rotate-45 border-l-2 border-t-2 border-ink-900 bg-white" />
           <ScoreFormula />
         </div>
+      )}
+      {tip.mobileOpen && (
+        <MobileInfoModal title="Công thức điểm" onClose={tip.closeMobile}>
+          <ScoreFormula />
+        </MobileInfoModal>
       )}
     </div>
   );
 }
 
 function ColHeader({ col, active, onClick }: { col: (typeof COLS)[number]; active: boolean; onClick: () => void }) {
-  const { ref, coords, show, hide } = useHoverCoords();
+  const tip = useInfoTooltip();
   return (
-    <div ref={ref} className="relative flex justify-end" onMouseEnter={show} onMouseLeave={hide}>
+    <div ref={tip.ref} className="relative flex items-center justify-end gap-1" onMouseEnter={tip.show} onMouseLeave={tip.hide}>
       <button onClick={onClick} className={`flex cursor-pointer items-center justify-end gap-1 rounded px-1.5 py-1 text-right font-sans text-[10px] tracking-wider ${active ? 'bg-ink-900 font-black text-yellow-500' : 'bg-transparent font-extrabold text-ink-500'}`}>
         {col.label}{active && <span className="text-[9px]">▼</span>}
       </button>
-      {coords && (
-        <div className={TIP_PANEL} style={{ top: coords.top, right: coords.right }}>
+      <button
+        type="button"
+        onClick={tip.openMobile}
+        aria-label={`Thông tin ${col.name}`}
+        className="inline-flex cursor-pointer items-center text-ink-500 md:hidden"
+      >
+        <InfoIcon />
+      </button>
+      {tip.coords && (
+        <div className={TIP_PANEL} style={{ top: tip.coords.top, right: tip.coords.right }}>
           <span className="absolute -top-2 right-3.5 h-3 w-3 rotate-45 border-l-2 border-t-2 border-ink-900 bg-white" />
           <div className="font-sans text-[11px] font-black uppercase tracking-wider text-ink-900">{col.name}</div>
           <div className="mt-1 font-sans text-[11px] font-medium leading-snug text-ink-700">{col.desc}</div>
         </div>
+      )}
+      {tip.mobileOpen && (
+        <MobileInfoModal title={col.name} onClose={tip.closeMobile}>
+          <div className="font-sans text-[13px] font-medium leading-snug text-ink-700">{col.desc}</div>
+        </MobileInfoModal>
       )}
     </div>
   );
