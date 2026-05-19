@@ -223,24 +223,41 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
 
   if (phase.kind === 'LINE_SELECT') {
     const lastPoint = points[points.length - 1];
-    const copyLastLine = lastPoint
-      ? () => setPhase({
-          kind: 'LINE_SELECT',
-          green: lastPoint.participants_green.slice(0, 5),
-          red: lastPoint.participants_red.slice(0, 5),
-        })
+    const ls = phase;
+    const copyGreen = lastPoint
+      ? () => setPhase({ ...ls, green: lastPoint.participants_green.slice(0, 5) })
+      : null;
+    const copyRed = lastPoint
+      ? () => setPhase({ ...ls, red: lastPoint.participants_red.slice(0, 5) })
       : null;
     return (
       <div className="flex flex-col gap-4 px-4 py-5">
         <ScoreHeader green={greenScore} red={redScore} />
-        {copyLastLine && (
-          <AdminButton variant="ghost" size="sm" onClick={copyLastLine}>
-            ↻ Y hệt điểm trước
-          </AdminButton>
-        )}
-        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-green-700">TURTLE · chọn 5</h3>
+        <div className="flex items-center justify-between">
+          <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-green-700">TURTLE · chọn 5</h3>
+          {copyGreen && (
+            <button
+              type="button"
+              onClick={copyGreen}
+              className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-green-700 underline"
+            >
+              ↻ Y hệt điểm trước
+            </button>
+          )}
+        </div>
         <LineGrid team="green" pool={greenPool} chosen={phase.green} onTap={pid => toggle('green', pid)} />
-        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-red-500">DRAGON · chọn 5</h3>
+        <div className="flex items-center justify-between">
+          <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-red-500">DRAGON · chọn 5</h3>
+          {copyRed && (
+            <button
+              type="button"
+              onClick={copyRed}
+              className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-red-500 underline"
+            >
+              ↻ Y hệt điểm trước
+            </button>
+          )}
+        </div>
         <LineGrid team="red" pool={redPool} chosen={phase.red} onTap={pid => toggle('red', pid)} />
         <div className="flex gap-2">
           <AdminButton fullWidth variant="ghost" onClick={() => setPhase({ kind: 'IDLE' })}>Huỷ</AdminButton>
