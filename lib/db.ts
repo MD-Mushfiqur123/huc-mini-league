@@ -31,10 +31,13 @@ function initSchema(db: Database.Database) {
     CREATE TABLE IF NOT EXISTS seasons (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       number INTEGER NOT NULL UNIQUE,
-      total_rounds INTEGER NOT NULL DEFAULT 8,
+      status TEXT NOT NULL DEFAULT 'draft'
+        CHECK(status IN ('draft','active','archived')),
+      total_weeks INTEGER NOT NULL DEFAULT 5,
+      games_per_week INTEGER NOT NULL DEFAULT 2,
+      planned_start_date TEXT,
       started_at TEXT,
       ended_at TEXT,
-      is_active INTEGER NOT NULL DEFAULT 1,
       king_player_id TEXT REFERENCES players(id),
       queen_player_id TEXT REFERENCES players(id)
     );
@@ -42,7 +45,7 @@ function initSchema(db: Database.Database) {
     CREATE TABLE IF NOT EXISTS matchdays (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       season_id INTEGER NOT NULL REFERENCES seasons(id),
-      round_number INTEGER NOT NULL,
+      week_number INTEGER NOT NULL,
       date TEXT NOT NULL,
       time TEXT NOT NULL DEFAULT '17:00',
       venue TEXT NOT NULL DEFAULT 'Sân Hồ Tây',
@@ -101,12 +104,44 @@ function initSchema(db: Database.Database) {
   // Additive column migrations (idempotent)
   addColumnIfMissing(db, 'player_match', 'c', 'INTEGER NOT NULL DEFAULT 0');
   addColumnIfMissing(db, 'matches', 'has_point_log', 'INTEGER NOT NULL DEFAULT 0');
+  migrateSeasonsV1toV2(db);
+  migrateMatchdaysV1toV2(db);
 }
 
 function addColumnIfMissing(db: Database.Database, table: string, column: string, defSql: string) {
   const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
   if (cols.some(c => c.name === column)) return;
   db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${defSql}`);
+}
+
+function migrateSeasonsV1toV2(db: Database.Database) {
+  const cols = db.prepare(`PRAGMA table_info(seasons)`).all() as Array<{ name: string }>;
+  const names = new Set(cols.map(c => c.name));
+
+  if (!names.has('status')) {
+    db.exec(`ALTER TABLE seasons ADD COLUMN status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','active','archived'))`);
+  }
+  if (!names.has('games_per_week')) {
+    db.exec(`ALTER TABLE seasons ADD COLUMN games_per_week INTEGER NOT NULL DEFAULT 2`);
+  }
+  if (!names.has('planned_start_date')) {
+    db.exec(`ALTER TABLE seasons ADD COLUMN planned_start_date TEXT`);
+  }
+  if (names.has('total_rounds') && !names.has('total_weeks')) {
+    db.exec(`ALTER TABLE seasons RENAME COLUMN total_rounds TO total_weeks`);
+  }
+  if (names.has('is_active')) {
+    db.exec(`UPDATE seasons SET status = CASE WHEN is_active = 1 THEN 'active' ELSE 'archived' END`);
+    db.exec(`ALTER TABLE seasons DROP COLUMN is_active`);
+  }
+}
+
+function migrateMatchdaysV1toV2(db: Database.Database) {
+  const cols = db.prepare(`PRAGMA table_info(matchdays)`).all() as Array<{ name: string }>;
+  const names = new Set(cols.map(c => c.name));
+  if (names.has('round_number') && !names.has('week_number')) {
+    db.exec(`ALTER TABLE matchdays RENAME COLUMN round_number TO week_number`);
+  }
 }
 
 // ── Season ──────────────────────────────────────────────────

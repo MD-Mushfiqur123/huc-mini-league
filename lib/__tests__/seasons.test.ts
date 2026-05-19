@@ -1,0 +1,108 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import path from 'path';
+import fs from 'fs';
+import os from 'os';
+import Database from 'better-sqlite3';
+
+let tmpDir: string;
+let dbPath: string;
+
+beforeEach(() => {
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'huc-seasons-'));
+  dbPath = path.join(tmpDir, 'huc.db');
+  process.env.HUC_DB_PATH = dbPath;
+  vi.resetModules();
+});
+
+afterEach(() => {
+  delete process.env.HUC_DB_PATH;
+  try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
+});
+
+describe('initSchema — fresh DB', () => {
+  it('creates seasons table with status, total_weeks, games_per_week, planned_start_date', async () => {
+    const { getDb } = await import('../db');
+    const cols = getDb().prepare('PRAGMA table_info(seasons)').all() as Array<{ name: string }>;
+    const names = cols.map(c => c.name);
+    expect(names).toContain('status');
+    expect(names).toContain('total_weeks');
+    expect(names).toContain('games_per_week');
+    expect(names).toContain('planned_start_date');
+    expect(names).not.toContain('is_active');
+    expect(names).not.toContain('total_rounds');
+  });
+
+  it('creates matchdays table with week_number (not round_number)', async () => {
+    const { getDb } = await import('../db');
+    const cols = getDb().prepare('PRAGMA table_info(matchdays)').all() as Array<{ name: string }>;
+    const names = cols.map(c => c.name);
+    expect(names).toContain('week_number');
+    expect(names).not.toContain('round_number');
+  });
+});
+
+describe('initSchema — migration from v1', () => {
+  function buildV1Db(rows: Array<{ number: number; total_rounds: number; is_active: 0 | 1; ended_at?: string | null }>) {
+    const db = new Database(dbPath);
+    db.exec(`
+      CREATE TABLE players (id TEXT PRIMARY KEY, name TEXT NOT NULL, gender TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'HANDLER', number INTEGER);
+      CREATE TABLE seasons (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        number INTEGER NOT NULL UNIQUE,
+        total_rounds INTEGER NOT NULL DEFAULT 8,
+        started_at TEXT,
+        ended_at TEXT,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        king_player_id TEXT REFERENCES players(id),
+        queen_player_id TEXT REFERENCES players(id)
+      );
+      CREATE TABLE matchdays (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        season_id INTEGER NOT NULL REFERENCES seasons(id),
+        round_number INTEGER NOT NULL,
+        date TEXT NOT NULL,
+        time TEXT NOT NULL DEFAULT '17:00',
+        venue TEXT NOT NULL DEFAULT 'Sân Hồ Tây',
+        notes TEXT,
+        status TEXT NOT NULL DEFAULT 'upcoming'
+      );
+    `);
+    const ins = db.prepare('INSERT INTO seasons (number, total_rounds, is_active, ended_at) VALUES (?, ?, ?, ?)');
+    for (const r of rows) ins.run(r.number, r.total_rounds, r.is_active, r.ended_at ?? null);
+    db.close();
+  }
+
+  it('renames total_rounds → total_weeks and round_number → week_number', async () => {
+    buildV1Db([{ number: 1, total_rounds: 8, is_active: 1 }]);
+    const { getDb } = await import('../db');
+    const seasonCols = (getDb().prepare('PRAGMA table_info(seasons)').all() as Array<{ name: string }>).map(c => c.name);
+    expect(seasonCols).toContain('total_weeks');
+    expect(seasonCols).not.toContain('total_rounds');
+    const mdCols = (getDb().prepare('PRAGMA table_info(matchdays)').all() as Array<{ name: string }>).map(c => c.name);
+    expect(mdCols).toContain('week_number');
+    expect(mdCols).not.toContain('round_number');
+  });
+
+  it('adds status/games_per_week/planned_start_date and drops is_active', async () => {
+    buildV1Db([{ number: 1, total_rounds: 8, is_active: 1 }]);
+    const { getDb } = await import('../db');
+    const cols = (getDb().prepare('PRAGMA table_info(seasons)').all() as Array<{ name: string }>).map(c => c.name);
+    expect(cols).toContain('status');
+    expect(cols).toContain('games_per_week');
+    expect(cols).toContain('planned_start_date');
+    expect(cols).not.toContain('is_active');
+  });
+
+  it('backfills status from is_active (1 → active, 0 → archived)', async () => {
+    buildV1Db([
+      { number: 1, total_rounds: 8, is_active: 0, ended_at: '2026-04-01' },
+      { number: 2, total_rounds: 8, is_active: 1 },
+    ]);
+    const { getDb } = await import('../db');
+    const rows = getDb().prepare('SELECT number, status FROM seasons ORDER BY number').all() as Array<{ number: number; status: string }>;
+    expect(rows).toEqual([
+      { number: 1, status: 'archived' },
+      { number: 2, status: 'active' },
+    ]);
+  });
+});
