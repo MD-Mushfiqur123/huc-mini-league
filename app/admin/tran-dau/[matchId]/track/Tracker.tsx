@@ -212,10 +212,10 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     return (
       <div className="flex flex-col gap-4 px-4 py-5">
         <ScoreHeader green={greenScore} red={redScore} />
-        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">TURTLE · chọn 5</h3>
-        <LineGrid pool={greenPool} chosen={phase.green} onTap={pid => toggle('green', pid)} />
-        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">DRAGON · chọn 5</h3>
-        <LineGrid pool={redPool} chosen={phase.red} onTap={pid => toggle('red', pid)} />
+        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-green-700">TURTLE · chọn 5</h3>
+        <LineGrid team="green" pool={greenPool} chosen={phase.green} onTap={pid => toggle('green', pid)} />
+        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-red-500">DRAGON · chọn 5</h3>
+        <LineGrid team="red" pool={redPool} chosen={phase.red} onTap={pid => toggle('red', pid)} />
         <div className="flex gap-2">
           <AdminButton fullWidth variant="ghost" onClick={() => setPhase({ kind: 'IDLE' })}>Huỷ</AdminButton>
           <AdminButton fullWidth variant="primary" onClick={takeField}>
@@ -412,7 +412,10 @@ function ScoreHeader({ green, red }: { green: number; red: number }) {
   );
 }
 
-function LineGrid({ pool, chosen, onTap }: { pool: RosterEntry[]; chosen: string[]; onTap: (pid: string) => void }) {
+function LineGrid({ team, pool, chosen, onTap }: { team: 'green' | 'red'; pool: RosterEntry[]; chosen: string[]; onTap: (pid: string) => void }) {
+  const onClass = team === 'green'
+    ? 'border-ink-900 bg-green-500 text-white shadow-[0_2px_0_var(--color-ink-900)]'
+    : 'border-ink-900 bg-red-500 text-white shadow-[0_2px_0_var(--color-ink-900)]';
   return (
     <div className="grid grid-cols-2 gap-2">
       {pool.map(p => {
@@ -422,7 +425,7 @@ function LineGrid({ pool, chosen, onTap }: { pool: RosterEntry[]; chosen: string
             key={p.player_id}
             type="button"
             onClick={() => onTap(p.player_id)}
-            className={`rounded-xl border-2 px-3 py-2.5 font-sans text-[13px] font-bold tracking-tight no-underline ${on ? 'border-ink-900 bg-green-500 text-white shadow-[0_2px_0_var(--color-ink-900)]' : 'border-ink-200 bg-white text-ink-900'}`}
+            className={`rounded-xl border-2 px-3 py-2.5 font-sans text-[13px] font-bold tracking-tight no-underline ${on ? onClass : 'border-ink-200 bg-white text-ink-900'}`}
           >
             {p.name}
           </button>
