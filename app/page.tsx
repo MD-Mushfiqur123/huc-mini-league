@@ -4,7 +4,7 @@ import {
 } from '@/lib/db';
 import { seedIfEmpty } from '@/lib/seed';
 import { sortLeaderboard } from '@/lib/leaderboard';
-import { formatScore } from '@/lib/scoring';
+import { formatScore, computeScore } from '@/lib/scoring';
 import { formatMatchdayDateShort } from '@/lib/date';
 import NavBar from '@/components/NavBar';
 import Footer from '@/components/Footer';
@@ -40,7 +40,14 @@ export default function HomePage() {
   const topB = topBy('b');
   const topW = topBy('w');
 
-  const topPP3 = [...rowsRaw].sort((a, b) => b.pp - a.pp).filter(r => r.pp > 0).slice(0, 3);
+  const topPP3 = [...rowsRaw]
+    .filter(r => r.pp > 0)
+    .sort((a, b) => {
+      if (b.pp !== a.pp) return b.pp - a.pp;
+      if (a.gender !== b.gender) return a.gender === 'female' ? -1 : 1;
+      return computeScore(b) - computeScore(a);
+    })
+    .slice(0, 3);
 
   const matchdays = getMatchdays(season.id);
   const completed = matchdays.filter(m => m.status === 'completed');
