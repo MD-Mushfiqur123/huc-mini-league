@@ -447,7 +447,7 @@ function PlayerRows({
     { k: 'a',   label: 'A' },
     { k: 'b',   label: 'B' },
     { k: 'ta',  label: 'TA' },
-    { k: 'd',   label: 'D' },
+    { k: 'd',   label: 'Dr' },
     { k: 'stl', label: 'STL' },
   ];
   return (

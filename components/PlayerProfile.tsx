@@ -146,7 +146,7 @@ function GameHistoryCard({ g }: { g: MatchLog }) {
     { label: 'G', v: g.g, accent: 'text-green-700' },
     { label: 'A', v: g.a, accent: undefined },
     { label: 'B', v: g.b, accent: undefined },
-    { label: 'D', v: g.d, accent: g.d > 1 ? 'text-red-500' : undefined },
+    { label: 'Dr', v: g.d, accent: g.d > 1 ? 'text-red-500' : undefined },
     { label: 'TA', v: g.ta, accent: g.ta > 2 ? 'text-red-500' : undefined },
     { label: 'STL', v: g.stl, accent: g.stl > 0 ? 'text-red-500' : undefined },
   ];

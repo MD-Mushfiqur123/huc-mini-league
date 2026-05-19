@@ -12,7 +12,7 @@ const COLS = [
   { key: 'g',   label: 'G',   name: 'Goals',         desc: 'Số lần bắt đĩa trong end zone để ghi điểm.' },
   { key: 'a',   label: 'A',   name: 'Assists',       desc: 'Đường chuyền cuối cho đồng đội ghi goal.' },
   { key: 'b',   label: 'B',   name: 'Blocks',        desc: 'Chặn đứng đường chuyền của đối phương.' },
-  { key: 'd',   label: 'D',   name: 'Drops',         desc: 'Để tuột đĩa khi bắt — pha tấn công bị mất.' },
+  { key: 'd',   label: 'Dr',  name: 'Drops',         desc: 'Để tuột đĩa khi bắt — pha tấn công bị mất.' },
   { key: 'ta',  label: 'TA',  name: 'Throwaways',    desc: 'Chuyền hỏng — đối phương lấy được đĩa.' },
   { key: 'stl', label: 'STL', name: 'Stalled',       desc: 'Bị đếm hết stall count khi đang cầm đĩa.' },
   { key: 'pp',  label: 'PP',  name: 'Points Played', desc: 'Tổng số points đĩa thủ có mặt trên sân cả mùa.' },
