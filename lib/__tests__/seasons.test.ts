@@ -97,12 +97,14 @@ describe('initSchema — migration from v1', () => {
     buildV1Db([
       { number: 1, total_rounds: 8, is_active: 0, ended_at: '2026-04-01' },
       { number: 2, total_rounds: 8, is_active: 1 },
+      { number: 3, total_rounds: 8, is_active: 0, ended_at: null },
     ]);
     const { getDb } = await import('../db');
     const rows = getDb().prepare('SELECT number, status FROM seasons ORDER BY number').all() as Array<{ number: number; status: string }>;
     expect(rows).toEqual([
       { number: 1, status: 'archived' },
       { number: 2, status: 'active' },
+      { number: 3, status: 'archived' },
     ]);
   });
 });
