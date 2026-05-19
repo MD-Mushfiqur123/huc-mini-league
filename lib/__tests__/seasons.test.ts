@@ -181,3 +181,37 @@ describe('createSeason', () => {
     expect(s.status).toBe('draft');
   });
 });
+
+describe('updateDraftSeason', () => {
+  it('updates total_weeks, games_per_week, planned_start_date', async () => {
+    const { createSeason, updateDraftSeason } = await import('../db');
+    const s = createSeason({ total_weeks: 5, games_per_week: 2 });
+    const updated = updateDraftSeason(s.id, { total_weeks: 6, games_per_week: 3, planned_start_date: '01/11/2026' });
+    expect(updated.total_weeks).toBe(6);
+    expect(updated.games_per_week).toBe(3);
+    expect(updated.planned_start_date).toBe('01/11/2026');
+  });
+
+  it('accepts partial updates (only the supplied fields)', async () => {
+    const { createSeason, updateDraftSeason } = await import('../db');
+    const s = createSeason({ total_weeks: 5, games_per_week: 2, planned_start_date: '01/11/2026' });
+    const updated = updateDraftSeason(s.id, { total_weeks: 7 });
+    expect(updated.total_weeks).toBe(7);
+    expect(updated.games_per_week).toBe(2);
+    expect(updated.planned_start_date).toBe('01/11/2026');
+  });
+
+  it('rejects when status is not draft', async () => {
+    const { getDb, updateDraftSeason } = await import('../db');
+    const r = getDb().prepare(`INSERT INTO seasons (number, status, total_weeks, games_per_week) VALUES (1, 'active', 5, 2)`).run();
+    expect(() => updateDraftSeason(Number(r.lastInsertRowid), { total_weeks: 9 })).toThrow(/draft|locked/i);
+  });
+
+  it('validates bounds', async () => {
+    const { createSeason, updateDraftSeason } = await import('../db');
+    const s = createSeason({ total_weeks: 5, games_per_week: 2 });
+    expect(() => updateDraftSeason(s.id, { total_weeks: 0 })).toThrow(/total_weeks/);
+    expect(() => updateDraftSeason(s.id, { games_per_week: 0 })).toThrow(/games_per_week/);
+    expect(() => updateDraftSeason(s.id, { planned_start_date: '2026-11-01' })).toThrow(/DD\/MM\/YYYY/);
+  });
+});

@@ -203,6 +203,37 @@ export function createSeason(input: CreateSeasonInput): Season {
   })();
 }
 
+export type UpdateDraftSeasonInput = {
+  total_weeks?: number;
+  games_per_week?: number;
+  planned_start_date?: string | null;
+};
+
+export function updateDraftSeason(id: number, input: UpdateDraftSeasonInput): Season {
+  const db = getDb();
+  return db.transaction(() => {
+    const current = db.prepare('SELECT * FROM seasons WHERE id = ?').get(id) as Season | undefined;
+    if (!current) throw new Error(`Season ${id} not found`);
+    if (current.status !== 'draft') throw new Error(`Season ${id} is ${current.status}, config is locked`);
+
+    if (input.total_weeks !== undefined && input.total_weeks < 1) throw new Error('total_weeks must be >= 1');
+    if (input.games_per_week !== undefined && input.games_per_week < 1) throw new Error('games_per_week must be >= 1');
+    if (input.planned_start_date) assertDateFormat(input.planned_start_date, 'season.planned_start_date');
+
+    const next = {
+      total_weeks: input.total_weeks ?? current.total_weeks,
+      games_per_week: input.games_per_week ?? current.games_per_week,
+      planned_start_date: input.planned_start_date === undefined ? current.planned_start_date : input.planned_start_date,
+    };
+
+    db.prepare(
+      `UPDATE seasons SET total_weeks = ?, games_per_week = ?, planned_start_date = ? WHERE id = ?`
+    ).run(next.total_weeks, next.games_per_week, next.planned_start_date, id);
+
+    return db.prepare('SELECT * FROM seasons WHERE id = ?').get(id) as Season;
+  })();
+}
+
 export function archiveSeason(seasonId: number, kingId: string | null, queenId: string | null): void {
   getDb().prepare(
     `UPDATE seasons SET is_active = 0, ended_at = date('now'),
