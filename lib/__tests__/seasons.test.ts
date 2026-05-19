@@ -237,6 +237,7 @@ describe('activateSeason', () => {
     const activated = activateSeason(s.id);
     expect(activated.status).toBe('active');
     expect(activated.started_at).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(new Date(activated.started_at!).getFullYear()).toBeGreaterThanOrEqual(2026);
   });
 
   it('rejects when season is not in draft state', async () => {
@@ -252,5 +253,10 @@ describe('activateSeason', () => {
     getDb().prepare(`INSERT INTO seasons (number, status, total_weeks, games_per_week) VALUES (1, 'active', 5, 2)`).run();
     const r = getDb().prepare(`INSERT INTO seasons (number, status, total_weeks, games_per_week) VALUES (2, 'draft', 5, 2)`).run();
     expect(() => activateSeason(Number(r.lastInsertRowid))).toThrow(/active/i);
+  });
+
+  it('rejects when season id does not exist', async () => {
+    const { activateSeason } = await import('../db');
+    expect(() => activateSeason(9999)).toThrow(/not found/i);
   });
 });
