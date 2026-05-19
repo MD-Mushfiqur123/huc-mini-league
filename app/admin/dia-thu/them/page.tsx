@@ -17,17 +17,20 @@ function slugifyName(name: string): string {
 
 export default function AddPlayerPage() {
   const router = useRouter();
-  const { addOptimistic, startTransition } = useDiaThuRail();
+  const { addOptimistic, startTransition, isPending } = useDiaThuRail();
   const [role, setRole] = useState('HANDLER');
   const [gender, setGender] = useState<'male'|'female'>('male');
-  const [loading, setLoading] = useState(false);
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setLoading(true);
+    setMsg(null);
     const fd = new FormData(e.currentTarget);
     const name = String(fd.get('name') ?? '').trim();
+    if (!name) {
+      setMsg({ text: 'Cần nhập tên.', tone: 'error' });
+      return;
+    }
     const number = fd.get('number') ? Number(fd.get('number')) : null;
 
     const optimisticPlayer: Player = {
@@ -46,12 +49,11 @@ export default function AddPlayerPage() {
         body: JSON.stringify({ name, number, role, gender }),
       });
       if (res.ok) {
-        setMsg('Đã thêm đĩa thủ!');
+        setMsg({ text: 'Đã thêm đĩa thủ!', tone: 'success' });
         router.push('/admin/dia-thu');
         router.refresh();
       } else {
-        setMsg('Lỗi khi lưu. Thử lại nhé.');
-        setLoading(false);
+        setMsg({ text: 'Lỗi khi lưu. Thử lại nhé.', tone: 'error' });
       }
     });
   }
@@ -102,11 +104,17 @@ export default function AddPlayerPage() {
             </div>
           </div>
 
-          {msg && <div className="rounded-lg border border-green-700 bg-green-100 px-3.5 py-2.5 font-sans text-[13px] font-bold text-green-700">{msg}</div>}
+          {msg && (
+            <div className={`rounded-lg border px-3.5 py-2.5 font-sans text-[13px] font-bold ${
+              msg.tone === 'success'
+                ? 'border-green-700 bg-green-100 text-green-700'
+                : 'border-red-700 bg-red-100 text-red-700'
+            }`}>{msg.text}</div>
+          )}
 
           <div className="mt-3 flex flex-col gap-2.5">
             <AdminButton fullWidth size="lg" variant="primary" type="submit" icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>}>
-              {loading ? 'Đang lưu…' : 'Thêm vào roster'}
+              {isPending ? 'Đang lưu…' : 'Thêm vào roster'}
             </AdminButton>
             <AdminButton fullWidth variant="ghost" onClick={() => router.push('/admin/dia-thu')}>Huỷ</AdminButton>
           </div>

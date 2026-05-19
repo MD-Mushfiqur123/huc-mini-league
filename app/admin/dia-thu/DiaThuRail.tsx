@@ -39,9 +39,10 @@ export default function DiaThuProvider({
     <Ctx.Provider value={{ addOptimistic, startTransition, isPending }}>
       <div className="flex">
         <ListRail add={{ href: '/admin/dia-thu/them', label: 'Đĩa thủ mới' }}>
-          {optimistic.map(p => (
-            <ListRailItem key={p.id} href={`/admin/dia-thu/${p.id}/sua`}>
-              <div className="flex items-center gap-2.5">
+          {optimistic.map(p => {
+            const isPendingRow = p.id.startsWith('optimistic-');
+            const body = (
+              <div className={`flex items-center gap-2.5 ${isPendingRow ? 'opacity-60' : ''}`}>
                 <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-current bg-yellow-500 font-display text-[11px] font-black italic text-ink-900">
                   {initials(p.name)}
                 </span>
@@ -55,8 +56,20 @@ export default function DiaThuProvider({
                   {p.gender === 'female' ? 'NỮ' : 'NAM'}
                 </AdminChip>
               </div>
-            </ListRailItem>
-          ))}
+            );
+            if (isPendingRow) {
+              return (
+                <div key={p.id} className="mb-1.5 block rounded-xl border-2 border-transparent bg-white px-3 py-2.5">
+                  {body}
+                </div>
+              );
+            }
+            return (
+              <ListRailItem key={p.id} href={`/admin/dia-thu/${p.id}/sua`}>
+                {body}
+              </ListRailItem>
+            );
+          })}
           {optimistic.length === 0 && (
             <div className="px-3 py-6 text-center font-sans text-[12px] font-medium text-ink-500">
               Chưa có đĩa thủ nào.
