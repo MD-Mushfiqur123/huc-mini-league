@@ -25,7 +25,7 @@ export default function ActivateSeasonButton({ seasonId, seasonNumber }: { seaso
 
   return (
     <div className="flex flex-col items-start gap-1">
-      <AdminButton variant="green" size="sm" onClick={activate} disabled={loading}>
+      <AdminButton variant="primary" size="sm" onClick={activate} disabled={loading}>
         {loading ? 'Đang khoá…' : 'Bắt đầu mùa'}
       </AdminButton>
       {error && <div className="font-sans text-xs font-bold text-red-600">{error}</div>}

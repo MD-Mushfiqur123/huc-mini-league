@@ -101,7 +101,7 @@ function AdminBottomNav({ path }: { path: string }) {
 }
 
 export function AdminButton({ variant = 'primary', children, onClick, icon, fullWidth, size = 'md', type = 'button', disabled }: {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'ink' | 'danger' | 'green';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'ink' | 'danger';
   children: React.ReactNode;
   onClick?: () => void;
   icon?: React.ReactNode;
@@ -112,7 +112,6 @@ export function AdminButton({ variant = 'primary', children, onClick, icon, full
 }) {
   const variantCls = {
     primary:   'bg-green-500 text-white border-2 border-ink-900 shadow-[0_2px_0_var(--color-ink-900)]',
-    green:     'bg-green-500 text-white border-2 border-ink-900 shadow-[0_2px_0_var(--color-ink-900)]',
     secondary: 'bg-white text-ink-900 border-2 border-ink-900 shadow-[0_2px_0_var(--color-ink-900)]',
     danger:    'bg-red-500 text-white border-2 border-ink-900 shadow-[0_2px_0_var(--color-ink-900)]',
     ink:       'bg-ink-900 text-white border-2 border-ink-900 shadow-[0_2px_0_var(--color-ink-900)]',

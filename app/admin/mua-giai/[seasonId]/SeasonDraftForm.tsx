@@ -61,7 +61,7 @@ export default function SeasonDraftForm({ season }: { season: Season }) {
       </div>
       {error && <div className="font-sans text-xs font-bold text-red-600">{error}</div>}
       {saved && !error && <div className="font-sans text-xs font-bold text-green-700">Đã lưu</div>}
-      <AdminButton variant="ink" size="sm" disabled={saving}>
+      <AdminButton variant="primary" size="sm" disabled={saving}>
         {saving ? 'Đang lưu…' : 'Lưu'}
       </AdminButton>
     </form>
