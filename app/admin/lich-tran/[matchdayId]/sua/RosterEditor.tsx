@@ -24,6 +24,7 @@ export default function RosterEditor({
     return init;
   });
   const [saving, setSaving] = useState<number | null>(null);
+  const [savedAt, setSavedAt] = useState<Record<number, number>>({});
   const [error, setError] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
 
@@ -41,7 +42,15 @@ export default function RosterEditor({
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ rows }),
     });
-    if (!res.ok) setError('Không lưu được roster. Có thể trận đã hoàn tất.');
+    if (!res.ok) {
+      setError('Không lưu được roster. Có thể trận đã hoàn tất.');
+    } else {
+      const stamp = Date.now();
+      setSavedAt(s => ({ ...s, [matchId]: stamp }));
+      setTimeout(() => {
+        setSavedAt(s => (s[matchId] === stamp ? { ...s, [matchId]: 0 } : s));
+      }, 2000);
+    }
     setSaving(null);
   }
 
@@ -87,13 +96,29 @@ export default function RosterEditor({
                 );
               })}
             </div>
-            {match.status !== 'completed' && (
-              <div className="mt-3">
-                <AdminButton fullWidth variant="primary" onClick={() => save(match.id)}>
-                  {saving === match.id ? 'Đang lưu…' : `Lưu roster trận ${match.match_number}`}
-                </AdminButton>
-              </div>
-            )}
+            {match.status !== 'completed' && (() => {
+              const justSaved = savedAt[match.id] > 0;
+              const label = justSaved
+                ? '✓ Đã lưu'
+                : saving === match.id
+                  ? 'Đang lưu…'
+                  : `Lưu roster trận ${match.match_number}`;
+              return (
+                <div className="mt-3">
+                  <AdminButton
+                    fullWidth
+                    variant="primary"
+                    disabled={saving === match.id}
+                    onClick={() => save(match.id)}
+                    icon={justSaved ? (
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    ) : undefined}
+                  >
+                    {label}
+                  </AdminButton>
+                </div>
+              );
+            })()}
           </section>
         ))}
       </div>
