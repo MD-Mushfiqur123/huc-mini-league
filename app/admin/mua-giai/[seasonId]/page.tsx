@@ -22,7 +22,7 @@ export default async function SeasonDetailPage({ params }: { params: Promise<{ s
   const completed = matchdays.filter(m => m.status === 'completed').length;
 
   const eyebrow = season.status === 'draft' ? 'CHUẨN BỊ' : season.status === 'active' ? 'ĐANG DIỄN RA' : 'ĐÃ LƯU TRỮ';
-  const chipVariant = season.status === 'draft' ? 'paper' : season.status === 'active' ? 'green' : 'paper';
+  const chipVariant = season.status === 'draft' ? 'yellow' : season.status === 'active' ? 'green' : 'paper';
   const chipLabel = season.status === 'draft' ? 'NHÁP' : season.status === 'active' ? 'ĐANG' : 'LƯU TRỮ';
 
   return (

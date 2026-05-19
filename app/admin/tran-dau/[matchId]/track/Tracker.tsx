@@ -9,7 +9,7 @@ type RosterEntry = { player_id: string; name: string; team: 'green' | 'red' };
 
 type InitialProps = {
   matchId: number;
-  roundNumber: number;
+  weekNumber: number;
   matchNumber: number;
   date: string;
   greenScore: number;

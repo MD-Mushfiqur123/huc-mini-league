@@ -134,6 +134,12 @@ describe('getActiveSeason / getDraftSeason', () => {
     expect(s?.number).toBe(1);
     expect(s?.status).toBe('draft');
   });
+
+  it('getDraftSeason returns null when no draft exists', async () => {
+    const { getDb, getDraftSeason } = await import('../db');
+    getDb().prepare(`INSERT INTO seasons (number, status, total_weeks, games_per_week) VALUES (1, 'archived', 5, 2)`).run();
+    expect(getDraftSeason()).toBeNull();
+  });
 });
 
 describe('createSeason', () => {
