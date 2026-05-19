@@ -32,7 +32,12 @@ export default function HomePage() {
   const queen = ranked.find(r => r.gender === 'female') ?? null;
 
   const topBy = (key: 'g' | 'a' | 'b' | 'w') => {
-    const sorted = [...rowsRaw].sort((a, b) => b[key] - a[key]);
+    const sorted = [...rowsRaw].sort((a, b) => {
+      if (b[key] !== a[key]) return b[key] - a[key];
+      if (a.gender !== b.gender) return a.gender === 'female' ? -1 : 1;
+      if (key !== 'w' && b.w !== a.w) return b.w - a.w;
+      return computeScore(b) - computeScore(a);
+    });
     return sorted[0] && sorted[0][key] > 0 ? sorted[0] : null;
   };
   const topG = topBy('g');
