@@ -266,10 +266,16 @@ export function deleteDraftSeason(id: number): void {
 }
 
 export function archiveSeason(seasonId: number, kingId: string | null, queenId: string | null): void {
-  getDb().prepare(
-    `UPDATE seasons SET status = 'archived', ended_at = date('now'),
-       king_player_id = ?, queen_player_id = ? WHERE id = ?`
-  ).run(kingId, queenId, seasonId);
+  const db = getDb();
+  db.transaction(() => {
+    const current = db.prepare('SELECT status FROM seasons WHERE id = ?').get(seasonId) as { status: string } | undefined;
+    if (!current) throw new Error(`Season ${seasonId} not found`);
+    if (current.status !== 'active') throw new Error(`Season ${seasonId} is ${current.status}, only active seasons can be archived`);
+    db.prepare(
+      `UPDATE seasons SET status = 'archived', ended_at = date('now'),
+         king_player_id = ?, queen_player_id = ? WHERE id = ?`
+    ).run(kingId, queenId, seasonId);
+  })();
 }
 
 // ── Players ──────────────────────────────────────────────────

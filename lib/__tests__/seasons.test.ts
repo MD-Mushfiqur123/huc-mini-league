@@ -300,4 +300,15 @@ describe('archiveSeason', () => {
     expect(row.king_player_id).toBe('king-1');
     expect(row.queen_player_id).toBe('queen-1');
   });
+
+  it('rejects when season is not active (draft)', async () => {
+    const { createSeason, archiveSeason } = await import('../db');
+    const s = createSeason({ total_weeks: 5, games_per_week: 2 });
+    expect(() => archiveSeason(s.id, null, null)).toThrow(/active/i);
+  });
+
+  it('rejects when season id does not exist', async () => {
+    const { archiveSeason } = await import('../db');
+    expect(() => archiveSeason(9999, null, null)).toThrow(/not found/i);
+  });
 });
