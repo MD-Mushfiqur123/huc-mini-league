@@ -318,7 +318,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         <PlayerRows team="green" line={ap.lineGreen} tallies={ap.tallies} roster={initial.roster} onTap={tap} onSub={onSub} />
         <PlayerRows team="red"   line={ap.lineRed}   tallies={ap.tallies} roster={initial.roster} onTap={tap} onSub={onSub} />
         <div className="flex gap-2">
-          <AdminButton fullWidth variant="ghost" onClick={undoTap}>Hoàn tác lần cuối</AdminButton>
+          <AdminButton fullWidth variant="ghost" onClick={undoTap}>Làm lại lần cuối</AdminButton>
         </div>
       </div>
     );
@@ -612,7 +612,7 @@ function History({ points, onPopLast, onEdit }: { points: CachedPoint[]; onPopLa
           </AdminChip>
         </button>
       ))}
-      <AdminButton variant="ghost" onClick={onPopLast}>Hoàn tác điểm cuối</AdminButton>
+      <AdminButton variant="ghost" onClick={onPopLast}>Làm lại điểm cuối</AdminButton>
     </div>
   );
 }
