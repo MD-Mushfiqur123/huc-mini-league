@@ -31,13 +31,14 @@ export default function HomePage() {
   const king  = ranked.find(r => r.gender === 'male')   ?? null;
   const queen = ranked.find(r => r.gender === 'female') ?? null;
 
-  const topBy = (key: 'g' | 'a' | 'b') => {
+  const topBy = (key: 'g' | 'a' | 'b' | 'w') => {
     const sorted = [...rowsRaw].sort((a, b) => b[key] - a[key]);
     return sorted[0] && sorted[0][key] > 0 ? sorted[0] : null;
   };
   const topG = topBy('g');
   const topA = topBy('a');
   const topB = topBy('b');
+  const topW = topBy('w');
 
   const topPP3 = [...rowsRaw].sort((a, b) => b.pp - a.pp).filter(r => r.pp > 0).slice(0, 3);
 
@@ -65,7 +66,7 @@ export default function HomePage() {
           <aside className="flex flex-col gap-5">
             <KingQueenPanel king={king} queen={queen} />
 
-            {(topG || topA || topB) && <TopStatsPanel topG={topG} topA={topA} topB={topB} />}
+            {(topG || topA || topB || topW) && <TopStatsPanel topG={topG} topA={topA} topB={topB} topW={topW} />}
 
             {topPP3.length > 0 && <TopPPPanel leaders={topPP3} />}
           </aside>
@@ -117,9 +118,9 @@ function RoyalRow({ label, emoji, royal }: { label: string; emoji: string; royal
   );
 }
 
-type TopLeader = { player_id: string; name: string; g: number; a: number; b: number } | null;
+type TopLeader = { player_id: string; name: string; g: number; a: number; b: number; w: number } | null;
 
-function TopStatsPanel({ topG, topA, topB }: { topG: TopLeader; topA: TopLeader; topB: TopLeader }) {
+function TopStatsPanel({ topG, topA, topB, topW }: { topG: TopLeader; topA: TopLeader; topB: TopLeader; topW: TopLeader }) {
   return (
     <div className="flex flex-col gap-3">
       <SidebarHeader title="Top thống kê" sub="Mùa hiện tại" />
@@ -129,6 +130,8 @@ function TopStatsPanel({ topG, topA, topB }: { topG: TopLeader; topA: TopLeader;
         <TopStatRow label="ASSIST" abbr="A" leader={topA} value={topA?.a} />
         <div className="h-px bg-ink-200" />
         <TopStatRow label="BLOCK"  abbr="B" leader={topB} value={topB?.b} />
+        <div className="h-px bg-ink-200" />
+        <TopStatRow label="WIN"    abbr="W" leader={topW} value={topW?.w} />
       </div>
     </div>
   );

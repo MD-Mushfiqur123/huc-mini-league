@@ -10,7 +10,7 @@ function row(over: Partial<LeaderboardEntry>): LeaderboardEntry {
     number: null,
     matches_played: 0,
     pp: 0, g: 0, a: 0, b: 0, ta: 0, d: 0, stl: 0, c: 0,
-    pd: 0, apps_green: 0, apps_red: 0,
+    pd: 0, apps_green: 0, apps_red: 0, w: 0, l: 0,
     ...over,
   };
 }

@@ -20,6 +20,8 @@ export type LeaderboardEntry = {
   pd: number;
   apps_green: number;
   apps_red: number;
+  w: number;
+  l: number;
   score?: number;
 };
 

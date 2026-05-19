@@ -16,6 +16,8 @@ const COLS = [
   { key: 'ta',  label: 'TA',  name: 'Throwaways',    desc: 'Chuyền hỏng — đối phương lấy được đĩa.' },
   { key: 'stl', label: 'STL', name: 'Stalled',       desc: 'Bị đếm hết stall count khi đang cầm đĩa.' },
   { key: 'pp',  label: 'PP',  name: 'Points Played', desc: 'Tổng số points đĩa thủ có mặt trên sân cả mùa.' },
+  { key: 'w',   label: 'W',   name: 'Wins',          desc: 'Số trận đội của đĩa thủ thắng. Không cộng điểm.' },
+  { key: 'l',   label: 'L',   name: 'Losses',        desc: 'Số trận đội của đĩa thủ thua. Không cộng điểm.' },
 ] as const;
 
 type ColKey = (typeof COLS)[number]['key'] | 'score';
@@ -36,7 +38,7 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
     : [...ranked].sort((a, b) => (b[sortKey as keyof RankedEntry] as number) - (a[sortKey as keyof RankedEntry] as number));
 
   const leftCols = '36px 44px minmax(0,1fr) 64px';
-  const rightCols = 'repeat(7, 40px)';
+  const rightCols = `repeat(${COLS.length}, 40px)`;
 
   return (
     <section className="overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-[0_4px_0_var(--color-ink-900)]">

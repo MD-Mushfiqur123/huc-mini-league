@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Eyebrow, WLDChip } from './ui/tokens';
 import { computeScore, computeMatchScore, formatScore } from '@/lib/scoring';
 
-type SeasonTotals = { name: string; role: string; matches_played: number; g: number; a: number; b: number; ta: number; d: number; stl: number; c: number; pp: number; pd: number; apps_green: number; apps_red: number; };
+type SeasonTotals = { name: string; role: string; matches_played: number; g: number; a: number; b: number; ta: number; d: number; stl: number; c: number; pp: number; pd: number; apps_green: number; apps_red: number; w: number; l: number; };
 type MatchLog = { match_id: number; week_number: number; match_number: number; date: string; team: 'green' | 'red'; green_score: number | null; red_score: number | null; g: number; a: number; b: number; ta: number; d: number; stl: number; c: number; pp: number; };
 
 export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; log: MatchLog[] }) {
@@ -26,7 +26,7 @@ export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; l
           <Eyebrow color="var(--color-ink-900)">HỒ SƠ ĐĨA THỦ · {totals.role}</Eyebrow>
           <h1 className="m-0 font-display font-black italic leading-[0.95] tracking-tight text-ink-900" style={{ fontSize: 'clamp(32px, 5vw, 52px)' }}>{totals.name}</h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            <AppearanceBadge green={totals.apps_green} red={totals.apps_red} />
+            <RecordBadge wins={totals.w} losses={totals.l} />
           </div>
         </div>
         <div className="flex flex-col items-start gap-1 md:items-end md:text-right">
@@ -80,17 +80,17 @@ export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; l
   );
 }
 
-function AppearanceBadge({ green, red }: { green: number; red: number }) {
+function RecordBadge({ wins, losses }: { wins: number; losses: number }) {
   return (
     <span className="inline-flex items-center gap-2 rounded-full border-2 border-ink-900 bg-white px-2.5 py-1 pl-1.5 font-sans text-[11px] font-extrabold tracking-tight text-ink-900">
       <span className="inline-flex items-center gap-1">
-        <span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-ink-900 bg-green-500" />
-        {green}×
+        <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border-[1.5px] border-ink-900 bg-green-500 font-num text-[9px] font-black text-white">W</span>
+        {wins}
       </span>
       <span className="text-ink-300">·</span>
       <span className="inline-flex items-center gap-1">
-        <span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-ink-900 bg-red-500" />
-        {red}×
+        <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border-[1.5px] border-ink-900 bg-red-500 font-num text-[9px] font-black text-white">L</span>
+        {losses}
       </span>
     </span>
   );

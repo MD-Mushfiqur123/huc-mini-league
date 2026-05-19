@@ -27,6 +27,8 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
     pd: 0,
     apps_green: 0,
     apps_red: 0,
+    w: 0,
+    l: 0,
   };
 
   const log = getPlayerMatchLog(id, season.id).map(l => ({

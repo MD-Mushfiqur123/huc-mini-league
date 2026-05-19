@@ -530,7 +530,13 @@ export function getSeasonLeaderboard(seasonId: number, maxWeekNumber?: number): 
       COALESCE(SUM(CASE WHEN pm.team='green' THEN m.green_score - m.red_score
                         ELSE m.red_score - m.green_score END), 0) AS pd,
       COALESCE(SUM(CASE WHEN pm.team='green' THEN 1 ELSE 0 END), 0) AS apps_green,
-      COALESCE(SUM(CASE WHEN pm.team='red'   THEN 1 ELSE 0 END), 0) AS apps_red
+      COALESCE(SUM(CASE WHEN pm.team='red'   THEN 1 ELSE 0 END), 0) AS apps_red,
+      COALESCE(SUM(CASE
+        WHEN (pm.team='green' AND m.green_score > m.red_score)
+          OR (pm.team='red'   AND m.red_score   > m.green_score) THEN 1 ELSE 0 END), 0) AS w,
+      COALESCE(SUM(CASE
+        WHEN (pm.team='green' AND m.green_score < m.red_score)
+          OR (pm.team='red'   AND m.red_score   < m.green_score) THEN 1 ELSE 0 END), 0) AS l
     FROM player_match pm
     JOIN players  p  ON p.id = pm.player_id
     JOIN matches  m  ON m.id = pm.match_id
