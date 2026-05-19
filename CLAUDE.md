@@ -75,7 +75,7 @@ Season lifecycle is `draft → active → archived`. The four config fields (`nu
 
 **Coexistence rule:** at most one of `draft` / `active` can exist at a time. `createSeason` and `activateSeason` both enforce. Archived seasons accumulate without limit.
 
-Week creation (`createMatchdayWithMatches`) requires `season.status === 'active'` and inserts exactly `season.games_per_week` matches. The number of games is therefore season-level, not per-week.
+Week creation (`createMatchdayWithMatches`) requires `season.status === 'active'` and inserts exactly `season.games_per_week` matches. The number of games is therefore season-level, not per-week. `week_number` is **not** user-entered — `POST /api/matchdays` derives it via `getNextWeekNumber(seasonId)` = `(MAX(week_number) ?? 0) + 1` and rejects when next > `season.total_weeks`. Any `week_number` field in the request body is ignored.
 
 Design spec: `docs/superpowers/specs/2026-05-19-season-config-design.md`.
 
@@ -107,6 +107,8 @@ Admin (`/admin/*`, gated by `proxy.ts`):
 
 Vietnamese UI display strings use `TUẦN` (week) / `TRẬN` (game). Column label for drops is `Dr` (not `D`) to disambiguate from `B` at a glance.
 
+**Date format**: all user-facing dates render as `DD/MM/YYYY`. Matchday `date` column stores `DD/MM/YYYY` (validated by `assertDateFormat`). Season `started_at`/`ended_at` come from SQLite `date('now')` (ISO `YYYY-MM-DD`) and must pass through `isoToDDMMYYYY` (`lib/date.ts`) before rendering. The shared `<DatePicker>` (`components/admin/DatePicker.tsx`) emits `DD/MM/YYYY`, supports controlled mode (`value` + `onChange`) and uncontrolled (`name` hidden input), and clamps to today onwards by default (`minToday=true`).
+
 ## Auth (admin portal)
 
 - `app/admin/*` gated by `proxy.ts` (Next 16 renamed `middleware` → `proxy`). Cookie `huc_admin=ok` required.
@@ -124,9 +126,9 @@ Two-tier responsive: mobile-first, `md:` = desktop. Public uses `BottomTabBar` m
 
 ## Leaderboard tooltips
 
-Every column header (left pane: `±`, `ĐIỂM`; right pane: G/A/B/Dr/TA/STL/PP/W/L) uses the `useInfoTooltip` hook in `components/Leaderboard.tsx`. Two surfaces from the same state:
-- Desktop (`md:` ≥ 768px): `onMouseEnter` shows a `position: fixed` panel anchored via `getBoundingClientRect` to escape the right pane's `overflow-x-auto`. Panel is `hidden md:block`.
-- Mobile: a clickable ⓘ icon button next to the label (`md:hidden`) opens a centered `MobileInfoModal` with dimmed backdrop. Necessary because right-anchored panels get clipped by narrow viewports.
+Every column header (left pane: `±`, `ĐIỂM`; right pane: G/A/B/Dr/TA/STL/PP/W/L) uses the `useInfoTooltip` hook in `components/Leaderboard.tsx`. The label *is* the button — no separate ⓘ icon. Two surfaces from the same state:
+- Desktop (`md:` ≥ 768px): `onMouseEnter` on the wrapper shows a `position: fixed` panel anchored via `getBoundingClientRect` to escape the right pane's `overflow-x-auto`. Panel is `hidden md:block`. Click sorts.
+- Mobile: same label button — viewport check via `isDesktopViewport()` (matchMedia `(min-width: 48rem)`) routes the click. Mobile tap opens a centered `MobileInfoModal` with dimmed backdrop instead of sorting. Right-anchored panels get clipped by narrow viewports, so the modal is required.
 
 When adding a new column, render its tooltip through `useInfoTooltip` — never the native `title` attribute.
 
