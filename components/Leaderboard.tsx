@@ -59,7 +59,7 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
         <div className="shrink-0 border-r border-ink-200">
           <div className="grid items-center gap-2 border-b border-ink-200 bg-green-050 px-5 font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500 md:px-6" style={{ gridTemplateColumns: leftCols, height: HEAD_HEIGHT }}>
             <div>#</div>
-            <div className="text-center" title="Mức thay đổi so với tuần trước">±</div>
+            <MovementColHeader />
             <div>Đĩa thủ</div>
             <ScoreColHeader active={sortKey === 'score'} onClick={() => setSortKey('score')} />
           </div>
@@ -189,6 +189,36 @@ function MobileInfoModal({ title, onClose, children }: { title: string; onClose:
           Đóng
         </button>
       </div>
+    </div>
+  );
+}
+
+function MovementColHeader() {
+  const tip = useInfoTooltip();
+  const description = 'Mức thay đổi hạng so với tuần trước. ▲ = lên, ▼ = tụt, — = giữ nguyên hoặc chưa có dữ liệu tuần trước.';
+  return (
+    <div ref={tip.ref} className="relative flex items-center justify-center gap-0.5" onMouseEnter={tip.show} onMouseLeave={tip.hide}>
+      <span>±</span>
+      <button
+        type="button"
+        onClick={tip.openMobile}
+        aria-label="Mức thay đổi hạng"
+        className="inline-flex cursor-pointer items-center text-ink-500 md:hidden"
+      >
+        <InfoIcon />
+      </button>
+      {tip.coords && (
+        <div className={TIP_PANEL} style={{ top: tip.coords.top, right: tip.coords.right }}>
+          <span className="absolute -top-2 right-3.5 h-3 w-3 rotate-45 border-l-2 border-t-2 border-ink-900 bg-white" />
+          <div className="font-sans text-[11px] font-black uppercase tracking-wider text-ink-900">Thay đổi hạng</div>
+          <div className="mt-1 font-sans text-[11px] font-medium leading-snug text-ink-700">{description}</div>
+        </div>
+      )}
+      {tip.mobileOpen && (
+        <MobileInfoModal title="Thay đổi hạng" onClose={tip.closeMobile}>
+          <div className="font-sans text-[13px] font-medium leading-snug text-ink-700">{description}</div>
+        </MobileInfoModal>
+      )}
     </div>
   );
 }
