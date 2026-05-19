@@ -346,7 +346,7 @@ export function assertTimeFormat(time: string): void {
 }
 
 export function getMatchdays(seasonId: number): Matchday[] {
-  return getDb().prepare('SELECT * FROM matchdays WHERE season_id = ? ORDER BY round_number DESC').all(seasonId) as Matchday[];
+  return getDb().prepare('SELECT * FROM matchdays WHERE season_id = ? ORDER BY week_number DESC').all(seasonId) as Matchday[];
 }
 
 export function getMatchday(id: number): Matchday | null {
@@ -411,14 +411,14 @@ export function getMatchesForMatchday(matchdayId: number): Match[] {
   return getDb().prepare('SELECT * FROM matches WHERE matchday_id = ? ORDER BY match_number').all(matchdayId) as Match[];
 }
 
-export function getMatchesForSeason(seasonId: number): (Match & { round_number: number; date: string })[] {
+export function getMatchesForSeason(seasonId: number): (Match & { week_number: number; date: string })[] {
   return getDb().prepare(`
-    SELECT m.*, md.round_number, md.date
+    SELECT m.*, md.week_number, md.date
     FROM matches m
     JOIN matchdays md ON md.id = m.matchday_id
     WHERE md.season_id = ?
-    ORDER BY md.round_number DESC, m.match_number
-  `).all(seasonId) as (Match & { round_number: number; date: string })[];
+    ORDER BY md.week_number DESC, m.match_number
+  `).all(seasonId) as (Match & { week_number: number; date: string })[];
 }
 
 export function updateMatchStatus(id: number, status: Match['status']): void {
@@ -539,18 +539,18 @@ export function getSeasonLeaderboard(seasonId: number): LeaderboardEntry[] {
 }
 
 export function getPlayerMatchLog(playerId: string, seasonId: number): (PlayerMatch & {
-  round_number: number; match_number: number; date: string;
+  week_number: number; match_number: number; date: string;
   green_score: number | null; red_score: number | null;
 })[] {
   return getDb().prepare(`
-    SELECT pm.*, md.round_number, m.match_number, md.date, m.green_score, m.red_score
+    SELECT pm.*, md.week_number, m.match_number, md.date, m.green_score, m.red_score
     FROM player_match pm
     JOIN matches  m  ON m.id = pm.match_id
     JOIN matchdays md ON md.id = m.matchday_id
     WHERE pm.player_id = ? AND md.season_id = ? AND m.status = 'completed'
-    ORDER BY md.round_number, m.match_number
+    ORDER BY md.week_number, m.match_number
   `).all(playerId, seasonId) as (PlayerMatch & {
-    round_number: number; match_number: number; date: string;
+    week_number: number; match_number: number; date: string;
     green_score: number | null; red_score: number | null;
   })[];
 }
