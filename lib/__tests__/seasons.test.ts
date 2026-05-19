@@ -214,4 +214,18 @@ describe('updateDraftSeason', () => {
     expect(() => updateDraftSeason(s.id, { games_per_week: 0 })).toThrow(/games_per_week/);
     expect(() => updateDraftSeason(s.id, { planned_start_date: '2026-11-01' })).toThrow(/DD\/MM\/YYYY/);
   });
+
+  it('clears planned_start_date when null is supplied', async () => {
+    const { createSeason, updateDraftSeason } = await import('../db');
+    const s = createSeason({ total_weeks: 5, games_per_week: 2, planned_start_date: '01/11/2026' });
+    const updated = updateDraftSeason(s.id, { planned_start_date: null });
+    expect(updated.planned_start_date).toBeNull();
+  });
+
+  it('clears planned_start_date when empty string is supplied', async () => {
+    const { createSeason, updateDraftSeason } = await import('../db');
+    const s = createSeason({ total_weeks: 5, games_per_week: 2, planned_start_date: '01/11/2026' });
+    const updated = updateDraftSeason(s.id, { planned_start_date: '' });
+    expect(updated.planned_start_date).toBeNull();
+  });
 });

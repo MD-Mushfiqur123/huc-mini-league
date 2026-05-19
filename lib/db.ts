@@ -179,7 +179,8 @@ export type CreateSeasonInput = {
 };
 
 export function createSeason(input: CreateSeasonInput): Season {
-  if (input.planned_start_date) assertDateFormat(input.planned_start_date, 'season.planned_start_date');
+  const normalizedDate = input.planned_start_date || null;
+  if (normalizedDate) assertDateFormat(normalizedDate, 'season.planned_start_date');
   if (input.total_weeks < 1) throw new Error('total_weeks must be >= 1');
   if (input.games_per_week < 1) throw new Error('games_per_week must be >= 1');
 
@@ -197,7 +198,7 @@ export function createSeason(input: CreateSeasonInput): Season {
     const result = db.prepare(
       `INSERT INTO seasons (number, status, total_weeks, games_per_week, planned_start_date)
        VALUES (?, 'draft', ?, ?, ?)`
-    ).run(next, input.total_weeks, input.games_per_week, input.planned_start_date ?? null);
+    ).run(next, input.total_weeks, input.games_per_week, normalizedDate);
 
     return db.prepare('SELECT * FROM seasons WHERE id = ?').get(result.lastInsertRowid) as Season;
   })();
@@ -218,12 +219,15 @@ export function updateDraftSeason(id: number, input: UpdateDraftSeasonInput): Se
 
     if (input.total_weeks !== undefined && input.total_weeks < 1) throw new Error('total_weeks must be >= 1');
     if (input.games_per_week !== undefined && input.games_per_week < 1) throw new Error('games_per_week must be >= 1');
-    if (input.planned_start_date) assertDateFormat(input.planned_start_date, 'season.planned_start_date');
+    const normalizedDate = input.planned_start_date === undefined
+      ? undefined
+      : (input.planned_start_date || null); // '' → null, null stays null, valid date stays
+    if (normalizedDate) assertDateFormat(normalizedDate, 'season.planned_start_date');
 
     const next = {
       total_weeks: input.total_weeks ?? current.total_weeks,
       games_per_week: input.games_per_week ?? current.games_per_week,
-      planned_start_date: input.planned_start_date === undefined ? current.planned_start_date : input.planned_start_date,
+      planned_start_date: normalizedDate === undefined ? current.planned_start_date : normalizedDate,
     };
 
     db.prepare(
