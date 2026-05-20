@@ -1,0 +1,19 @@
+{
+  "id": "/admin",
+  "name": "HUC Admin",
+  "short_name": "HUC Admin",
+  "description": "Khu quản trị HUC 5v5 — chấm điểm, lập lịch, quản lý mùa giải.",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAFBF6",
+  "theme_color": "#E5342B",
+  "lang": "vi",
+  "icons": [
+    { "src": "/icons/admin-icon-192.png",          "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/admin-icon-512.png",          "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/admin-icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/admin-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
