@@ -21,7 +21,7 @@ export default function Footer() {
         ))}
       </div>
       <div className="mx-auto flex max-w-[1240px] flex-col items-start gap-1 border-t border-dashed border-ink-200 px-4 pt-2.5 pb-5 font-sans text-[11px] font-medium text-ink-500 md:flex-row md:justify-between md:px-6">
-        <span>© 2026 Hanoi Ultimate Club</span>
+        <span>© 2026 HJKL Labs</span>
         <span>Làm bằng ❤️ tại Hà Nội</span>
       </div>
     </footer>
