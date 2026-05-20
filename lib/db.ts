@@ -143,6 +143,7 @@ function migrateMatchdaysV1toV2(db: Database.Database) {
     db.exec(`ALTER TABLE matchdays RENAME COLUMN round_number TO week_number`);
   }
   db.exec(`DELETE FROM matchdays WHERE status = 'cancelled'`);
+  db.exec(`UPDATE matchdays SET status = 'upcoming' WHERE status = 'postponed'`);
 }
 
 // ── Season ──────────────────────────────────────────────────
