@@ -99,7 +99,7 @@ export default function RosterEditor({
             {match.status !== 'completed' && (() => {
               const justSaved = savedAt[match.id] > 0;
               const label = justSaved
-                ? '✓ Đã lưu'
+                ? 'Đã lưu'
                 : saving === match.id
                   ? 'Đang lưu…'
                   : `Lưu roster trận ${match.match_number}`;

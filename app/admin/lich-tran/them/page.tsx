@@ -11,7 +11,7 @@ import { VenuePicker } from '@/components/admin/VenuePicker';
 export default function NewMatchdayPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -28,13 +28,14 @@ export default function NewMatchdayPage() {
       }),
     });
     if (res.ok) {
-      setMsg('Đã lưu tuần đấu!');
+      setMsg({ text: 'Đã lưu tuần đấu!', tone: 'success' });
       setTimeout(() => {
         router.push('/admin/lich-tran');
         router.refresh();
       }, 800);
     } else {
-      setMsg('Lỗi khi lưu. Thử lại nhé.');
+      const data = await res.json().catch(() => null);
+      setMsg({ text: data?.error ?? 'Lỗi khi lưu. Thử lại nhé.', tone: 'error' });
       setLoading(false);
     }
   }
@@ -56,7 +57,13 @@ export default function NewMatchdayPage() {
           <VenuePicker name="venue" />
           <AdminField label="GHI CHÚ (tuỳ chọn)" name="notes" placeholder="VD: Mang theo nước, đến sớm 15p để bốc đội." multiline />
 
-          {msg && <div className="rounded-lg border border-green-700 bg-green-100 px-3.5 py-2.5 font-sans text-[13px] font-bold text-green-700">{msg}</div>}
+          {msg && (
+            <div className={`rounded-lg border px-3.5 py-2.5 font-sans text-[13px] font-bold ${
+              msg.tone === 'success'
+                ? 'border-green-700 bg-green-100 text-green-700'
+                : 'border-red-700 bg-red-100 text-red-700'
+            }`}>{msg.text}</div>
+          )}
 
           <div className="mt-3 flex flex-col gap-2.5">
             <AdminButton fullWidth size="lg" variant="primary" type="submit" icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>}>

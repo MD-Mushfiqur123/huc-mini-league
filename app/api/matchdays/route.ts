@@ -7,11 +7,13 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json();
   const season = getActiveSeason();
-  if (!season) return NextResponse.json({ error: 'No active season' }, { status: 400 });
+  if (!season) return NextResponse.json({ error: 'Chưa có mùa giải đang chạy. Vào "Mùa giải" để kích hoạt một mùa.' }, { status: 400 });
 
   const weekNumber = getNextWeekNumber(season.id);
   if (weekNumber > season.total_weeks) {
-    return NextResponse.json({ error: `Mùa đã đủ ${season.total_weeks} tuần` }, { status: 400 });
+    return NextResponse.json({
+      error: `Mùa ${season.number} đã đủ ${season.total_weeks} tuần. Không thể thêm tuần ${weekNumber}. Tạo mùa mới hoặc tăng số tuần ở bản nháp.`,
+    }, { status: 400 });
   }
 
   try {
