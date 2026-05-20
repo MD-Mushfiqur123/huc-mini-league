@@ -21,7 +21,7 @@ export default async function SeasonsPage() {
         <div className="font-display text-2xl font-black italic leading-none tracking-tight md:text-3xl">Chuẩn bị Mùa {nextNumber}.</div>
         <div className="mt-2 font-sans text-sm font-semibold leading-snug opacity-95">
           {all.length === 0
-            ? 'Chưa có mùa nào. Tạo bản nháp để đặt số tuần, số trận / tuần, ngày dự kiến.'
+            ? 'Chưa có mùa nào. Tạo bản nháp để đặt số tuần và số trận mỗi tuần.'
             : 'Mùa trước đã lưu trữ. Tạo bản nháp mới để bắt đầu mùa kế tiếp.'}
         </div>
         <div className="mt-4"><SeasonActions nextNumber={nextNumber} /></div>
