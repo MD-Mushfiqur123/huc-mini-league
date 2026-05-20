@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { trackerDb, newClientUuid, type CachedPoint } from '@/lib/idb/db';
-import { enqueue, flushOutbox } from '@/lib/idb/outbox';
+import { trackerDb, newClientUuid, type CachedPoint, type OutboxRow } from '@/lib/idb/db';
+import { enqueue, flushOutbox, retryFailed } from '@/lib/idb/outbox';
 import { AdminButton, AdminChip } from '@/components/admin/AdminShell';
 
 type RosterEntry = { player_id: string; name: string; team: 'green' | 'red' };
@@ -52,6 +52,15 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
   const [subFor, setSubFor] = useState<{ pid: string; team: 'green' | 'red' } | null>(null);
   const [editingPointNumber, setEditingPointNumber] = useState<number | null>(null);
   const [finishState, setFinishState] = useState<'idle' | 'pending' | 'done'>('idle');
+  const [failedOps, setFailedOps] = useState<OutboxRow[]>([]);
+  const [retrying, setRetrying] = useState(false);
+
+  const refreshFailed = async () => {
+    const rows = await trackerDb().outbox
+      .where({ matchId: initial.matchId, status: 'failed' })
+      .toArray();
+    setFailedOps(rows);
+  };
 
   useEffect(() => {
     void trackerDb().matchCache.put({
@@ -62,12 +71,18 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       redScore,
       lastSyncedAt: Date.now(),
     });
-    void flushOutbox(initial.matchId);
+    void flushOutbox(initial.matchId).then(refreshFailed);
   }, []);
 
   useEffect(() => {
-    const t = setInterval(() => { void flushOutbox(initial.matchId); }, 30_000);
-    const on = () => { void flushOutbox(initial.matchId); };
+    const t = setInterval(async () => {
+      await flushOutbox(initial.matchId);
+      await refreshFailed();
+    }, 30_000);
+    const on = async () => {
+      await flushOutbox(initial.matchId);
+      await refreshFailed();
+    };
     window.addEventListener('online', on);
     return () => { clearInterval(t); window.removeEventListener('online', on); };
   }, []);
@@ -193,22 +208,50 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       });
       setEditingPointNumber(pointNumber);
     }
+    const hasFailed = failedOps.length > 0;
     return (
       <div className="flex flex-col gap-4 px-4 py-5">
         <ScoreHeader green={greenScore} red={redScore} />
-        <AdminButton fullWidth size="lg" variant="primary" onClick={startLineSelect}>
-          Bắt đầu điểm {points.length + 1}
-        </AdminButton>
+        {hasFailed && (
+          <FailedOutboxBanner
+            failed={failedOps}
+            retrying={retrying}
+            onRetry={async () => {
+              setRetrying(true);
+              try {
+                await retryFailed(initial.matchId);
+                await refreshFailed();
+              } finally {
+                setRetrying(false);
+              }
+            }}
+          />
+        )}
+        {finishState !== 'done' && (
+          <AdminButton fullWidth size="lg" variant="primary" onClick={startLineSelect}>
+            Bắt đầu điểm {points.length + 1}
+          </AdminButton>
+        )}
         {points.length > 0 && finishState !== 'done' && (
-          <AdminButton fullWidth variant="ink" disabled={finishState === 'pending'} onClick={async () => {
-            if (!confirm('Kết thúc trận này? Cấu hình sẽ không thể thay đổi.')) return;
-            setFinishState('pending');
-            await enqueue({ matchId: initial.matchId, op: { op: 'FINISH' }, client_uuid: newClientUuid() });
-            void requestBackgroundSync(initial.matchId);
-            await flushOutbox(initial.matchId);
-            setFinishState('done');
-          }}>
-            {finishState === 'pending' ? 'Đang kết thúc…' : 'Kết thúc trận'}
+          <AdminButton
+            fullWidth
+            variant="ink"
+            disabled={finishState === 'pending' || hasFailed}
+            onClick={async () => {
+              if (!confirm('Kết thúc trận này? Cấu hình sẽ không thể thay đổi.')) return;
+              setFinishState('pending');
+              await enqueue({ matchId: initial.matchId, op: { op: 'FINISH' }, client_uuid: newClientUuid() });
+              void requestBackgroundSync(initial.matchId);
+              await flushOutbox(initial.matchId);
+              await refreshFailed();
+              setFinishState('done');
+            }}
+          >
+            {finishState === 'pending'
+              ? 'Đang kết thúc…'
+              : hasFailed
+                ? 'Có điểm chưa lưu — không thể kết thúc'
+                : 'Kết thúc trận'}
           </AdminButton>
         )}
         {finishState === 'done' && (
@@ -626,6 +669,46 @@ function PlayerRows({
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function FailedOutboxBanner({
+  failed, retrying, onRetry,
+}: { failed: OutboxRow[]; retrying: boolean; onRetry: () => void }) {
+  const summarize = (row: OutboxRow) => {
+    if (row.op.op === 'POST') return `Điểm ${row.op.payload.point_number}`;
+    if (row.op.op === 'PATCH') return `Sửa điểm ${row.op.pointNumber}`;
+    if (row.op.op === 'DELETE') return 'Xoá điểm cuối';
+    return 'Kết thúc trận';
+  };
+  const parseError = (raw?: string): string => {
+    if (!raw) return 'không rõ lý do';
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed.details ?? parsed.error ?? raw;
+    } catch {
+      return raw;
+    }
+  };
+  return (
+    <div className="rounded-xl border-2 border-red-500 bg-red-100 px-4 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
+      <div className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-red-700">
+        ⚠ {failed.length} thao tác CHƯA LƯU lên server
+      </div>
+      <ul className="mt-2 flex flex-col gap-1.5 font-sans text-[12px] font-semibold text-ink-900">
+        {failed.map(row => (
+          <li key={row.id} className="flex flex-col gap-0.5">
+            <span className="font-bold">{summarize(row)}</span>
+            <span className="font-normal text-red-700">{parseError(row.error)}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3">
+        <AdminButton fullWidth variant="danger" disabled={retrying} onClick={onRetry}>
+          {retrying ? 'Đang gửi lại…' : 'Gửi lại'}
+        </AdminButton>
+      </div>
     </div>
   );
 }

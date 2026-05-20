@@ -283,6 +283,46 @@ describe('appendPoint + recomputeMatch', () => {
     expect(ppByG.g1).toBe(1);
     expect(ppByG.g6).toBe(1);
   });
+
+  it('bench survives recompute: point 2 may bring in a bench player who did not appear in point 1', async () => {
+    const { matchId, db } = await seedMatchFixture();
+    const { appendPoint } = await import('../points');
+
+    const point1 = appendPoint(matchId, regularGoal('bench-1'));
+    expect(point1.ok).toBe(true);
+
+    const benchAfterPoint1 = db.getDb()
+      .prepare('SELECT player_id, team FROM player_match WHERE match_id=? AND player_id=?')
+      .get(matchId, 'g6') as { player_id: string; team: 'green' | 'red' } | undefined;
+    expect(benchAfterPoint1).toBeDefined();
+    expect(benchAfterPoint1!.team).toBe('green');
+
+    const point2 = appendPoint(matchId, {
+      scoring_team: 'green',
+      is_callahan: 0,
+      participants_green: ['g1','g2','g3','g4','g6'],
+      participants_red:   ['r1','r2','r3','r4','r5'],
+      tallies: {
+        g6: { g: 1, a: 0, b: 0, ta: 0, d: 0, stl: 0, c: 0 },
+        g1: { g: 0, a: 1, b: 0, ta: 0, d: 0, stl: 0, c: 0 },
+      },
+      client_uuid: 'bench-2',
+    });
+    expect(point2.ok).toBe(true);
+
+    const g6 = db.getDb().prepare('SELECT g, pp FROM player_match WHERE match_id=? AND player_id=?').get(matchId, 'g6') as { g: number; pp: number };
+    expect(g6.g).toBe(1);
+    expect(g6.pp).toBe(1);
+
+    const g5 = db.getDb().prepare('SELECT g, pp, team FROM player_match WHERE match_id=? AND player_id=?').get(matchId, 'g5') as { g: number; pp: number; team: string };
+    expect(g5.g).toBe(0);
+    expect(g5.pp).toBe(1);
+    expect(g5.team).toBe('green');
+
+    const r6 = db.getDb().prepare('SELECT pp, team FROM player_match WHERE match_id=? AND player_id=?').get(matchId, 'r6') as { pp: number; team: string };
+    expect(r6.pp).toBe(0);
+    expect(r6.team).toBe('red');
+  });
 });
 
 describe('editPoint', () => {

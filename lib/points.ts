@@ -186,13 +186,18 @@ export function recomputeMatch(matchId: number): void {
     if (e.scoring_team === 'green') greenScore += 1; else redScore += 1;
   }
 
-  db.prepare('DELETE FROM player_match WHERE match_id = ?').run(matchId);
-  const insert = db.prepare(`
+  db.prepare('UPDATE player_match SET g=0, a=0, b=0, ta=0, d=0, stl=0, c=0, pp=0 WHERE match_id = ?').run(matchId);
+  const upsert = db.prepare(`
     INSERT INTO player_match (match_id, player_id, team, g, a, b, ta, d, stl, c, pp)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(match_id, player_id) DO UPDATE SET
+      team=excluded.team,
+      g=excluded.g, a=excluded.a, b=excluded.b,
+      ta=excluded.ta, d=excluded.d, stl=excluded.stl,
+      c=excluded.c, pp=excluded.pp
   `);
   for (const [pid, r] of Object.entries(agg)) {
-    insert.run(matchId, pid, r.team, r.g, r.a, r.b, r.ta, r.d, r.stl, r.c, r.pp);
+    upsert.run(matchId, pid, r.team, r.g, r.a, r.b, r.ta, r.d, r.stl, r.c, r.pp);
   }
 
   db.prepare('UPDATE matches SET green_score = ?, red_score = ? WHERE id = ?').run(greenScore, redScore, matchId);

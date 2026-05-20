@@ -11,36 +11,50 @@ export async function enqueue(row: Omit<OutboxRow, 'id' | 'status' | 'attempts' 
   });
 }
 
-let syncing = false;
+let currentFlush: Promise<void> | null = null;
 
-export async function flushOutbox(matchId: number): Promise<void> {
-  if (syncing) return;
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
-  syncing = true;
-  try {
-    while (true) {
-      const next = await trackerDb().outbox
-        .where({ matchId, status: 'pending' })
-        .first();
-      if (!next) break;
-      await trackerDb().outbox.update(next.id!, { status: 'inflight' });
-      const response = await sendOp(matchId, next);
-      if (response === 'done') {
-        await trackerDb().outbox.delete(next.id!);
-      } else if (response === 'retry') {
-        await sleep(BACKOFF_MS[Math.min(next.attempts, BACKOFF_MS.length - 1)]);
-        await trackerDb().outbox.update(next.id!, {
-          status: 'pending',
-          attempts: next.attempts + 1,
-        });
-      } else if (response === 'fatal') {
-        await trackerDb().outbox.update(next.id!, { status: 'failed' });
-        break;
-      }
+export function flushOutbox(matchId: number): Promise<void> {
+  if (currentFlush) return currentFlush;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return Promise.resolve();
+  currentFlush = drain(matchId).finally(() => { currentFlush = null; });
+  return currentFlush;
+}
+
+async function drain(matchId: number): Promise<void> {
+  while (true) {
+    const next = await trackerDb().outbox
+      .where({ matchId, status: 'pending' })
+      .first();
+    if (!next) break;
+    await trackerDb().outbox.update(next.id!, { status: 'inflight' });
+    const response = await sendOp(matchId, next);
+    if (response === 'done') {
+      await trackerDb().outbox.delete(next.id!);
+    } else if (response === 'retry') {
+      await sleep(BACKOFF_MS[Math.min(next.attempts, BACKOFF_MS.length - 1)]);
+      await trackerDb().outbox.update(next.id!, {
+        status: 'pending',
+        attempts: next.attempts + 1,
+      });
+    } else if (response === 'fatal') {
+      await trackerDb().outbox.update(next.id!, { status: 'failed' });
+      break;
     }
-  } finally {
-    syncing = false;
   }
+}
+
+export async function retryFailed(matchId: number): Promise<void> {
+  const failed = await trackerDb().outbox
+    .where({ matchId, status: 'failed' })
+    .toArray();
+  for (const row of failed) {
+    await trackerDb().outbox.update(row.id!, {
+      status: 'pending',
+      attempts: 0,
+      error: undefined,
+    });
+  }
+  await flushOutbox(matchId);
 }
 
 async function sendOp(matchId: number, row: OutboxRow): Promise<'done' | 'retry' | 'fatal'> {
@@ -67,7 +81,10 @@ async function sendOp(matchId: number, row: OutboxRow): Promise<'done' | 'retry'
           body: JSON.stringify(pointToServerPayload(row.op.payload)),
         });
         if (res.ok) return 'done';
-        if (res.status === 422) return 'fatal';
+        if (res.status === 422) {
+          await trackerDb().outbox.update(row.id!, { error: await res.text() });
+          return 'fatal';
+        }
         return 'retry';
       }
       case 'DELETE': {
