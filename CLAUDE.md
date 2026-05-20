@@ -63,7 +63,7 @@ Home-page Top G/A/B/W panel uses its own chain (`app/page.tsx:topBy`): **stat de
 
 Each matchday has multiple matches (hat reshuffle support — teams can differ between matches). `player_match` joins per match with `team` ('green'|'red'), per-match stat counters (g, a, b, ta, d, stl, pp), no MVP field. MVP is **derived on read** by `deriveMatchMvp` (`lib/mvp.ts`), not stored — top match score across both teams, tiebroken via the MVP chain above. Avoids stat-edit desync.
 
-**Team labels:** DB column values stay `'green' | 'red'`. Admin roster picker (`RosterEditor.tsx`) labels buttons `TURTLE` / `DRAGON` / `OFF`; public match-overview tables + scoreboards still say `GREEN` / `RED`. Intentional split — admin-facing surfaces use team names, public-facing surfaces use colour.
+**Team labels:** DB column values stay `'green' | 'red'`. UI surfaces (both admin and public) use `TURTLE` (green) and `DRAGON` (red). Admin roster picker (`RosterEditor.tsx`) labels buttons `TURTLE` / `DRAGON` / `OFF`; public match-overview (`MatchOverview.tsx`) uses `TURTLE` / `DRAGON` headers.
 
 Stat field `ta` (throwaways) replaced earlier `t`. CSV uploads accept either via `app/api/upload/parse/route.ts` for legacy compat.
 

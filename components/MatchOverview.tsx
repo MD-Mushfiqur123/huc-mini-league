@@ -58,10 +58,10 @@ export default function MatchOverview({ matchday, match, roster }: Props) {
 
       <div className="flex flex-col gap-4 md:flex-row">
         <div className="md:flex-1">
-          <TeamTable label="GREEN" bg="bg-green-500" textColor="text-ink-900" roster={roster.filter(r => r.team === 'green')} matchScores={{ team: gs, opp: rs }} mvpId={mvp?.player_id ?? null} />
+          <TeamTable label="TURTLE" bg="bg-green-500" textColor="text-ink-900" roster={roster.filter(r => r.team === 'green')} matchScores={{ team: gs, opp: rs }} mvpId={mvp?.player_id ?? null} />
         </div>
         <div className="md:flex-1">
-          <TeamTable label="RED"   bg="bg-red-500"   textColor="text-white"   roster={roster.filter(r => r.team === 'red')}   matchScores={{ team: rs, opp: gs }} mvpId={mvp?.player_id ?? null} />
+          <TeamTable label="DRAGON" bg="bg-red-500"   textColor="text-white"   roster={roster.filter(r => r.team === 'red')}   matchScores={{ team: rs, opp: gs }} mvpId={mvp?.player_id ?? null} />
         </div>
       </div>
     </div>
