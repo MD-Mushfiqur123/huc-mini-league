@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { formatMatchdayDateShort } from '@/lib/date';
 
 type MatchSummary = {
@@ -49,9 +50,9 @@ export default function MatchdayCard({ matchday }: { matchday: MatchdaySummary }
 }
 
 function MatchRow({ match }: { match: MatchSummary }) {
-  if (match.status !== 'completed' || match.green_score === null || match.red_score === null) {
+  if (match.status === 'cancelled') {
     return (
-      <div className={`flex items-center gap-2.5 ${match.status === 'cancelled' ? 'opacity-40' : ''}`}>
+      <div className="flex items-center gap-2.5 opacity-40">
         <span className="font-sans text-[10px] font-extrabold tracking-wider text-ink-500">T{match.match_number}</span>
         <span className="h-[22px] w-[22px] rounded-full border-2 border-ink-900 bg-green-500" />
         <span className="font-display text-lg font-black italic text-ink-500">vs</span>
@@ -59,9 +60,19 @@ function MatchRow({ match }: { match: MatchSummary }) {
       </div>
     );
   }
+  if (match.status !== 'completed' || match.green_score === null || match.red_score === null) {
+    return (
+      <Link href={`/tran-dau/${match.id}`} className="flex items-center gap-2.5 no-underline text-inherit">
+        <span className="font-sans text-[10px] font-extrabold tracking-wider text-ink-500">T{match.match_number}</span>
+        <span className="h-[22px] w-[22px] rounded-full border-2 border-ink-900 bg-green-500" />
+        <span className="font-display text-lg font-black italic text-ink-500">vs</span>
+        <span className="h-[22px] w-[22px] rounded-full border-2 border-ink-900 bg-red-500" />
+      </Link>
+    );
+  }
   const greenWon = match.green_score > match.red_score;
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <Link href={`/tran-dau/${match.id}`} className="flex flex-wrap items-center gap-3 no-underline text-inherit">
       <span className="font-sans text-[10px] font-extrabold tracking-wider text-ink-500">T{match.match_number}</span>
       <span className={`h-7 w-7 rounded-full border-2 border-ink-900 bg-green-500 ${greenWon ? '' : 'opacity-40'}`} />
       <span className="flex items-baseline gap-1 font-num text-[22px] font-black italic leading-none tabular-nums">
@@ -70,7 +81,7 @@ function MatchRow({ match }: { match: MatchSummary }) {
         <span className={!greenWon ? 'text-ink-900' : 'text-ink-500'}>{match.red_score}</span>
       </span>
       <span className={`h-7 w-7 rounded-full border-2 border-ink-900 bg-red-500 ${!greenWon ? '' : 'opacity-40'}`} />
-    </div>
+    </Link>
   );
 }
 
