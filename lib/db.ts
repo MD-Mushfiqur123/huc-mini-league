@@ -422,7 +422,7 @@ export function getMatchesForSeason(seasonId: number): (Match & { week_number: n
     FROM matches m
     JOIN matchdays md ON md.id = m.matchday_id
     WHERE md.season_id = ?
-    ORDER BY md.week_number DESC, m.match_number
+    ORDER BY md.week_number ASC, m.match_number ASC
   `).all(seasonId) as (Match & { week_number: number; date: string })[];
 }
 
