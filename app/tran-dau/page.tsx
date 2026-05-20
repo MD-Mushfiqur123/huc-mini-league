@@ -9,7 +9,7 @@ export default function MatchdaysPage() {
   const season = getActiveSeason();
   if (!season) return null;
 
-  const matchdays = getMatchdays(season.id);
+  const matchdays = getMatchdays(season.id).sort((a, b) => a.week_number - b.week_number);
   const summaries = matchdays.map(md => ({
     id: md.id,
     week_number: md.week_number,
