@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/auth';
 import { getAllSeasons, getMatchdays } from '@/lib/db';
 import { isoToDDMMYYYY } from '@/lib/date';
-import { AdminChip, SectionHead } from '@/components/admin/AdminShell';
+import { SectionHead } from '@/components/admin/AdminShell';
 import SeasonActions from '../SeasonActions';
 import SeasonDraftForm from './SeasonDraftForm';
 import ActivateSeasonButton from './ActivateSeasonButton';
@@ -23,8 +23,6 @@ export default async function SeasonDetailPage({ params }: { params: Promise<{ s
   const completed = matchdays.filter(m => m.status === 'completed').length;
 
   const eyebrow = season.status === 'draft' ? 'CHUẨN BỊ' : season.status === 'active' ? 'ĐANG DIỄN RA' : 'ĐÃ LƯU TRỮ';
-  const chipVariant = season.status === 'draft' ? 'yellow' : season.status === 'active' ? 'green' : 'paper';
-  const chipLabel = season.status === 'draft' ? 'NHÁP' : season.status === 'active' ? 'ĐANG DIỄN RA' : 'LƯU TRỮ';
 
   return (
     <div className="px-4 pt-5 lg:px-6">
@@ -35,10 +33,6 @@ export default async function SeasonDetailPage({ params }: { params: Promise<{ s
       <SectionHead eyebrow={eyebrow} title={`Mùa ${season.number}`} />
 
       <div className="relative mb-5 rounded-2xl border-2 border-ink-900 bg-white p-5 shadow-[0_4px_0_var(--color-ink-900)]">
-        <div className="absolute right-3.5 top-3.5">
-          <AdminChip variant={chipVariant}>{chipLabel}</AdminChip>
-        </div>
-
         {season.status === 'draft' ? (
           <div className="mt-2 space-y-5">
             <SeasonDraftForm season={season} />

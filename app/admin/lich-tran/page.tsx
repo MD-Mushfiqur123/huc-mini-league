@@ -34,15 +34,17 @@ export default async function SchedulePage() {
           <>
             <div className="mb-2.5 font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500">SẮP TỚI</div>
             {upcoming.slice(0, 1).map(m => (
-              <div key={m.id} className="mb-3 rounded-2xl border-2 border-ink-900 bg-green-500 p-4 text-white shadow-[0_4px_0_var(--color-ink-900)]">
+              <Link
+                key={m.id}
+                href={`/admin/lich-tran/${m.id}/sua`}
+                className="mb-3 block rounded-2xl border-2 border-ink-900 bg-green-500 p-4 text-white no-underline shadow-[0_4px_0_var(--color-ink-900)]"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="font-sans text-[9px] font-extrabold uppercase tracking-wider text-ink-900">SẮP TỚI</div>
                     <div className="mt-1.5 font-display text-3xl font-black italic leading-none tracking-tight">Tuần {m.week_number}</div>
                   </div>
-                  <Link href={`/admin/lich-tran/${m.id}/sua`} className="cursor-pointer">
-                    <AdminChip variant="paper">CHỈNH SỬA</AdminChip>
-                  </Link>
+                  <AdminChip variant="paper">CHỈNH SỬA</AdminChip>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2.5">
                   <div>
@@ -58,7 +60,7 @@ export default async function SchedulePage() {
                     <div className="mt-1 font-sans text-[15px] font-extrabold">{m.venue}</div>
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
             {upcoming.slice(1).map(m => (
               <Link
