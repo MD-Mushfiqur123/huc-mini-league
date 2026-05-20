@@ -18,16 +18,19 @@ npm test                 # vitest run
 npm run test:watch       # vitest watch
 npm run lint             # eslint
 npm run icons            # regenerate PWA icons from public/assets/turtle-logo.svg
+npm run seed:e2e         # wipe data/huc.db* + seed clean 5-week × 2-game season w/ 20 Test players
 npx tsc --noEmit         # type check only
 ```
 
 Test single file: `npm test -- lib/__tests__/scoring.test.ts`. Test single name: `npm test -- -t "name pattern"`.
 
+`seed:e2e` (`scripts/seed-e2e.ts`) is destructive — drops `data/huc.db`, `huc.db-wal`, `huc.db-shm` before reseeding. Use for fixture resets; do not run against any DB you want to keep.
+
 ## Branches
 
 Single long-lived branch: `main` (local + `origin/main`). No `master` branch — it does not exist locally or on remote. All work commits to `main`; PRs target `main`. Do not attempt to `git checkout master`, merge into `master`, or push to `master`.
 
-Docker: `ADMIN_PASSWORD=yourpass docker compose up --build`. Data persists in named volume `huc-data` → `/app/data/huc.db`.
+Docker: `ADMIN_PASSWORD=yourpass docker compose up --build`. Data persists in named volume `huc-data` → `/app/data/huc.db`. The `huc-league` service attaches to two networks: `default` (compose-managed) and external `web_network` (for reverse-proxy integration). Bring it up: `docker network create web_network` once before `docker compose up`, otherwise compose fails to attach.
 
 Commits in this repo must pass `-c commit.gpgsign=false` to `git commit` due to local signing server misconfig.
 
@@ -44,6 +47,8 @@ Per `lib/scoring.ts:SCORE_FORMULA`. `C` = callahans. `STL` subtracted (counted a
 
 Per-player **W** (wins) and **L** (losses) are aggregated alongside the scoring stats in `getSeasonLeaderboard`. They do NOT feed the score formula — they are display-only metrics surfaced as their own leaderboard columns and player-profile tiles.
 
+`getSeasonLeaderboard` LEFT JOINs from `players`, so every roster player gets a row even with no completed matches (zero-filled stats). This makes the leaderboard non-blank at season start. King/Queen panel on home (`app/page.tsx`) guards with `matches_played > 0` to avoid crowning zero-stat players; Top G/A/B/W and Top PP panels already filter by stat > 0.
+
 Leaderboard tiebreaker chain: **Score → PP → G → A → B → Female-before-Male**. Implemented in `lib/leaderboard.ts:sortLeaderboard`.
 
 MVP per-match tiebreaker (`lib/mvp.ts:deriveMatchMvp`): **MatchScore → PP → Female-before-Male → G → A → B**. Gender is bumped earlier than in the season chain by design.
@@ -58,11 +63,13 @@ Home-page Top G/A/B/W panel uses its own chain (`app/page.tsx:topBy`): **stat de
 
 Each matchday has multiple matches (hat reshuffle support — teams can differ between matches). `player_match` joins per match with `team` ('green'|'red'), per-match stat counters (g, a, b, ta, d, stl, pp), no MVP field. MVP is **derived on read** by `deriveMatchMvp` (`lib/mvp.ts`), not stored — top match score across both teams, tiebroken via the MVP chain above. Avoids stat-edit desync.
 
+**Team labels:** DB column values stay `'green' | 'red'`. Admin roster picker (`RosterEditor.tsx`) labels buttons `TURTLE` / `DRAGON` / `OFF`; public match-overview tables + scoreboards still say `GREEN` / `RED`. Intentional split — admin-facing surfaces use team names, public-facing surfaces use colour.
+
 Stat field `ta` (throwaways) replaced earlier `t`. CSV uploads accept either via `app/api/upload/parse/route.ts` for legacy compat.
 
 **Status state machines** (`status` is source of truth; datetimes display-only):
 - Season: `draft | active | archived` (see "Season config" below).
-- Matchday: `upcoming | completed | postponed`. **No `cancelled` state** — cancelling a week is a hard delete (DELETE `/api/matchdays/[id]`); cascades through matches → player_match + point_events via FK `ON DELETE CASCADE`. The CHECK constraint still includes `'cancelled'` for backwards compat, but `updateMatchdayStatus` throws if anyone tries to set it. A one-time migration in `initSchema` purges any pre-existing cancelled rows.
+- Matchday: `upcoming | completed`. **No `cancelled` or `postponed` state in practice** — cancelling a week is a hard delete (DELETE `/api/matchdays/[id]`); cascades through matches → player_match + point_events via FK `ON DELETE CASCADE`. The Hoãn (postpone) button was removed from `WeekStatusActions.tsx`; postpone has no UI surface anymore. The CHECK constraint + `Matchday['status']` type union still include `'postponed' | 'cancelled'` for back-compat, but `updateMatchdayStatus` throws on cancelled. One-time migrations in `initSchema` purge cancelled rows and rewrite any legacy `postponed` → `upcoming` on every connection init (`lib/db.ts:145-146`).
 - Match: `upcoming | completed | cancelled`.
 
 **End-of-season awards** at archive time: `seasons.king_player_id` (top-Score male) and `seasons.queen_player_id` (top-Score female) get snapshotted. Active season computes live.
@@ -71,7 +78,7 @@ Schema lives in `lib/db.ts:initSchema`. DB at `data/huc.db`. Seed via `seedIfEmp
 
 ## Season config (preparation phase + lock)
 
-Season lifecycle is `draft → active → archived`. The four config fields (`number`, `total_weeks`, `games_per_week`, `planned_start_date`) are editable only while `status='draft'`. Once `activateSeason(id)` flips to `'active'`, all writes to those columns must go through `updateDraftSeason`, which throws on non-draft rows. `number` is auto-assigned (`MAX(number)+1`) at draft creation; everything else is admin-edited via the `SeasonDraftForm` in `app/admin/mua-giai/[seasonId]/`.
+Season lifecycle is `draft → active → archived`. Three config fields are admin-editable while `status='draft'`: `total_weeks`, `games_per_week`, `planned_start_date`. Once `activateSeason(id)` flips to `'active'`, all writes to those columns must go through `updateDraftSeason`, which throws on non-draft rows. `number` is auto-assigned (`MAX(number)+1`) at draft creation. `planned_start_date` column + API still exist for back-compat but the UI surface was removed from `SeasonDraftForm` and `mua-giai/[seasonId]/page.tsx` — treat it as a vestigial field. Admin edits happen via `SeasonDraftForm` in `app/admin/mua-giai/[seasonId]/`.
 
 **Coexistence rule:** at most one of `draft` / `active` can exist at a time. `createSeason` and `activateSeason` both enforce. Archived seasons accumulate without limit.
 
@@ -97,13 +104,15 @@ Live event tracker (admin records points in real-time) is offline-first. Writes 
 
 Public:
 - `/tran-dau/[matchId]` — game (match) detail
-- `/dia-thu/[id]` — player profile (handles new players with zero stats — synthesises a zero `LeaderboardEntry` instead of 404'ing when `getSeasonLeaderboard` returns no row)
+- `/dia-thu/[id]` — player profile. The zero-entry fallback path (`getSeasonLeaderboard` returns no row → synthesise) is now dead code since `getSeasonLeaderboard` LEFT JOINs `players` and always returns a row per roster player.
 
 Admin (`/admin/*`, gated by `proxy.ts`):
-- `ghi-tran` — enter game stats
-- `lich-tran/[matchdayId]/sua`, `lich-tran/them` — week detail / create. `sua/WeekStatusActions.tsx` flips week to `completed` / `postponed` or deletes the week entirely.
+- `ghi-tran` — enter game stats (live tracker landing). Sidebar + mobile list sorted by `week_number ASC, match_number ASC` via SQL.
+- `lich-tran/[matchdayId]/sua`, `lich-tran/them` — week detail / create. `sua/WeekStatusActions.tsx` flips week to `completed` or deletes it entirely (Hoãn / postpone button removed).
 - `mua-giai` — season management (draft prep, activate, archive, awards snapshot)
 - `tran-dau/[matchId]/track` — live event tracker (offline-first)
+
+**List sort order:** all week-listing surfaces sort ASC (week 1 on top) — admin sidebar rail (`lich-tran/layout.tsx`), admin schedule page (`lich-tran/page.tsx` past + upcoming), public "Tất cả tuần đấu" (`app/tran-dau/page.tsx`), and live tracker. `getMatchdays` SQL still returns `ORDER BY week_number DESC`; callers re-sort ASC locally. `getMatchesForSeason` SQL is `ORDER BY md.week_number ASC, m.match_number ASC`.
 
 Vietnamese UI display strings use `TUẦN` (week) / `TRẬN` (game). Column label for drops is `Dr` (not `D`) to disambiguate from `B` at a glance.
 
