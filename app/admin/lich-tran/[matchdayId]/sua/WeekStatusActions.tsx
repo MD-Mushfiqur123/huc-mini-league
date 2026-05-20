@@ -74,14 +74,6 @@ export default function WeekStatusActions({ matchday }: { matchday: Matchday }) 
           {pending === 'completed' ? 'Đang kết thúc…' : 'Kết thúc tuần'}
         </AdminButton>
         <AdminButton
-          variant="ghost"
-          size="sm"
-          disabled={pending !== null}
-          onClick={() => setStatus('postponed', `Hoãn Tuần ${matchday.week_number}?`)}
-        >
-          Hoãn
-        </AdminButton>
-        <AdminButton
           variant="danger"
           size="sm"
           disabled={pending !== null}
