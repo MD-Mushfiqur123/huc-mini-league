@@ -10,6 +10,13 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-huc2026}
     volumes:
       - huc-data:/app/data
+    networks:
+      - default
+      - web_network
 
 volumes:
   huc-data:
+
+networks:
+  web_network:
+    external: true
