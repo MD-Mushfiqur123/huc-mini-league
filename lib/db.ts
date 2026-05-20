@@ -523,31 +523,49 @@ export function getSeasonLeaderboard(seasonId: number, maxWeekNumber?: number): 
     SELECT
       p.id   AS player_id,
       p.name, p.gender, p.role, p.number,
-      COUNT(*) AS matches_played,
-      COALESCE(SUM(pm.pp), 0)  AS pp,
-      COALESCE(SUM(pm.g), 0)   AS g,
-      COALESCE(SUM(pm.a), 0)   AS a,
-      COALESCE(SUM(pm.b), 0)   AS b,
-      COALESCE(SUM(pm.ta), 0)  AS ta,
-      COALESCE(SUM(pm.d), 0)   AS d,
-      COALESCE(SUM(pm.stl), 0) AS stl,
-      COALESCE(SUM(pm.c), 0)   AS c,
-      COALESCE(SUM(CASE WHEN pm.team='green' THEN m.green_score - m.red_score
-                        ELSE m.red_score - m.green_score END), 0) AS pd,
-      COALESCE(SUM(CASE WHEN pm.team='green' THEN 1 ELSE 0 END), 0) AS apps_green,
-      COALESCE(SUM(CASE WHEN pm.team='red'   THEN 1 ELSE 0 END), 0) AS apps_red,
-      COALESCE(SUM(CASE
-        WHEN (pm.team='green' AND m.green_score > m.red_score)
-          OR (pm.team='red'   AND m.red_score   > m.green_score) THEN 1 ELSE 0 END), 0) AS w,
-      COALESCE(SUM(CASE
-        WHEN (pm.team='green' AND m.green_score < m.red_score)
-          OR (pm.team='red'   AND m.red_score   < m.green_score) THEN 1 ELSE 0 END), 0) AS l
-    FROM player_match pm
-    JOIN players  p  ON p.id = pm.player_id
-    JOIN matches  m  ON m.id = pm.match_id
-    JOIN matchdays md ON md.id = m.matchday_id
-    WHERE md.season_id = ? AND m.status = 'completed' ${filter}
-    GROUP BY pm.player_id
+      COALESCE(stats.matches_played, 0) AS matches_played,
+      COALESCE(stats.pp, 0)   AS pp,
+      COALESCE(stats.g, 0)    AS g,
+      COALESCE(stats.a, 0)    AS a,
+      COALESCE(stats.b, 0)    AS b,
+      COALESCE(stats.ta, 0)   AS ta,
+      COALESCE(stats.d, 0)    AS d,
+      COALESCE(stats.stl, 0)  AS stl,
+      COALESCE(stats.c, 0)    AS c,
+      COALESCE(stats.pd, 0)   AS pd,
+      COALESCE(stats.apps_green, 0) AS apps_green,
+      COALESCE(stats.apps_red, 0)   AS apps_red,
+      COALESCE(stats.w, 0)    AS w,
+      COALESCE(stats.l, 0)    AS l
+    FROM players p
+    LEFT JOIN (
+      SELECT
+        pm.player_id,
+        COUNT(*) AS matches_played,
+        SUM(pm.pp)  AS pp,
+        SUM(pm.g)   AS g,
+        SUM(pm.a)   AS a,
+        SUM(pm.b)   AS b,
+        SUM(pm.ta)  AS ta,
+        SUM(pm.d)   AS d,
+        SUM(pm.stl) AS stl,
+        SUM(pm.c)   AS c,
+        SUM(CASE WHEN pm.team='green' THEN m.green_score - m.red_score
+                 ELSE m.red_score - m.green_score END) AS pd,
+        SUM(CASE WHEN pm.team='green' THEN 1 ELSE 0 END) AS apps_green,
+        SUM(CASE WHEN pm.team='red'   THEN 1 ELSE 0 END) AS apps_red,
+        SUM(CASE
+          WHEN (pm.team='green' AND m.green_score > m.red_score)
+            OR (pm.team='red'   AND m.red_score   > m.green_score) THEN 1 ELSE 0 END) AS w,
+        SUM(CASE
+          WHEN (pm.team='green' AND m.green_score < m.red_score)
+            OR (pm.team='red'   AND m.red_score   < m.green_score) THEN 1 ELSE 0 END) AS l
+      FROM player_match pm
+      JOIN matches  m  ON m.id = pm.match_id
+      JOIN matchdays md ON md.id = m.matchday_id
+      WHERE md.season_id = ? AND m.status = 'completed' ${filter}
+      GROUP BY pm.player_id
+    ) stats ON stats.player_id = p.id
   `).all(...params) as LeaderboardEntry[];
 }
 

@@ -28,8 +28,8 @@ export default function HomePage() {
   const rowsRaw = getSeasonLeaderboard(season.id);
   const ranked = sortLeaderboard(rowsRaw);
 
-  const king  = ranked.find(r => r.gender === 'male')   ?? null;
-  const queen = ranked.find(r => r.gender === 'female') ?? null;
+  const king  = ranked.find(r => r.gender === 'male'   && r.matches_played > 0) ?? null;
+  const queen = ranked.find(r => r.gender === 'female' && r.matches_played > 0) ?? null;
 
   const topBy = (key: 'g' | 'a' | 'b' | 'w') => {
     const sorted = [...rowsRaw].sort((a, b) => {
