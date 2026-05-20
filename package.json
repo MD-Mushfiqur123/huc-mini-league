@@ -8,6 +8,7 @@
     "start": "next start",
     "icons": "node scripts/gen-pwa-icons.mjs",
     "migrate:dates": "tsx scripts/migrate-date-format.ts",
+    "seed:e2e": "tsx scripts/seed-e2e.ts",
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest"
