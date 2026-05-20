@@ -9,7 +9,9 @@ export const dynamic = 'force-dynamic';
 export default async function LichTranLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
   const season = getActiveSeason();
-  const matchdays = season ? getMatchdays(season.id) : [];
+  const matchdays = season
+    ? getMatchdays(season.id).sort((a, b) => a.week_number - b.week_number)
+    : [];
 
   return (
     <AdminShell>

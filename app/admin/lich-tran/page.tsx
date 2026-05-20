@@ -12,7 +12,7 @@ export default async function SchedulePage() {
   const season = getActiveSeason();
   const matchdays = season ? getMatchdays(season.id) : [];
   const upcoming = matchdays.filter(m => m.status === 'upcoming').sort((a, b) => a.week_number - b.week_number);
-  const past = matchdays.filter(m => m.status === 'completed').sort((a, b) => b.week_number - a.week_number);
+  const past = matchdays.filter(m => m.status === 'completed').sort((a, b) => a.week_number - b.week_number);
 
   return (
     <>
