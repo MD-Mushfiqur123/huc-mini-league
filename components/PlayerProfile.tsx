@@ -153,7 +153,7 @@ function GameHistoryCard({ g }: { g: MatchLog }) {
     { label: 'PP', v: g.pp, accent: undefined },
   ];
   return (
-    <article className="overflow-hidden rounded-xl border border-ink-200 bg-white shadow-[0_4px_0_var(--color-ink-900)]">
+    <Link href={`/tran-dau/${g.match_id}`} className="block overflow-hidden rounded-xl border border-ink-200 bg-white no-underline text-inherit shadow-[0_4px_0_var(--color-ink-900)]">
       <div
         className={`grid items-center gap-3 border-b-2 border-ink-900 px-4 py-3 md:px-5 ${
           result === 'W' ? 'bg-green-100' : result === 'L' ? 'bg-red-100' : 'bg-yellow-100'
@@ -182,6 +182,6 @@ function GameHistoryCard({ g }: { g: MatchLog }) {
           ))}
         </div>
       </div>
-    </article>
+    </Link>
   );
 }
