@@ -72,10 +72,9 @@ export default async function SeasonDetailPage({ params }: { params: Promise<{ s
                 {season.status === 'active' ? `Còn ${season.total_weeks - completed} tuần nữa` : `Kết thúc ${isoToDDMMYYYY(season.ended_at) ?? '?'}`}
               </div>
             </div>
-            <dl className="mt-4 grid grid-cols-3 gap-2 border-t-2 border-ink-100 pt-3 font-sans text-[11px]">
+            <dl className="mt-4 grid grid-cols-2 gap-2 border-t-2 border-ink-100 pt-3 font-sans text-[11px]">
               <div><dt className="font-extrabold uppercase tracking-wider text-ink-500">Tuần</dt><dd className="font-num text-base font-black">{season.total_weeks}</dd></div>
               <div><dt className="font-extrabold uppercase tracking-wider text-ink-500">Trận / tuần</dt><dd className="font-num text-base font-black">{season.games_per_week}</dd></div>
-              <div><dt className="font-extrabold uppercase tracking-wider text-ink-500">Ngày dự kiến</dt><dd className="font-num text-base font-black">{season.planned_start_date ?? '—'}</dd></div>
             </dl>
             {season.status === 'archived' && (
               <div className="mt-4">

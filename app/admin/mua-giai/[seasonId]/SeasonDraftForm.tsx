@@ -3,14 +3,12 @@
 import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { AdminButton } from '@/components/admin/AdminShell';
-import { DatePicker } from '@/components/admin/DatePicker';
 import type { Season } from '@/lib/db';
 
 export default function SeasonDraftForm({ season }: { season: Season }) {
   const router = useRouter();
   const [totalWeeks, setTotalWeeks] = useState(String(season.total_weeks));
   const [gamesPerWeek, setGamesPerWeek] = useState(String(season.games_per_week));
-  const [plannedDate, setPlannedDate] = useState(season.planned_start_date ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -26,7 +24,6 @@ export default function SeasonDraftForm({ season }: { season: Season }) {
       body: JSON.stringify({
         total_weeks: Number(totalWeeks),
         games_per_week: Number(gamesPerWeek),
-        planned_start_date: plannedDate.trim() || null,
       }),
     });
     if (!res.ok) {
@@ -55,11 +52,6 @@ export default function SeasonDraftForm({ season }: { season: Season }) {
         <input id="games_per_week" type="number" min={1} required value={gamesPerWeek}
           onChange={e => setGamesPerWeek(e.target.value)} className={inputClass} />
       </div>
-      <DatePicker
-        label="Ngày bắt đầu dự kiến"
-        value={plannedDate}
-        onChange={setPlannedDate}
-      />
       {error && <div className="font-sans text-xs font-bold text-red-600">{error}</div>}
       {saved && !error && <div className="font-sans text-xs font-bold text-green-700">Đã lưu</div>}
       <AdminButton variant="primary" size="sm" type="submit" disabled={saving}>
