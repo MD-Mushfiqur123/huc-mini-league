@@ -396,10 +396,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
             );
           })}
         </div>
-        <div className="flex gap-2">
-          <AdminButton fullWidth variant="ghost" onClick={() => commit(null, false)}>Bỏ qua (không assist)</AdminButton>
-          <AdminButton fullWidth variant="danger" onClick={() => commit(null, true)}>⚡ Callahan</AdminButton>
-        </div>
+        <AdminButton fullWidth variant="danger" onClick={() => commit(null, true)}>⚡ Callahan</AdminButton>
         <AdminButton variant="ghost" onClick={() => setPhase(gp.activePoint)}>Quay lại điểm</AdminButton>
       </div>
     );
