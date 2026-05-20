@@ -89,9 +89,9 @@ export default function RosterEditor({
                 return (
                   <div key={p.id} className="grid items-center gap-2 py-1.5" style={{ gridTemplateColumns: '1fr auto auto auto' }}>
                     <span className="font-sans text-[13px] font-bold text-ink-900">{p.name}</span>
-                    <TeamButton label="GREEN" tone="green" active={cur === 'green'} disabled={match.status === 'completed'} onClick={() => setAssignment(match.id, p.id, 'green')} />
-                    <TeamButton label="RED"   tone="red"   active={cur === 'red'}   disabled={match.status === 'completed'} onClick={() => setAssignment(match.id, p.id, 'red')} />
-                    <TeamButton label="OFF"   tone="off"   active={cur === 'off'}   disabled={match.status === 'completed'} onClick={() => setAssignment(match.id, p.id, 'off')} />
+                    <TeamButton label="TURTLE" tone="green" active={cur === 'green'} disabled={match.status === 'completed'} onClick={() => setAssignment(match.id, p.id, 'green')} />
+                    <TeamButton label="DRAGON" tone="red"   active={cur === 'red'}   disabled={match.status === 'completed'} onClick={() => setAssignment(match.id, p.id, 'red')} />
+                    <TeamButton label="OFF"    tone="off"   active={cur === 'off'}   disabled={match.status === 'completed'} onClick={() => setAssignment(match.id, p.id, 'off')} />
                   </div>
                 );
               })}
