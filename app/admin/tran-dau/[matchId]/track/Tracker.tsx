@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { trackerDb, newClientUuid, type CachedPoint, type OutboxRow } from '@/lib/idb/db';
 import { enqueue, flushOutbox, retryFailed } from '@/lib/idb/outbox';
 import { AdminButton, AdminChip } from '@/components/admin/AdminShell';
+import { derivePointSummary } from '@/lib/tracker-summary';
 
 type RosterEntry = { player_id: string; name: string; team: 'green' | 'red' };
 
@@ -260,7 +261,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
             ✓ Đã kết thúc trận. Tỷ số {greenScore} – {redScore}.
           </div>
         )}
-        <History points={points} onPopLast={() => { void popLast(initial.matchId, setPoints, setGreenScore, setRedScore); }} onEdit={openEdit} />
+        <History points={points} roster={initial.roster} onPopLast={() => { void popLast(initial.matchId, setPoints, setGreenScore, setRedScore); }} onEdit={openEdit} />
       </div>
     );
   }
@@ -759,24 +760,52 @@ function FailedOutboxBanner({
   );
 }
 
-function History({ points, onPopLast, onEdit }: { points: CachedPoint[]; onPopLast: () => void; onEdit: (n: number) => void }) {
+function History({ points, roster, onPopLast, onEdit }: { points: CachedPoint[]; roster: RosterEntry[]; onPopLast: () => void; onEdit: (n: number) => void }) {
   if (points.length === 0) return null;
   return (
     <div className="flex flex-col gap-2">
       <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">Lịch sử ({points.length})</h3>
-      {points.slice().reverse().map(p => (
-        <button
-          key={p.point_number}
-          type="button"
-          onClick={() => onEdit(p.point_number)}
-          className="flex items-center justify-between rounded-lg border border-ink-200 bg-white px-3 py-2 text-left"
-        >
-          <span className="font-sans text-[12px] font-bold text-ink-900">Điểm {p.point_number}</span>
-          <AdminChip variant={p.scoring_team === 'green' ? 'green' : 'red'}>
-            {p.is_callahan ? 'CAL' : 'GOAL'} {p.scoring_team === 'green' ? 'TURTLE' : 'DRAGON'}
-          </AdminChip>
-        </button>
-      ))}
+      {points.slice().reverse().map(p => {
+        const summary = derivePointSummary(p);
+        const nameOf = (pid: string | null) => pid ? (roster.find(r => r.player_id === pid)?.name ?? pid) : null;
+        const scorerName  = nameOf(summary.scorerPid);
+        const assistName  = nameOf(summary.assisterPid);
+        const throwerName = nameOf(summary.callahanThrowerPid);
+
+        return (
+          <button
+            key={p.point_number}
+            type="button"
+            onClick={() => onEdit(p.point_number)}
+            className="flex flex-col gap-1 rounded-lg border border-ink-200 bg-white px-3 py-2 text-left"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-sans text-[12px] font-bold text-ink-900">Điểm {p.point_number}</span>
+              <AdminChip variant={p.scoring_team === 'green' ? 'green' : 'red'}>
+                {p.is_callahan ? 'CAL' : 'GOAL'} {p.scoring_team === 'green' ? 'TURTLE' : 'DRAGON'}
+              </AdminChip>
+            </div>
+            {scorerName && (
+              <div className="font-sans text-[11px] font-medium text-ink-500">
+                {p.is_callahan ? <span className="mr-0.5">⚡</span> : null}
+                <span className="font-extrabold text-ink-900">G</span> {scorerName}
+                {assistName && (
+                  <>
+                    <span className="mx-1">·</span>
+                    <span className="font-extrabold text-ink-900">A</span> {assistName}
+                  </>
+                )}
+                {p.is_callahan === 1 && throwerName && (
+                  <>
+                    <span className="mx-1">·</span>
+                    <span className="font-extrabold text-ink-900">TA</span> {throwerName}
+                  </>
+                )}
+              </div>
+            )}
+          </button>
+        );
+      })}
       <AdminButton variant="ghost" onClick={onPopLast}>Làm lại điểm cuối</AdminButton>
     </div>
   );
