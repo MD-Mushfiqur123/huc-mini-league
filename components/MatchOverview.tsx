@@ -19,12 +19,15 @@ type Props = {
 };
 
 export default function MatchOverview({ matchday, match, roster }: Props) {
+  const isCompleted = match.status === 'completed';
   const gs = match.green_score ?? 0;
   const rs = match.red_score ?? 0;
-  const greenWon = match.status === 'completed' && gs > rs;
-  const redWon   = match.status === 'completed' && rs > gs;
+  const gsForCalc = isCompleted ? gs : 0;
+  const rsForCalc = isCompleted ? rs : 0;
+  const greenWon = isCompleted && gs > rs;
+  const redWon   = isCompleted && rs > gs;
 
-  const mvp = match.status === 'completed'
+  const mvp = isCompleted
     ? deriveMatchMvp(
         roster.map(r => ({
           player_id: r.player_id, gender: r.gender, team: r.team,
@@ -58,10 +61,10 @@ export default function MatchOverview({ matchday, match, roster }: Props) {
 
       <div className="flex flex-col gap-4 md:flex-row">
         <div className="md:flex-1">
-          <TeamTable label="TURTLE" bg="bg-green-500" textColor="text-ink-900" roster={roster.filter(r => r.team === 'green')} matchScores={{ team: gs, opp: rs }} mvpId={mvp?.player_id ?? null} />
+          <TeamTable label="TURTLE" bg="bg-green-500" textColor="text-ink-900" roster={roster.filter(r => r.team === 'green')} matchScores={{ team: gsForCalc, opp: rsForCalc }} mvpId={mvp?.player_id ?? null} />
         </div>
         <div className="md:flex-1">
-          <TeamTable label="DRAGON" bg="bg-red-500"   textColor="text-white"   roster={roster.filter(r => r.team === 'red')}   matchScores={{ team: rs, opp: gs }} mvpId={mvp?.player_id ?? null} />
+          <TeamTable label="DRAGON" bg="bg-red-500"   textColor="text-white"   roster={roster.filter(r => r.team === 'red')}   matchScores={{ team: rsForCalc, opp: gsForCalc }} mvpId={mvp?.player_id ?? null} />
         </div>
       </div>
     </div>
