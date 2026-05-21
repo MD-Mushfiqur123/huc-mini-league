@@ -196,20 +196,6 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
   }
 
   if (phase.kind === 'IDLE') {
-    function openEdit(pointNumber: number) {
-      const p = points.find(x => x.point_number === pointNumber);
-      if (!p) return;
-      setPhase({
-        kind: 'ACTIVE_POINT',
-        lineGreen: p.participants_green,
-        lineRed:   p.participants_red,
-        participantsGreen: p.participants_green,
-        participantsRed:   p.participants_red,
-        tallies: structuredClone(p.tallies),
-        lastEvent: null,
-      });
-      setEditingPointNumber(pointNumber);
-    }
     const hasFailed = failedOps.length > 0;
     return (
       <div className="flex flex-col gap-4 px-4 py-5">
@@ -261,7 +247,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
             ✓ Đã kết thúc trận. Tỷ số {greenScore} – {redScore}.
           </div>
         )}
-        <History points={points} roster={initial.roster} onPopLast={() => { void popLast(initial.matchId, setPoints, setGreenScore, setRedScore); }} onEdit={openEdit} />
+        <History points={points} roster={initial.roster} onPopLast={() => { void popLast(initial.matchId, setPoints, setGreenScore, setRedScore); }} />
       </div>
     );
   }
@@ -760,7 +746,7 @@ function FailedOutboxBanner({
   );
 }
 
-function History({ points, roster, onPopLast, onEdit }: { points: CachedPoint[]; roster: RosterEntry[]; onPopLast: () => void; onEdit: (n: number) => void }) {
+function History({ points, roster, onPopLast }: { points: CachedPoint[]; roster: RosterEntry[]; onPopLast: () => void }) {
   if (points.length === 0) return null;
   return (
     <div className="flex flex-col gap-2">
@@ -773,10 +759,8 @@ function History({ points, roster, onPopLast, onEdit }: { points: CachedPoint[];
         const throwerName = nameOf(summary.callahanThrowerPid);
 
         return (
-          <button
+          <div
             key={p.point_number}
-            type="button"
-            onClick={() => onEdit(p.point_number)}
             className="flex flex-col gap-1 rounded-lg border border-ink-200 bg-white px-3 py-2 text-left"
           >
             <div className="flex items-center justify-between">
@@ -803,7 +787,7 @@ function History({ points, roster, onPopLast, onEdit }: { points: CachedPoint[];
                 )}
               </div>
             )}
-          </button>
+          </div>
         );
       })}
       <AdminButton variant="ghost" onClick={onPopLast}>Làm lại điểm cuối</AdminButton>
