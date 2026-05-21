@@ -199,27 +199,6 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     const hasFailed = failedOps.length > 0;
     return (
       <div className="flex flex-col gap-4 px-4 py-5">
-        <ScoreHeader green={greenScore} red={redScore} />
-        {hasFailed && (
-          <FailedOutboxBanner
-            failed={failedOps}
-            retrying={retrying}
-            onRetry={async () => {
-              setRetrying(true);
-              try {
-                await retryFailed(initial.matchId);
-                await refreshFailed();
-              } finally {
-                setRetrying(false);
-              }
-            }}
-          />
-        )}
-        {finishState !== 'done' && (
-          <AdminButton fullWidth size="lg" variant="primary" onClick={startLineSelect}>
-            Bắt đầu điểm {points.length + 1}
-          </AdminButton>
-        )}
         {points.length > 0 && finishState !== 'done' && (
           <AdminButton
             fullWidth
@@ -240,6 +219,27 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
               : hasFailed
                 ? 'Có điểm chưa lưu — không thể kết thúc'
                 : 'Kết thúc trận'}
+          </AdminButton>
+        )}
+        <ScoreHeader green={greenScore} red={redScore} />
+        {hasFailed && (
+          <FailedOutboxBanner
+            failed={failedOps}
+            retrying={retrying}
+            onRetry={async () => {
+              setRetrying(true);
+              try {
+                await retryFailed(initial.matchId);
+                await refreshFailed();
+              } finally {
+                setRetrying(false);
+              }
+            }}
+          />
+        )}
+        {finishState !== 'done' && (
+          <AdminButton fullWidth size="lg" variant="primary" onClick={startLineSelect}>
+            Bắt đầu điểm {points.length + 1}
           </AdminButton>
         )}
         {finishState === 'done' && (
@@ -527,10 +527,6 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       const t2 = applyTap(t1, thrower, 'ta', +1);
       setPhase({ ...bp.activePoint, tallies: t2, lastEvent: { pid: bp.defender, key: 'b', pair: { pid: thrower, key: 'ta' } } });
     };
-    const skip = () => {
-      const t1 = applyTap(bp.activePoint.tallies, bp.defender, 'b', +1);
-      setPhase({ ...bp.activePoint, tallies: t1, lastEvent: { pid: bp.defender, key: 'b' } });
-    };
 
     return (
       <div className="flex flex-col gap-3 px-4 py-5">
@@ -555,7 +551,6 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
             );
           })}
         </div>
-        <AdminButton fullWidth variant="ghost" onClick={skip}>Bỏ qua (không TA)</AdminButton>
         <AdminButton variant="ghost" onClick={() => setPhase(bp.activePoint)}>Quay lại điểm</AdminButton>
       </div>
     );
