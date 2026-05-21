@@ -30,7 +30,7 @@ Test single file: `npm test -- lib/__tests__/scoring.test.ts`. Test single name:
 
 Single long-lived branch: `main` (local + `origin/main`). No `master` branch — it does not exist locally or on remote. All work commits to `main`; PRs target `main`. Do not attempt to `git checkout master`, merge into `master`, or push to `master`.
 
-Docker: `ADMIN_PASSWORD=yourpass docker compose up --build`. Data persists in named volume `huc-data` → `/app/data/huc.db`. The `huc-league` service attaches to two networks: `default` (compose-managed) and external `web_network` (for reverse-proxy integration). Bring it up: `docker network create web_network` once before `docker compose up`, otherwise compose fails to attach.
+Docker: `cp .env.example .env.local` (set `ADMIN_PASSWORD`), then `docker compose up --build`. Compose loads container env via `env_file: .env.local`. Data persists in named volume `huc-data` → `/app/data/huc.db`. The `huc-league` service attaches to two networks: `default` (compose-managed) and external `web_network` (for reverse-proxy integration). Bring it up: `docker network create web_network` once before `docker compose up`, otherwise compose fails to attach.
 
 Commits in this repo must pass `-c commit.gpgsign=false` to `git commit` due to local signing server misconfig.
 

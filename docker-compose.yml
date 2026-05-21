@@ -7,8 +7,8 @@ services:
     init: true
     ports:
       - "3000:3000"
-    environment:
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD required}
+    env_file:
+      - .env.local
     volumes:
       - huc-data:/app/data
     networks:
