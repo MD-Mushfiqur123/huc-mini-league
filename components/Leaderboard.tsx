@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { RankChip, ScoreFormula } from './ui/tokens';
 import { formatScore } from '@/lib/scoring';
@@ -27,6 +27,41 @@ const HEAD_HEIGHT = 44;
 
 export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; season: string }) {
   const [sortKey, setSortKey] = useState<ColKey>('score');
+  const headerScrollRef = useRef<HTMLDivElement>(null);
+  const bodyScrollRef = useRef<HTMLDivElement>(null);
+  const bodyLeftPaneRef = useRef<HTMLDivElement>(null);
+  const [leftPaneWidth, setLeftPaneWidth] = useState<number | null>(null);
+
+  useEffect(() => {
+    const h = headerScrollRef.current;
+    const b = bodyScrollRef.current;
+    if (!h || !b) return;
+    let syncing = false;
+    const sync = (src: HTMLDivElement, dst: HTMLDivElement) => {
+      if (syncing) return;
+      syncing = true;
+      dst.scrollLeft = src.scrollLeft;
+      requestAnimationFrame(() => { syncing = false; });
+    };
+    const onH = () => sync(h, b);
+    const onB = () => sync(b, h);
+    h.addEventListener('scroll', onH, { passive: true });
+    b.addEventListener('scroll', onB, { passive: true });
+    return () => {
+      h.removeEventListener('scroll', onH);
+      b.removeEventListener('scroll', onB);
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = bodyLeftPaneRef.current;
+    if (!el) return;
+    const measure = () => setLeftPaneWidth(el.getBoundingClientRect().width);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const ranked: (RankedEntry & { lastRank?: number })[] = sortLeaderboard(rows).map(r => {
     const orig = rows.find(o => o.player_id === r.player_id);
@@ -41,7 +76,7 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
   const rightCols = `repeat(${COLS.length}, 40px)`;
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-[0_4px_0_var(--color-ink-900)]">
+    <section className="overflow-clip rounded-2xl border border-ink-200 bg-white shadow-[0_4px_0_var(--color-ink-900)]">
       <div className="flex items-end justify-between gap-4 border-b-2 border-ink-900 bg-green-500 px-5 py-4 md:px-6">
         <div>
           <div className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-900">{season} · HAT LEAGUE</div>
@@ -55,14 +90,28 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
         </div>
       </div>
 
-      <div className="flex">
-        <div className="shrink-0 border-r border-ink-200">
-          <div className="grid items-center gap-2 border-b border-ink-200 bg-green-050 px-5 font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500 md:px-6" style={{ gridTemplateColumns: leftCols, height: HEAD_HEIGHT }}>
+      <div className="sticky top-[68px] z-[5] flex border-b border-ink-200 bg-green-050">
+        <div className="shrink-0 border-r border-ink-200" style={{ width: leftPaneWidth ?? undefined }}>
+          <div className="grid items-center gap-2 px-5 font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500 md:px-6" style={{ gridTemplateColumns: leftCols, height: HEAD_HEIGHT }}>
             <div>#</div>
             <MovementColHeader />
             <div>Đĩa thủ</div>
             <ScoreColHeader active={sortKey === 'score'} onClick={() => setSortKey('score')} />
           </div>
+        </div>
+        <div ref={headerScrollRef} className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain md:overflow-x-clip [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
+          <div style={{ minWidth: 'fit-content' }}>
+            <div className="grid items-center gap-2 px-3 font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500" style={{ gridTemplateColumns: rightCols, height: HEAD_HEIGHT }}>
+              {COLS.map(c => (
+                <ColHeader key={c.key} col={c} active={sortKey === c.key} onClick={() => setSortKey(c.key as ColKey)} />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex">
+        <div ref={bodyLeftPaneRef} className="shrink-0 border-r border-ink-200">
           {sorted.map((p, i) => {
             const rank = i + 1;
             const delta = p.lastRank !== undefined ? p.lastRank - rank : 0;
@@ -83,13 +132,8 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
           })}
         </div>
 
-        <div className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain">
+        <div ref={bodyScrollRef} className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain md:overflow-x-clip">
           <div style={{ minWidth: 'fit-content' }}>
-            <div className="grid items-center gap-2 border-b border-ink-200 bg-green-050 px-3 font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500" style={{ gridTemplateColumns: rightCols, height: HEAD_HEIGHT }}>
-              {COLS.map(c => (
-                <ColHeader key={c.key} col={c} active={sortKey === c.key} onClick={() => setSortKey(c.key as ColKey)} />
-              ))}
-            </div>
             {sorted.map((p, i) => {
               const rank = i + 1;
               const rowBg = rank <= 3 ? 'bg-green-050' : 'bg-white';
