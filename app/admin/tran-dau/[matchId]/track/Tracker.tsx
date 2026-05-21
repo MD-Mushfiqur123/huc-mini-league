@@ -40,6 +40,7 @@ type Phase =
   | { kind: 'LINE_SELECT'; green: string[]; red: string[] }
   | ActivePoint
   | { kind: 'GOAL_PROMPT'; scorer: string; activePoint: ActivePoint }
+  | { kind: 'CALLAHAN_PROMPT'; scorer: string; scorerTeam: 'green' | 'red'; activePoint: ActivePoint }
   | { kind: 'ASSIST_PROMPT'; assister: string; activePoint: ActivePoint }
   | { kind: 'BLOCK_PROMPT'; defender: string; activePoint: ActivePoint }
   | { kind: 'THROWAWAY_PROMPT'; thrower: string; activePoint: ActivePoint };
@@ -439,8 +440,53 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
             );
           })}
         </div>
-        <AdminButton fullWidth variant="danger" onClick={() => commit(null, true)}>⚡ Callahan</AdminButton>
+        <AdminButton
+          fullWidth
+          variant="danger"
+          onClick={() => setPhase({ kind: 'CALLAHAN_PROMPT', scorer: gp.scorer, scorerTeam, activePoint: gp.activePoint })}
+        >
+          ⚡ Callahan
+        </AdminButton>
         <AdminButton variant="ghost" onClick={() => setPhase(gp.activePoint)}>Quay lại điểm</AdminButton>
+      </div>
+    );
+  }
+
+  if (phase.kind === 'CALLAHAN_PROMPT') {
+    const cp = phase;
+    const opposingLine = cp.scorerTeam === 'green' ? cp.activePoint.lineRed : cp.activePoint.lineGreen;
+    const scorerName = initial.roster.find(r => r.player_id === cp.scorer)?.name ?? cp.scorer;
+
+    const pickThrower = (thrower: string) => {
+      const withTA = applyTap(cp.activePoint.tallies, thrower, 'ta', +1);
+      const apWithTA: ActivePoint = { ...cp.activePoint, tallies: withTA };
+      commitPoint(apWithTA, cp.scorer, cp.scorerTeam, null, true);
+    };
+
+    return (
+      <div className="flex flex-col gap-3 px-4 py-5">
+        <ScoreHeader green={greenScore} red={redScore} />
+        <div className="rounded-xl border-2 border-ink-900 bg-yellow-500 px-4 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
+          <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">CALLAHAN</span>
+          <div className="font-display text-xl font-black italic">{scorerName} ({cp.scorerTeam === 'green' ? 'TURTLE' : 'DRAGON'})</div>
+        </div>
+        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">Ai mất đĩa?</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {opposingLine.map(pid => {
+            const name = initial.roster.find(r => r.player_id === pid)?.name ?? pid;
+            return (
+              <button
+                key={pid}
+                type="button"
+                onClick={() => pickThrower(pid)}
+                className="rounded-xl border-2 border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]"
+              >
+                {name}
+              </button>
+            );
+          })}
+        </div>
+        <AdminButton variant="ghost" onClick={() => setPhase(cp.activePoint)}>Quay lại điểm</AdminButton>
       </div>
     );
   }
