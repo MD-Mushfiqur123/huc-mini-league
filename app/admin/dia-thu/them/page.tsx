@@ -53,7 +53,8 @@ export default function AddPlayerPage() {
         router.push('/admin/dia-thu');
         router.refresh();
       } else {
-        setMsg({ text: 'Lỗi khi lưu. Thử lại nhé.', tone: 'error' });
+        const body = await res.json().catch(() => null) as { error?: string } | null;
+        setMsg({ text: body?.error ?? 'Lỗi khi lưu. Thử lại nhé.', tone: 'error' });
       }
     });
   }

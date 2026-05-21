@@ -1,14 +1,21 @@
 import { notFound, redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/auth';
-import { getPlayer, upsertPlayer } from '@/lib/db';
+import { getPlayer, upsertPlayer, DuplicatePlayerNameError } from '@/lib/db';
 import { SectionHead, AdminButton, AdminField } from '@/components/admin/AdminShell';
 import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
 
-export default async function EditPlayerPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditPlayerPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ err?: string; taken?: string }>;
+}) {
   await requireAdmin();
   const { id } = await params;
+  const { err, taken } = await searchParams;
   const player = getPlayer(id);
   if (!player) notFound();
 
@@ -21,7 +28,14 @@ export default async function EditPlayerPage({ params }: { params: Promise<{ id:
     const number = numberRaw ? Number(numberRaw) : null;
     const gender = formData.get('gender') === 'female' ? 'female' : 'male';
     if (!name) return;
-    upsertPlayer({ id, name, gender, role, number });
+    try {
+      upsertPlayer({ id, name, gender, role, number });
+    } catch (e) {
+      if (e instanceof DuplicatePlayerNameError) {
+        redirect(`/admin/dia-thu/${id}/sua?err=name-taken&taken=${encodeURIComponent(name)}`);
+      }
+      throw e;
+    }
     redirect(`/admin/dia-thu/${id}/sua`);
   }
 
@@ -32,6 +46,12 @@ export default async function EditPlayerPage({ params }: { params: Promise<{ id:
         Đĩa thủ
       </Link>
       <SectionHead eyebrow={player.gender === 'female' ? 'NỮ' : 'NAM'} title={player.name} />
+
+      {err === 'name-taken' && (
+        <div className="mt-3 rounded-lg border border-red-700 bg-red-100 px-3.5 py-2.5 font-sans text-[13px] font-bold text-red-700">
+          Tên &ldquo;{taken ?? ''}&rdquo; đã tồn tại. Chọn tên khác.
+        </div>
+      )}
 
       <form action={save} className="mt-4 flex max-w-xl flex-col gap-4">
         <AdminField label="TÊN" name="name" defaultValue={player.name} />

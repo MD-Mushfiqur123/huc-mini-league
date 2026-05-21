@@ -106,6 +106,27 @@ function initSchema(db: Database.Database) {
   addColumnIfMissing(db, 'matches', 'has_point_log', 'INTEGER NOT NULL DEFAULT 0');
   migrateSeasonsV1toV2(db);
   migrateMatchdaysV1toV2(db);
+  ensurePlayerNameUniqueIndex(db);
+}
+
+function ensurePlayerNameUniqueIndex(db: Database.Database) {
+  const dups = db.prepare(
+    `SELECT name COLLATE NOCASE AS k, COUNT(*) AS n FROM players GROUP BY k HAVING n > 1`
+  ).all() as Array<{ k: string; n: number }>;
+  if (dups.length > 0) {
+    console.warn(
+      `[huc] skip players.name unique index — duplicate names exist: ${dups.map(d => `${d.k}(${d.n})`).join(', ')}`
+    );
+    return;
+  }
+  db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_players_name_unique ON players(name COLLATE NOCASE)`);
+}
+
+export class DuplicatePlayerNameError extends Error {
+  constructor(public readonly name: string) {
+    super(`Player name already exists: ${name}`);
+    this.name = 'DuplicatePlayerNameError';
+  }
 }
 
 function addColumnIfMissing(db: Database.Database, table: string, column: string, defSql: string) {
@@ -300,16 +321,27 @@ export function getPlayer(id: string): Player | null {
 export function upsertPlayer(p: Omit<Player, 'id'> & { id?: string }): Player {
   const db = getDb();
   const id = p.id || slugifyName(p.name);
-  db.prepare(`
-    INSERT INTO players (id, name, gender, role, number)
-    VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET name=excluded.name, gender=excluded.gender, role=excluded.role, number=excluded.number
-  `).run(id, p.name, p.gender, p.role, p.number ?? null);
+  const clash = db.prepare(
+    `SELECT id FROM players WHERE name = ? COLLATE NOCASE AND id <> ?`
+  ).get(p.name, id) as { id: string } | undefined;
+  if (clash) throw new DuplicatePlayerNameError(p.name);
+  try {
+    db.prepare(`
+      INSERT INTO players (id, name, gender, role, number)
+      VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET name=excluded.name, gender=excluded.gender, role=excluded.role, number=excluded.number
+    `).run(id, p.name, p.gender, p.role, p.number ?? null);
+  } catch (e) {
+    if (e instanceof Error && /UNIQUE constraint failed: .*players.*name/i.test(e.message)) {
+      throw new DuplicatePlayerNameError(p.name);
+    }
+    throw e;
+  }
   return db.prepare('SELECT * FROM players WHERE id = ?').get(id) as Player;
 }
 
 export function findPlayerByName(name: string): Player | null {
-  return getDb().prepare('SELECT * FROM players WHERE name = ?').get(name) as Player | null;
+  return getDb().prepare('SELECT * FROM players WHERE name = ? COLLATE NOCASE').get(name) as Player | null;
 }
 
 function slugifyName(name: string): string {
