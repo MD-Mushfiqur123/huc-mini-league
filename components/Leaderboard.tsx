@@ -313,3 +313,40 @@ function ColHeader({ col }: { col: (typeof COLS)[number] }) {
     </div>
   );
 }
+
+function MobileColHeader({
+  label,
+  align,
+  modalTitle,
+  modalBody,
+}: {
+  label: React.ReactNode;
+  align: 'left' | 'center' | 'right';
+  modalTitle: string;
+  modalBody: React.ReactNode;
+}) {
+  const tip = useInfoTooltip();
+  function handleClick(e: React.MouseEvent) {
+    e.stopPropagation();
+    tip.openMobile(e);
+  }
+  const justify = align === 'left' ? 'justify-start' : align === 'center' ? 'justify-center' : 'justify-end';
+  const textAlign = align === 'left' ? 'text-left' : align === 'center' ? 'text-center' : 'text-right';
+  return (
+    <div className={`flex items-center ${justify}`}>
+      <button
+        type="button"
+        onClick={handleClick}
+        aria-label={modalTitle}
+        className={`cursor-pointer border-0 bg-transparent p-0 font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500 outline-none ${textAlign}`}
+      >
+        {label}
+      </button>
+      {tip.mobileOpen && (
+        <MobileInfoModal title={modalTitle} onClose={tip.closeMobile}>
+          {modalBody}
+        </MobileInfoModal>
+      )}
+    </div>
+  );
+}
