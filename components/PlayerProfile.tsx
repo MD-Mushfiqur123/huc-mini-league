@@ -52,6 +52,7 @@ export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; l
       <section>
         <div className="mb-3">
           <h2 className="m-0 font-display text-2xl font-black italic tracking-tight md:text-3xl">Cả mùa.</h2>
+          <p className="mt-1 font-sans text-[13px] font-semibold text-ink-500">avg tính trên số trận</p>
         </div>
         <div className="grid grid-cols-3 gap-3 rounded-xl border border-ink-200 bg-white p-5 shadow-[0_4px_0_var(--color-ink-900)] md:p-6">
           <SeasonTile label="Wins"    value={totals.w}   meta={percent(totals.w, totals.matches_played)}   accent="text-green-700" />
@@ -60,7 +61,7 @@ export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; l
           <SeasonTile label="Goals"   value={totals.g}   meta={`${perGame(totals.g)} avg`}   accent="text-green-700" />
           <SeasonTile label="Assists" value={totals.a}   meta={`${perGame(totals.a)} avg`} />
           <SeasonTile label="Blocks"  value={totals.b}   meta={`${perGame(totals.b)} avg`} />
-          <SeasonTile label="TA"      value={totals.ta}  meta={`${perGame(totals.ta)} avg`}  accent={totals.ta > 8 ? 'text-red-500' : undefined} />
+          <SeasonTile label="Throwaways" value={totals.ta}  meta={`${perGame(totals.ta)} avg`}  accent={totals.ta > 8 ? 'text-red-500' : undefined} />
           <SeasonTile label="Stalled" value={totals.stl} meta={`${perGame(totals.stl)} avg`} accent={totals.stl > 2 ? 'text-red-500' : undefined} />
           <SeasonTile label="Drops"   value={totals.d}   meta={`${perGame(totals.d)} avg`}   accent={totals.d > 6 ? 'text-red-500' : undefined} />
         </div>
