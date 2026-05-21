@@ -105,12 +105,12 @@ function SeasonTile({ label, value, meta, accent }: { label: string; value: numb
 }
 
 function Sparkline({ pts }: { pts: { week: number; val: number }[] }) {
-  const W = 800, H = 120, padX = 14, padY = 18;
-  const w = W - padX * 2, h = H - padY * 2;
+  const W = 800, H = 128, padX = 14, padTop = 28, padBottom = 22;
+  const w = W - padX * 2, h = H - padTop - padBottom;
   const ymin = Math.min(...pts.map(p => p.val), 0);
   const ymax = Math.max(...pts.map(p => p.val), 0.5);
   const range = Math.max(ymax - ymin, 0.0001);
-  const yFor = (val: number) => padY + h - ((val - ymin) / range) * h;
+  const yFor = (val: number) => padTop + h - ((val - ymin) / range) * h;
   const zeroY = yFor(0);
   const dots = pts.map((p, i) => ({
     x: padX + (pts.length === 1 ? w / 2 : (i / (pts.length - 1)) * w),
