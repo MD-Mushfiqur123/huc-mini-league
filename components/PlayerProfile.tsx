@@ -50,9 +50,11 @@ export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; l
       </section>
 
       <section>
-        <div className="mb-3">
-          <h2 className="m-0 font-display text-2xl font-black italic tracking-tight md:text-3xl">Cả mùa.</h2>
-          <p className="mt-1 font-sans text-[13px] font-semibold text-ink-500">avg tính trên số trận</p>
+        <div className="mb-3.5 flex flex-wrap items-baseline gap-3">
+          <h2 className="m-0 font-display text-2xl font-black italic tracking-tight md:text-3xl">
+            Cả mùa<span className="text-green-500">.</span>
+          </h2>
+          <span className="font-sans text-[13px] font-semibold text-ink-500">avg tính trên số trận</span>
         </div>
         <div className="grid grid-cols-3 gap-3 rounded-xl border border-ink-200 bg-white p-5 shadow-[0_4px_0_var(--color-ink-900)] md:p-6">
           <SeasonTile label="Wins"    value={totals.w}   meta={percent(totals.w, totals.matches_played)}   accent="text-green-700" />
@@ -68,14 +70,16 @@ export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; l
       </section>
 
       {weeklyScores.length > 0 && peakWeek && (
-        <section className="rounded-xl border border-ink-200 bg-white p-5 shadow-[0_4px_0_var(--color-ink-900)] md:p-6">
-          <div className="mb-3.5">
-            <Eyebrow>ĐIỂM HÀNG TUẦN</Eyebrow>
-            <div className="mt-1 font-sans text-[13px] font-semibold text-ink-500">
-              Đỉnh cao: tuần {peakWeek.week} · {formatScore(peakWeek.val)} điểm
-            </div>
+        <section>
+          <div className="mb-3.5 flex flex-wrap items-baseline gap-3">
+            <h2 className="m-0 font-display text-2xl font-black italic tracking-tight md:text-3xl">
+              Điểm hàng tuần<span className="text-green-500">.</span>
+            </h2>
+            <span className="font-sans text-[13px] font-semibold text-ink-500">Đỉnh cao: tuần {peakWeek.week} · {formatScore(peakWeek.val)} điểm</span>
           </div>
-          <Sparkline pts={weeklyScores} />
+          <div className="rounded-xl border border-ink-200 bg-white p-5 shadow-[0_4px_0_var(--color-ink-900)] md:p-6">
+            <Sparkline pts={weeklyScores} />
+          </div>
         </section>
       )}
 
