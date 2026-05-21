@@ -141,7 +141,12 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
         </div>
       </div>
 
-      <div className="sticky top-[68px] z-[5] flex border-b border-ink-200 bg-green-050">
+      <div className="md:hidden">
+        {mobileHeader}
+        {mobileBody}
+      </div>
+
+      <div className="sticky top-[68px] z-[5] hidden border-b border-ink-200 bg-green-050 md:flex">
         <div className="shrink-0 border-r border-ink-200" style={{ width: leftPaneWidth ?? undefined }}>
           <div className="grid items-center gap-2 px-5 font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500 md:px-6" style={{ gridTemplateColumns: leftCols, height: HEAD_HEIGHT }}>
             <div>#</div>
@@ -161,7 +166,7 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
         </div>
       </div>
 
-      <div className="flex">
+      <div className="hidden md:flex">
         <div ref={bodyLeftPaneRef} className="shrink-0 border-r border-ink-200">
           {sorted.map((p, i) => {
             const rank = i + 1;
