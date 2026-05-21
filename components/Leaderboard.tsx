@@ -383,6 +383,7 @@ function MobileColHeader({
 }) {
   const tip = useInfoTooltip();
   function handleClick(e: React.MouseEvent) {
+    if (isDesktopViewport()) return;
     e.stopPropagation();
     tip.openMobile(e);
   }
