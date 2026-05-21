@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HUC Mini League
 
-## Getting Started
+Season manager for the Hanoi Ultimate Club 5v5 hat-format Ultimate Frisbee league. Tracks players, weekly matchdays, per-match stats, leaderboard ranking, and a live offline-first event tracker.
 
-First, run the development server:
+## Stack
+
+- Next.js 16 (App Router, Turbopack, standalone output)
+- SQLite via `better-sqlite3`
+- Tailwind CSS v4 with project `@theme` tokens
+- Dexie (IndexedDB) for the offline live tracker
+- Vitest for unit tests
+- Vietnamese UI strings throughout
+
+## Getting started
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000>.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The dev server creates `data/huc.db` on first request and seeds it with demo data.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Scripts
 
-## Learn More
+```bash
+npm run dev          # dev server (Turbopack)
+npm run build        # production build (standalone)
+npm start            # run built server
+npm test             # vitest run
+npm run test:watch   # vitest watch
+npm run lint         # eslint
+npm run icons        # regenerate PWA icons from public/assets/turtle-logo.svg
+npm run seed:e2e     # wipe data/huc.db* and reseed a clean 5-week season
+npx tsc --noEmit     # type-check only
+```
 
-To learn more about Next.js, take a look at the following resources:
+`seed:e2e` is destructive — it deletes `data/huc.db`, `huc.db-wal`, `huc.db-shm` before reseeding. Use only against fixtures.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Score formula
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+Score = PD/2 + G + A + B − (TA + D)/2 − STL + 2C
+```
 
-## Deploy on Vercel
+`C` is callahans. `PD` is point differential (team score minus opponent score). `STL` is subtracted on purpose. The canonical implementation lives in `lib/scoring.ts`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Data model
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`seasons` → `matchdays` (week_number) → `matches` (games per week) → `player_match` (per-match stat counters). Schema in `lib/db.ts:initSchema`. MVP is derived on read, not stored. Team colours are stored as `'green' | 'red'` but rendered as `TURTLE` / `DRAGON` in the UI.
+
+See `CLAUDE.md` and `AGENTS.md` for the full design notes (tiebreakers, status state machines, season config rules, offline-tracker internals).
+
+## Admin portal
+
+`/admin/*` is gated by `proxy.ts` (Next 16 renamed `middleware.ts`). Cookie `huc_admin=ok` required; password read from `ADMIN_PASSWORD` env (default `huc2026` — change for any non-local use). Login at `/admin/login`.
+
+## Directory layout
+
+```
+app/              # Next.js App Router routes (public + /admin)
+components/       # Shared React components
+lib/              # DB, scoring, leaderboard, MVP, date helpers
+lib/idb/          # Dexie schema + offline outbox
+scripts/          # seed scripts
+docs/superpowers/ # design specs + implementation plans
+public/           # static assets, PWA icons, tracker service worker
+```
