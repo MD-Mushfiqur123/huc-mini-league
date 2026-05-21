@@ -49,6 +49,9 @@ class TrackerDb extends Dexie {
       outbox:      '++id, matchId, status, createdAt',
       serviceMeta: 'key',
     });
+    this.version(2).stores({
+      outbox: '++id, matchId, status, createdAt, [matchId+status]',
+    });
   }
 }
 
