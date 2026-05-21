@@ -31,8 +31,8 @@ export default function MatchOverview({ matchday, match, roster }: Props) {
     ? deriveMatchMvp(
         roster.map(r => ({
           player_id: r.player_id, gender: r.gender, team: r.team,
-          g: r.g, a: r.a, b: r.b, ta: r.ta, d: r.d, stl: r.stl, pp: r.pp,
-        })) as MatchPlayerRow[],
+          g: r.g, a: r.a, b: r.b, ta: r.ta, d: r.d, stl: r.stl, c: r.c, pp: r.pp,
+        })) satisfies MatchPlayerRow[],
         gs, rs,
       )
     : null;
