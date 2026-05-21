@@ -70,6 +70,62 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
   const leftCols = '36px 44px minmax(0,1fr) 64px';
   const rightCols = `repeat(${COLS.length}, 40px)`;
 
+  const mobileCols = '32px 28px minmax(0,1fr) auto 28px 28px 28px';
+
+  const mobileHeader = (
+    <div className="border-b border-ink-200 bg-green-050">
+      <div className="grid items-center gap-2 px-4" style={{ gridTemplateColumns: mobileCols, height: 36 }}>
+        <div className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500">#</div>
+        <MobileColHeader
+          label="±"
+          align="center"
+          modalTitle="Thay đổi hạng"
+          modalBody={<div className="font-sans text-[13px] font-medium leading-snug text-ink-700">Mức thay đổi hạng so với tuần trước. ▲ = lên, ▼ = tụt, — = giữ nguyên hoặc chưa có dữ liệu tuần trước.</div>}
+        />
+        <div className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500">Đĩa thủ</div>
+        <MobileColHeader label="ĐIỂM" align="right" modalTitle="Công thức điểm" modalBody={<ScoreFormula />} />
+        {(['g', 'a', 'b'] as const).map(key => {
+          const col = COLS.find(c => c.key === key)!;
+          return (
+            <MobileColHeader
+              key={key}
+              label={col.label}
+              align="right"
+              modalTitle={col.name}
+              modalBody={<div className="font-sans text-[13px] font-medium leading-snug text-ink-700">{col.desc}</div>}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const mobileBody = (
+    <div>
+      {sorted.map((p, i) => {
+        const rank = i + 1;
+        const delta = p.lastRank !== undefined ? p.lastRank - rank : 0;
+        const rowBg = rank <= 3 ? 'bg-green-050' : 'bg-white';
+        return (
+          <Link key={p.player_id} href={`/dia-thu/${p.player_id}`} className="block no-underline">
+            <div className={`grid cursor-pointer items-center gap-2 border-b border-ink-100 px-4 ${rowBg}`} style={{ gridTemplateColumns: mobileCols, height: 56 }}>
+              <div><RankChip rank={rank} /></div>
+              <RankMovement delta={delta} showDelta={p.lastRank !== undefined} />
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="truncate font-sans text-sm font-bold tracking-tight text-ink-900">{p.name}</span>
+                <span className="font-sans text-[10px] font-bold uppercase tracking-wider text-ink-500">{p.role}</span>
+              </div>
+              <div className={`text-right font-num text-[20px] font-black italic leading-none tabular-nums ${rank === 1 ? 'text-green-700' : 'text-ink-900'}`}>{formatScore(p.score)}</div>
+              <div className="text-right font-num text-[14px] font-bold tabular-nums text-ink-700">{p.g}</div>
+              <div className="text-right font-num text-[14px] font-bold tabular-nums text-ink-700">{p.a}</div>
+              <div className="text-right font-num text-[14px] font-bold tabular-nums text-ink-700">{p.b}</div>
+            </div>
+          </Link>
+        );
+      })}
+    </div>
+  );
+
   return (
     <section className="overflow-clip rounded-2xl border border-ink-200 bg-white shadow-[0_4px_0_var(--color-ink-900)]">
       <div className="flex items-end justify-between gap-4 border-b-2 border-ink-900 bg-green-500 px-5 py-4 md:px-6">
