@@ -13,16 +13,16 @@ export default function Footer() {
 
   return (
     <footer className="mt-8 border-t border-ink-200 bg-paper">
-      <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-center gap-2 px-4 py-5 md:px-6">
-        {socials.map(s => (
-          <a key={s.id} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} className="huc-social inline-flex items-center gap-1.5 rounded-full border-2 border-ink-900 bg-white px-3 py-1.5 pl-2.5 font-sans text-xs font-bold text-ink-900 no-underline shadow-[0_2px_0_var(--color-ink-900)]">
-            {s.icon}{s.label}
-          </a>
-        ))}
-      </div>
-      <div className="mx-auto flex max-w-[1240px] flex-col items-start gap-1 border-t border-dashed border-ink-200 px-4 pt-2.5 pb-5 font-sans text-[11px] font-medium text-ink-500 md:flex-row md:justify-between md:px-6">
-        <span>© 2026 HJKL Labs</span>
-        <span>Làm bằng ❤️ tại Hà Nội</span>
+      <div className="mx-auto flex max-w-[1240px] flex-col items-center gap-3 px-4 py-5 font-sans text-[11px] font-medium text-ink-500 md:flex-row md:justify-between md:gap-4 md:px-6">
+        <span className="order-2 md:order-1">© 2026 HJKL Labs</span>
+        <div className="order-1 flex flex-wrap items-center justify-center gap-2 md:order-2">
+          {socials.map(s => (
+            <a key={s.id} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} className="huc-social inline-flex items-center gap-1.5 rounded-full border-2 border-ink-900 bg-white px-3 py-1.5 pl-2.5 text-xs font-bold text-ink-900 no-underline shadow-[0_2px_0_var(--color-ink-900)]">
+              {s.icon}{s.label}
+            </a>
+          ))}
+        </div>
+        <span className="order-3">Làm bằng ❤️ tại Hà Nội</span>
       </div>
     </footer>
   );
