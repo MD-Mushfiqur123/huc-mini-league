@@ -20,13 +20,10 @@ const COLS = [
   { key: 'l',   label: 'L',   name: 'Losses',        desc: 'Số trận đội của đĩa thủ thua. Không cộng điểm.' },
 ] as const;
 
-type ColKey = (typeof COLS)[number]['key'] | 'score';
-
 const ROW_HEIGHT = 64;
 const HEAD_HEIGHT = 44;
 
 export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; season: string }) {
-  const [sortKey, setSortKey] = useState<ColKey>('score');
   const headerScrollRef = useRef<HTMLDivElement>(null);
   const bodyScrollRef = useRef<HTMLDivElement>(null);
   const bodyLeftPaneRef = useRef<HTMLDivElement>(null);
@@ -68,9 +65,7 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
     return { ...r, lastRank: orig?.lastRank };
   });
 
-  const sorted = sortKey === 'score'
-    ? ranked
-    : [...ranked].sort((a, b) => (b[sortKey as keyof RankedEntry] as number) - (a[sortKey as keyof RankedEntry] as number));
+  const sorted = ranked;
 
   const leftCols = '36px 44px minmax(0,1fr) 64px';
   const rightCols = `repeat(${COLS.length}, 40px)`;
@@ -96,14 +91,14 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
             <div>#</div>
             <MovementColHeader />
             <div>Đĩa thủ</div>
-            <ScoreColHeader active={sortKey === 'score'} onClick={() => setSortKey('score')} />
+            <ScoreColHeader />
           </div>
         </div>
         <div ref={headerScrollRef} className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain md:overflow-x-clip [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
           <div style={{ minWidth: 'fit-content' }}>
             <div className="grid items-center gap-2 px-3 font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500" style={{ gridTemplateColumns: rightCols, height: HEAD_HEIGHT }}>
               {COLS.map(c => (
-                <ColHeader key={c.key} col={c} active={sortKey === c.key} onClick={() => setSortKey(c.key as ColKey)} />
+                <ColHeader key={c.key} col={c} />
               ))}
             </div>
           </div>
@@ -120,7 +115,7 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
               <Link key={p.player_id} href={`/dia-thu/${p.player_id}`} className="block no-underline">
                 <div className={`huc-row grid cursor-pointer items-center gap-2 border-b border-ink-100 px-5 md:px-6 ${rowBg}`} style={{ gridTemplateColumns: leftCols, height: ROW_HEIGHT }}>
                   <div><RankChip rank={rank} /></div>
-                  <RankMovement delta={delta} showDelta={sortKey === 'score' && p.lastRank !== undefined} />
+                  <RankMovement delta={delta} showDelta={p.lastRank !== undefined} />
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <span className="truncate font-sans text-sm font-bold tracking-tight text-ink-900">{p.name}</span>
                     <span className="font-sans text-[10px] font-bold uppercase tracking-wider text-ink-500">{p.role}</span>
@@ -142,11 +137,10 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
                   <div className={`huc-row grid cursor-pointer items-center gap-2 border-b border-ink-100 px-3 ${rowBg}`} style={{ gridTemplateColumns: rightCols, height: ROW_HEIGHT }}>
                     {COLS.map(c => {
                       const v = (p as unknown as Record<string, number>)[c.key] ?? 0;
-                      const active = sortKey === c.key;
                       return (
                         <div
                           key={c.key}
-                          className={`text-right font-num tabular-nums ${active ? 'text-[17px] font-black italic text-green-700' : 'text-[15px] font-bold text-ink-700'}`}
+                          className="text-right font-num text-[15px] font-bold tabular-nums text-ink-700"
                         >{v}</div>
                       );
                     })}
@@ -265,21 +259,17 @@ function MovementColHeader() {
   );
 }
 
-function ScoreColHeader({ active, onClick }: { active: boolean; onClick: () => void }) {
+function ScoreColHeader() {
   const tip = useInfoTooltip();
   function handleClick(e: React.MouseEvent) {
-    if (isDesktopViewport()) {
-      onClick();
-      return;
-    }
+    if (isDesktopViewport()) return;
     e.stopPropagation();
     tip.openMobile(e);
   }
   return (
     <div ref={tip.ref} className="relative flex items-center justify-end" onMouseEnter={tip.show} onMouseLeave={tip.hide}>
-      <button onClick={handleClick} className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2 py-1 font-sans text-[10px] font-black tracking-wider ${active ? 'border-ink-900 bg-ink-900 text-yellow-500' : 'border-dashed border-ink-500 bg-transparent text-ink-900'}`}>
+      <button onClick={handleClick} className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-dashed border-ink-500 bg-transparent px-2 py-1 font-sans text-[10px] font-black tracking-wider text-ink-900">
         ĐIỂM
-        {active && <span className="text-[9px]">▼</span>}
       </button>
       {tip.coords && (
         <div className={TIP_PANEL} style={{ top: tip.coords.top, right: tip.coords.right }}>
@@ -296,20 +286,17 @@ function ScoreColHeader({ active, onClick }: { active: boolean; onClick: () => v
   );
 }
 
-function ColHeader({ col, active, onClick }: { col: (typeof COLS)[number]; active: boolean; onClick: () => void }) {
+function ColHeader({ col }: { col: (typeof COLS)[number] }) {
   const tip = useInfoTooltip();
   function handleClick(e: React.MouseEvent) {
-    if (isDesktopViewport()) {
-      onClick();
-      return;
-    }
+    if (isDesktopViewport()) return;
     e.stopPropagation();
     tip.openMobile(e);
   }
   return (
     <div ref={tip.ref} className="relative flex items-center justify-end" onMouseEnter={tip.show} onMouseLeave={tip.hide}>
-      <button onClick={handleClick} aria-label={col.name} className={`flex cursor-pointer items-center justify-end gap-1 rounded px-1.5 py-1 text-right font-sans text-[10px] tracking-wider ${active ? 'bg-ink-900 font-black text-yellow-500' : 'bg-transparent font-extrabold text-ink-500'}`}>
-        {col.label}{active && <span className="text-[9px]">▼</span>}
+      <button onClick={handleClick} aria-label={col.name} className="flex cursor-pointer items-center justify-end gap-1 rounded bg-transparent px-1.5 py-1 text-right font-sans text-[10px] font-extrabold tracking-wider text-ink-500">
+        {col.label}
       </button>
       {tip.coords && (
         <div className={TIP_PANEL} style={{ top: tip.coords.top, right: tip.coords.right }}>
