@@ -761,32 +761,32 @@ function History({ points, roster, onPopLast }: { points: CachedPoint[]; roster:
         return (
           <div
             key={p.point_number}
-            className="flex flex-col gap-1 rounded-lg border border-ink-200 bg-white px-3 py-2 text-left"
+            className="flex items-center gap-3 rounded-lg border border-ink-200 bg-white px-3 py-2 text-left"
           >
-            <div className="flex items-center justify-between">
-              <span className="font-sans text-[12px] font-bold text-ink-900">Điểm {p.point_number}</span>
-              <AdminChip variant={p.scoring_team === 'green' ? 'green' : 'red'}>
-                {p.is_callahan ? 'CAL' : 'GOAL'} {p.scoring_team === 'green' ? 'TURTLE' : 'DRAGON'}
-              </AdminChip>
+            <span className="font-sans text-[12px] font-bold text-ink-900 whitespace-nowrap">Điểm {p.point_number}</span>
+            <div className="min-w-0 flex-1 truncate font-sans text-[11px] font-medium text-ink-500">
+              {p.is_callahan ? <span className="mr-0.5">⚡</span> : null}
+              {scorerName && (
+                <>
+                  <span className="font-extrabold text-ink-900">G:</span> {scorerName}
+                </>
+              )}
+              {assistName && (
+                <>
+                  <span className="mx-1">-</span>
+                  <span className="font-extrabold text-ink-900">A:</span> {assistName}
+                </>
+              )}
+              {p.is_callahan === 1 && throwerName && (
+                <>
+                  <span className="mx-1">-</span>
+                  <span className="font-extrabold text-ink-900">TA:</span> {throwerName}
+                </>
+              )}
             </div>
-            {scorerName && (
-              <div className="font-sans text-[11px] font-medium text-ink-500">
-                {p.is_callahan ? <span className="mr-0.5">⚡</span> : null}
-                <span className="font-extrabold text-ink-900">G</span> {scorerName}
-                {assistName && (
-                  <>
-                    <span className="mx-1">·</span>
-                    <span className="font-extrabold text-ink-900">A</span> {assistName}
-                  </>
-                )}
-                {p.is_callahan === 1 && throwerName && (
-                  <>
-                    <span className="mx-1">·</span>
-                    <span className="font-extrabold text-ink-900">TA</span> {throwerName}
-                  </>
-                )}
-              </div>
-            )}
+            <AdminChip variant={p.scoring_team === 'green' ? 'green' : 'red'}>
+              {p.is_callahan ? 'CAL' : 'GOAL'} {p.scoring_team === 'green' ? 'TURTLE' : 'DRAGON'}
+            </AdminChip>
           </div>
         );
       })}
