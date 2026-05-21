@@ -4,15 +4,21 @@ services:
     image: huc-league:latest
     container_name: huc-league
     restart: unless-stopped
+    init: true
     ports:
       - "3000:3000"
     environment:
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-huc2026}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD required}
     volumes:
       - huc-data:/app/data
     networks:
       - default
       - web_network
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   huc-data:
