@@ -76,6 +76,8 @@ Stat field `ta` (throwaways) replaced earlier `t`. CSV uploads accept either via
 
 Schema lives in `lib/db.ts:initSchema`. DB at `data/huc.db`. Seed via `seedIfEmpty()` from `lib/seed.ts` invoked on first page load.
 
+**Player name uniqueness**: `players.name` is enforced unique case-insensitively via `idx_players_name_unique` (NOCASE) created in `initSchema`. `upsertPlayer` pre-checks for clashes and throws `DuplicatePlayerNameError` (exported from `lib/db.ts`). `POST /api/players` catches it and returns HTTP 409 with a Vietnamese message; the admin edit page redirects with `?err=name-taken&taken=…` and renders a banner. `findPlayerByName` is also `COLLATE NOCASE`. If existing data already contains duplicates, `ensurePlayerNameUniqueIndex` skips index creation and logs a warning instead of failing schema init — admin must rename via DB before the index is enforced.
+
 ## Season config (preparation phase + lock)
 
 Season lifecycle is `draft → active → archived`. Three config fields are admin-editable while `status='draft'`: `total_weeks`, `games_per_week`, `planned_start_date`. Once `activateSeason(id)` flips to `'active'`, all writes to those columns must go through `updateDraftSeason`, which throws on non-draft rows. `number` is auto-assigned (`MAX(number)+1`) at draft creation. `planned_start_date` column + API still exist for back-compat but the UI surface was removed from `SeasonDraftForm` and `mua-giai/[seasonId]/page.tsx` — treat it as a vestigial field. Admin edits happen via `SeasonDraftForm` in `app/admin/mua-giai/[seasonId]/`.
@@ -135,19 +137,27 @@ Two-tier responsive: mobile-first, `md:` = desktop. Public uses `BottomTabBar` m
 
 ## Leaderboard tooltips
 
-Every column header (left pane: `±`, `ĐIỂM`; right pane: G/A/B/Dr/TA/STL/PP/W/L) uses the `useInfoTooltip` hook in `components/Leaderboard.tsx`. The label *is* the button — no separate ⓘ icon. Two surfaces from the same state:
-- Desktop (`md:` ≥ 768px): `onMouseEnter` on the wrapper shows a `position: fixed` panel anchored via `getBoundingClientRect` to escape the right pane's `overflow-x-auto`. Panel is `hidden md:block`. Click sorts.
-- Mobile: same label button — viewport check via `isDesktopViewport()` (matchMedia `(min-width: 48rem)`) routes the click. Mobile tap opens a centered `MobileInfoModal` with dimmed backdrop instead of sorting. Right-anchored panels get clipped by narrow viewports, so the modal is required.
+Every column header uses the `useInfoTooltip` hook in `components/Leaderboard.tsx`. The label *is* the button — no separate ⓘ icon. Headers are info surfaces only — **column sorting was removed** from both viewports; the list always renders in canonical `sortLeaderboard` order. Two surfaces from the same state:
+- Desktop (`md:` ≥ 768px): `onMouseEnter` on the wrapper shows a `position: fixed` panel anchored via `getBoundingClientRect` to escape the right pane's `overflow-x-auto`. Panel is `hidden md:block`. Click is a no-op.
+- Mobile: same label button — viewport check via `isDesktopViewport()` (matchMedia `(min-width: 48rem)`) routes the click. Mobile tap opens a centered `MobileInfoModal` with dimmed backdrop. Right-anchored panels get clipped by narrow viewports, so the modal is required.
 
 When adding a new column, render its tooltip through `useInfoTooltip` — never the native `title` attribute.
 
 ## Leaderboard layout
 
-`components/Leaderboard.tsx` splits into two static panes joined by a single border:
+`components/Leaderboard.tsx` renders two branched trees inside one `<section>`, keyed on viewport via Tailwind `md:hidden` / `hidden md:flex`.
+
+**Desktop (≥768px)** — two static panes joined by a single border:
 - Left pane: rank / ± / name / score (statically positioned, no `sticky`)
 - Right pane: `overflow-x-auto` containing G/A/B/Dr/TA/STL/PP/W/L. Grid width is `repeat(COLS.length, 40px)` so adding/removing entries from the `COLS` array auto-resizes.
+- Sticky header (`top-[68px] z-[5]`); scroll-sync between header right-pane and body right-pane via paired refs + `useEffect`.
+- Row alignment maintained via fixed `height: 64px` per body row + `height: 44px` per header. Earlier sticky-column-in-grid approach was abandoned for jank reasons.
 
-Row alignment maintained via fixed `height: 64px` per body row + `height: 44px` per header. Earlier sticky-column-in-grid approach was abandoned for jank reasons.
+**Mobile (<768px)** — one flat 7-column grid per row: `#` / `±` / name+role / score / G / A / B. No horizontal scroll, no scroll-sync, header non-sticky. Row height 56px. Grid template `'32px 28px minmax(0,1fr) auto 28px 28px 28px'` lives in `mobileCols`. Mobile-only header helper `MobileColHeader` wraps a tap-to-open `MobileInfoModal` button; it has an `isDesktopViewport()` early-return so reuse outside `md:hidden` doesn't leak a hidden modal into the desktop tree.
+
+Both trees are always mounted in the DOM; only `display` differs. Acceptable at current league scale (~30 players → ~60 rows total).
+
+Design + plan: `docs/superpowers/specs/2026-05-21-mobile-leaderboard-design.md`, `docs/superpowers/plans/2026-05-21-mobile-leaderboard.md`.
 
 ## Optimistic updates pattern
 
