@@ -181,9 +181,8 @@ function WeekDeleteModal({
           </button>
           <button
             type="button"
-            disabled={isPending}
             onClick={onClose}
-            className="h-11 rounded-lg border-2 border-ink-900 bg-white px-4 font-sans text-sm font-extrabold uppercase tracking-wider text-ink-900 disabled:opacity-50"
+            className="h-11 rounded-lg border-2 border-ink-900 bg-white px-4 font-sans text-sm font-extrabold uppercase tracking-wider text-ink-900"
           >
             Quay lại
           </button>
