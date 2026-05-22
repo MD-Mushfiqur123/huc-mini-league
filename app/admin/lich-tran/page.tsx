@@ -34,7 +34,8 @@ export default async function SchedulePage() {
             <div
               aria-disabled="true"
               title={season ? `Mùa đã đủ ${season.total_weeks} tuần` : undefined}
-              className="flex h-[38px] w-[38px] cursor-not-allowed items-center justify-center rounded-full border-2 border-ink-300 bg-ink-100 text-ink-400"
+              aria-label={season ? `Mùa đã đủ ${season.total_weeks} tuần` : 'Không thể thêm tuần'}
+              className="flex h-[38px] w-[38px] cursor-not-allowed items-center justify-center rounded-full border-2 border-ink-300 bg-ink-100 text-ink-500"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
             </div>

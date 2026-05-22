@@ -20,7 +20,7 @@ export function ListRail({
             <div
               aria-disabled="true"
               title={add.disabledTitle}
-              className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border-2 border-ink-300 bg-ink-100 px-3 py-2.5 font-sans text-[13px] font-extrabold tracking-tight text-ink-400"
+              className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border-2 border-ink-300 bg-ink-100 px-3 py-2.5 font-sans text-[13px] font-extrabold tracking-tight text-ink-500"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
               {add.label}
