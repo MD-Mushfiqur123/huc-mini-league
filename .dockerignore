@@ -19,3 +19,7 @@ coverage
 *.tsbuildinfo
 next-env.d.ts
 .claude
+scripts/
+.claire/
+.claude/
+.superpowers/
