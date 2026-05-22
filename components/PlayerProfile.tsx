@@ -136,7 +136,16 @@ function Sparkline({ pts }: { pts: { week: number; val: number }[] }) {
         </clipPath>
       </defs>
       <line x1={padX} x2={W - padX} y1={zeroY} y2={zeroY} stroke="var(--color-ink-200)" strokeWidth="1" />
-      <path d={`${d} L ${dots[dots.length - 1].x} ${zeroY} L ${dots[0].x} ${zeroY} Z`} fill="rgba(116,187,1,0.18)" />
+      <path
+        d={`${d} L ${dots[dots.length - 1].x} ${zeroY} L ${dots[0].x} ${zeroY} Z`}
+        fill="rgba(116,187,1,0.18)"
+        clipPath={`url(#clipAbove-${uid})`}
+      />
+      <path
+        d={`${d} L ${dots[dots.length - 1].x} ${zeroY} L ${dots[0].x} ${zeroY} Z`}
+        fill="rgba(239,68,68,0.18)"
+        clipPath={`url(#clipBelow-${uid})`}
+      />
       <path d={d} fill="none" stroke="var(--color-green-700)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
       {dots.map((pt, i) => (
         <g key={i}>
