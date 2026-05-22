@@ -390,12 +390,15 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         tallies: applyTap(ap.tallies, pid, key, +1),
         lastEvent: { pid, key },
       });
+      bumpRecent(pid, key, +1);
     };
     const undoTap = () => {
       if (!ap.lastEvent) return;
       let nextTallies = applyTap(ap.tallies, ap.lastEvent.pid, ap.lastEvent.key, -1);
+      bumpRecent(ap.lastEvent.pid, ap.lastEvent.key, -1);
       if (ap.lastEvent.pair) {
         nextTallies = applyTap(nextTallies, ap.lastEvent.pair.pid, ap.lastEvent.pair.key, -1);
+        bumpRecent(ap.lastEvent.pair.pid, ap.lastEvent.pair.key, -1);
       }
       setPhase({
         ...ap,
@@ -553,6 +556,8 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     const pickThrower = (thrower: string) => {
       const t1 = applyTap(bp.activePoint.tallies, bp.defender, 'b', +1);
       const t2 = applyTap(t1, thrower, 'ta', +1);
+      bumpRecent(bp.defender, 'b', +1);
+      bumpRecent(thrower, 'ta', +1);
       setPhase({ ...bp.activePoint, tallies: t2, lastEvent: { pid: bp.defender, key: 'b', pair: { pid: thrower, key: 'ta' } } });
     };
 
@@ -593,10 +598,13 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     const pickDefender = (defender: string) => {
       const t1 = applyTap(tp.activePoint.tallies, tp.thrower, 'ta', +1);
       const t2 = applyTap(t1, defender, 'b', +1);
+      bumpRecent(tp.thrower, 'ta', +1);
+      bumpRecent(defender, 'b', +1);
       setPhase({ ...tp.activePoint, tallies: t2, lastEvent: { pid: tp.thrower, key: 'ta', pair: { pid: defender, key: 'b' } } });
     };
     const skip = () => {
       const t1 = applyTap(tp.activePoint.tallies, tp.thrower, 'ta', +1);
+      bumpRecent(tp.thrower, 'ta', +1);
       setPhase({ ...tp.activePoint, tallies: t1, lastEvent: { pid: tp.thrower, key: 'ta' } });
     };
 
