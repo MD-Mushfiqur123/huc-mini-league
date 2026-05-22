@@ -384,8 +384,20 @@ export function getMatchdays(seasonId: number): Matchday[] {
 }
 
 export function getNextWeekNumber(seasonId: number): number {
-  const row = getDb().prepare('SELECT MAX(week_number) AS max FROM matchdays WHERE season_id = ?').get(seasonId) as { max: number | null };
-  return (row.max ?? 0) + 1;
+  const season = getDb()
+    .prepare('SELECT total_weeks FROM seasons WHERE id = ?')
+    .get(seasonId) as { total_weeks: number } | undefined;
+  if (!season) throw new Error(`Season ${seasonId} not found`);
+
+  const rows = getDb()
+    .prepare('SELECT week_number FROM matchdays WHERE season_id = ? ORDER BY week_number ASC')
+    .all(seasonId) as Array<{ week_number: number }>;
+  const occupied = new Set(rows.map(r => r.week_number));
+
+  for (let candidate = 1; candidate <= season.total_weeks; candidate++) {
+    if (!occupied.has(candidate)) return candidate;
+  }
+  return season.total_weeks + 1;
 }
 
 export function getMatchday(id: number): Matchday | null {

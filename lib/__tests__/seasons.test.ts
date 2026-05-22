@@ -348,3 +348,67 @@ describe('createMatchdayWithMatches', () => {
     })).toThrow(/active/i);
   });
 });
+
+describe('getNextWeekNumber', () => {
+  async function setupActiveSeason(totalWeeks: number) {
+    const { createSeason, activateSeason } = await import('../db');
+    const s = createSeason({ total_weeks: totalWeeks, games_per_week: 2 });
+    activateSeason(s.id);
+    return s;
+  }
+
+  async function insertWeeks(seasonId: number, weekNumbers: number[]) {
+    const { createMatchdayWithMatches } = await import('../db');
+    for (const week_number of weekNumbers) {
+      createMatchdayWithMatches({
+        season_id: seasonId, week_number, date: '01/11/2026', time: '17:00', venue: 'Sân Hồ Tây', notes: null,
+      });
+    }
+  }
+
+  it('returns 1 for an empty season', async () => {
+    const { getNextWeekNumber } = await import('../db');
+    const s = await setupActiveSeason(5);
+    expect(getNextWeekNumber(s.id)).toBe(1);
+  });
+
+  it('returns MAX+1 when weeks are consecutive from 1', async () => {
+    const { getNextWeekNumber } = await import('../db');
+    const s = await setupActiveSeason(5);
+    await insertWeeks(s.id, [1, 2, 3]);
+    expect(getNextWeekNumber(s.id)).toBe(4);
+  });
+
+  it('returns the lowest missing week_number when a gap exists mid-range', async () => {
+    const { getNextWeekNumber } = await import('../db');
+    const s = await setupActiveSeason(5);
+    await insertWeeks(s.id, [1, 2, 4, 5]);
+    expect(getNextWeekNumber(s.id)).toBe(3);
+  });
+
+  it('returns 1 when week 1 is empty even if later weeks exist', async () => {
+    const { getNextWeekNumber } = await import('../db');
+    const s = await setupActiveSeason(5);
+    await insertWeeks(s.id, [2, 3]);
+    expect(getNextWeekNumber(s.id)).toBe(1);
+  });
+
+  it('returns the lowest of multiple gaps', async () => {
+    const { getNextWeekNumber } = await import('../db');
+    const s = await setupActiveSeason(5);
+    await insertWeeks(s.id, [1, 3, 5]);
+    expect(getNextWeekNumber(s.id)).toBe(2);
+  });
+
+  it('returns total_weeks + 1 as a sentinel when the season is full', async () => {
+    const { getNextWeekNumber } = await import('../db');
+    const s = await setupActiveSeason(5);
+    await insertWeeks(s.id, [1, 2, 3, 4, 5]);
+    expect(getNextWeekNumber(s.id)).toBe(6);
+  });
+
+  it('throws when the season does not exist', async () => {
+    const { getNextWeekNumber } = await import('../db');
+    expect(() => getNextWeekNumber(9999)).toThrow(/not found/i);
+  });
+});
