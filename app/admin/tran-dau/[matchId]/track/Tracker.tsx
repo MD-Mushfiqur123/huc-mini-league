@@ -910,7 +910,7 @@ function PlayerRows({
           ? (nameBump.delta === 1 ? 'huc-pulse-green' : 'huc-pulse-red')
           : '';
         return (
-          <div key={`${pid}:${nameBump?.nonce ?? 0}`} className="flex items-center gap-1 rounded-lg border border-ink-200 bg-white px-2 py-1.5">
+          <div key={pid} className="flex items-center gap-1 rounded-lg border border-ink-200 bg-white px-2 py-1.5">
             <button
               type="button"
               onClick={() => onSub(pid)}
@@ -919,7 +919,7 @@ function PlayerRows({
             >
               ↔
             </button>
-            <span className={`flex-1 truncate font-sans text-[12px] font-bold text-ink-900 rounded ${namePulseClass}`}>{name}</span>
+            <span key={`name:${nameBump?.nonce ?? 0}`} className={`flex-1 truncate font-sans text-[12px] font-bold text-ink-900 rounded ${namePulseClass}`}>{name}</span>
             {KEYS.map(({ k, label }) => {
               const bump = recentBumps[`${pid}:${k}`];
               const pulseClass = bump
