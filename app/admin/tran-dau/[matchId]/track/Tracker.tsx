@@ -479,10 +479,11 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         });
         return;
       }
-      // sub
+      // sub — pulse the player returning to the line (subbed-out being restored),
+      // since the subbed-in player's row unmounts on undo and would never render its pulse.
       const currentLine = last.team === 'green' ? ap.lineGreen : ap.lineRed;
-      const subbedInPid = currentLine.find(pid => !last.prevLine.includes(pid));
-      if (subbedInPid) bumpRecent(subbedInPid, 'name', -1);
+      const subbedOutPid = last.prevLine.find(pid => !currentLine.includes(pid));
+      if (subbedOutPid) bumpRecent(subbedOutPid, 'name', -1);
       if (last.team === 'green') {
         setPhase({
           ...ap,

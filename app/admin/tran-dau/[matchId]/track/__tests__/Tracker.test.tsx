@@ -230,7 +230,10 @@ describe('Tracker multi-step undo', () => {
 
     // Green Six is gone from the line (rolled back); Green One is restored
     expect(screen.queryByText('Green Six')).toBeNull();
-    expect(screen.getByText('Green One')).toBeInTheDocument();
+    const greenOneName = screen.getByText('Green One');
+    expect(greenOneName).toBeInTheDocument();
+    // Restored player carries red pulse (signals undo)
+    expect(greenOneName.className).toContain('huc-pulse-red');
   });
 
   it('multi-step undo peels events back to point start', async () => {
