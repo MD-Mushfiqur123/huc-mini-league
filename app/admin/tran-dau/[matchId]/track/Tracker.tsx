@@ -471,7 +471,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         <PlayerRows team="green" line={ap.lineGreen} tallies={ap.tallies} roster={initial.roster} onTap={tap} onSub={onSub} recentBumps={recentBumps} />
         <PlayerRows team="red"   line={ap.lineRed}   tallies={ap.tallies} roster={initial.roster} onTap={tap} onSub={onSub} recentBumps={recentBumps} />
         <div className="flex gap-2">
-          <AdminButton fullWidth variant="ghost" onClick={undoTap} disabled={ap.eventStack.length === 0}>Làm lại lần cuối</AdminButton>
+          <AdminButton fullWidth variant="ghost" onClick={undoTap} disabled={ap.eventStack.length === 0}>↶ Undo thao tác cuối</AdminButton>
         </div>
       </div>
     );
@@ -793,7 +793,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
           </>
         )}
         <div className="flex gap-2">
-          <AdminButton fullWidth variant="danger" onClick={onUndo}>Undo</AdminButton>
+          <AdminButton fullWidth variant="danger" onClick={onUndo}>↶ Undo</AdminButton>
           <AdminButton fullWidth variant="primary" onClick={onContinue}>Tiếp tục</AdminButton>
         </div>
       </div>

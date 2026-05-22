@@ -74,7 +74,7 @@ describe('Tracker REVIEW_POINT flow', () => {
     // REVIEW_POINT visible
     expect(screen.getByText(/Điểm 1 · Vừa ghi/)).toBeInTheDocument();
     expect(screen.getByText('Hỗ trợ: Green Two')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Undo$/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tiếp tục' })).toBeInTheDocument();
   });
 
@@ -101,7 +101,7 @@ describe('Tracker REVIEW_POINT flow', () => {
     await user.click(within(greenOneRow).getByRole('button', { name: /^G/ }));
     await user.click(screen.getByRole('button', { name: 'Green Two' }));
 
-    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await user.click(screen.getByRole('button', { name: /Undo$/ }));
 
     expect(screen.getByText(/Điểm 1 · Đang diễn/)).toBeInTheDocument();
     expect(screen.getByText('Green One')).toBeInTheDocument();
@@ -140,7 +140,7 @@ describe('Tracker cooldown lock', () => {
 
     const greenOneRow = screen.getByText('Green One').closest('div')!;
     await user.click(within(greenOneRow).getByRole('button', { name: /^Dr/ }));
-    await user.click(screen.getByRole('button', { name: /Làm lại lần cuối/ }));
+    await user.click(screen.getByRole('button', { name: /Undo thao tác cuối/ }));
     // Tally clears
     expect(within(greenOneRow).getByRole('button', { name: /^Dr$/ })).toBeInTheDocument();
 
@@ -173,13 +173,13 @@ describe('Tracker multi-step undo', () => {
     expect(within(greenTwoRow).getByRole('button', { name: /^STL 1$/ })).toBeInTheDocument();
 
     // Undo: should remove STL on Green Two
-    await user.click(screen.getByRole('button', { name: /Làm lại lần cuối/ }));
+    await user.click(screen.getByRole('button', { name: /Undo thao tác cuối/ }));
     expect(within(greenTwoRow).getByRole('button', { name: /^STL$/ })).toBeInTheDocument();
     // Dr on Green One still present
     expect(within(greenOneRow).getByRole('button', { name: /^Dr 1$/ })).toBeInTheDocument();
 
     // Undo again: should remove Dr on Green One
-    await user.click(screen.getByRole('button', { name: /Làm lại lần cuối/ }));
+    await user.click(screen.getByRole('button', { name: /Undo thao tác cuối/ }));
     expect(within(greenOneRow).getByRole('button', { name: /^Dr$/ })).toBeInTheDocument();
   });
 });
@@ -209,7 +209,7 @@ describe('Tracker pulse classes', () => {
 
     const greenOneRow = screen.getByText('Green One').closest('div')!;
     await user.click(within(greenOneRow).getByRole('button', { name: /^Dr/ }));
-    await user.click(screen.getByRole('button', { name: /Làm lại lần cuối/ }));
+    await user.click(screen.getByRole('button', { name: /Undo thao tác cuối/ }));
     const dCell = within(greenOneRow).getByRole('button', { name: /^Dr$/ });
     expect(dCell.className).toContain('huc-pulse-red');
   });
