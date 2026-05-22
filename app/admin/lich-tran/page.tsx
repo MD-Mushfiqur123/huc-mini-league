@@ -19,7 +19,7 @@ export default async function SchedulePage() {
       <div className="px-4 pt-5 lg:hidden">
         <div className="mb-4 flex items-end justify-between">
           <SectionHead
-            eyebrow={season ? `MÙA ${season.number} · ${past.length}/${season.total_weeks} TUẦN` : 'CHƯA CÓ MÙA'}
+            eyebrow={season ? `MÙA ${season.number} · ${matchdays.length}/${season.total_weeks} TUẦN ĐÃ TẠO` : 'CHƯA CÓ MÙA'}
             title="Lịch trận"
           />
           <Link
