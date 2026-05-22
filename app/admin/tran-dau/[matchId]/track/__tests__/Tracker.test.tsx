@@ -74,7 +74,7 @@ describe('Tracker REVIEW_POINT flow', () => {
     // REVIEW_POINT visible
     expect(screen.getByText(/Điểm 1 · Vừa ghi/)).toBeInTheDocument();
     expect(screen.getByText('Hỗ trợ: Green Two')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Hoàn tác' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tiếp tục' })).toBeInTheDocument();
   });
 
@@ -101,7 +101,7 @@ describe('Tracker REVIEW_POINT flow', () => {
     await user.click(within(greenOneRow).getByRole('button', { name: /^G/ }));
     await user.click(screen.getByRole('button', { name: 'Green Two' }));
 
-    await user.click(screen.getByRole('button', { name: 'Hoàn tác' }));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
 
     expect(screen.getByText(/Điểm 1 · Đang diễn/)).toBeInTheDocument();
     expect(screen.getByText('Green One')).toBeInTheDocument();

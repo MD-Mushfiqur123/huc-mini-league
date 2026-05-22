@@ -794,7 +794,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
           </>
         )}
         <div className="flex gap-2">
-          <AdminButton fullWidth variant="danger" onClick={onUndo}>Hoàn tác</AdminButton>
+          <AdminButton fullWidth variant="danger" onClick={onUndo}>Undo</AdminButton>
           <AdminButton fullWidth variant="primary" onClick={onContinue}>Tiếp tục</AdminButton>
         </div>
       </div>
