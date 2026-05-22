@@ -96,18 +96,18 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
 
   const COOLDOWN_MS = 5000;
 
-  const setCooldown = (pid: string, key: keyof Tally) => {
+  const setCooldown = useCallback((pid: string, key: keyof Tally) => {
     cooldowns.current.set(`${pid}:${key}`, Date.now() + COOLDOWN_MS);
-  };
+  }, []);
 
-  const isLocked = (pid: string, key: keyof Tally) => {
+  const isLocked = useCallback((pid: string, key: keyof Tally) => {
     const expiry = cooldowns.current.get(`${pid}:${key}`);
     return !!(expiry && expiry > Date.now());
-  };
+  }, []);
 
-  const clearCooldown = (pid: string, key: keyof Tally) => {
+  const clearCooldown = useCallback((pid: string, key: keyof Tally) => {
     cooldowns.current.delete(`${pid}:${key}`);
-  };
+  }, []);
 
   const refreshFailed = async () => {
     const rows = await trackerDb().outbox
