@@ -726,7 +726,18 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         bumpRecent(s.pid, s.key, -1);
         clearCooldown(s.pid, s.key);
       });
-      void popLast(initial.matchId, setPoints, setGreenScore, setRedScore);
+      const newPoints = points.filter(p => p.point_number !== rp.committedPointNumber);
+      setPoints(newPoints);
+      setGreenScore(newPoints.filter(p => p.scoring_team === 'green').length);
+      setRedScore(newPoints.filter(p => p.scoring_team === 'red').length);
+      void trackerDb().matchCache.update(initial.matchId, { points: newPoints });
+      void enqueue({
+        matchId: initial.matchId,
+        op: { op: 'DELETE', target: 'last' },
+        client_uuid: newClientUuid(),
+      });
+      void requestBackgroundSync(initial.matchId);
+      void flushOutbox(initial.matchId);
       setPhase(rp.activePointSnapshot);
     };
 
