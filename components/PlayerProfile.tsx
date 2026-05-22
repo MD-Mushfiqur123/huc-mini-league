@@ -146,7 +146,24 @@ function Sparkline({ pts }: { pts: { week: number; val: number }[] }) {
         fill="rgba(239,68,68,0.18)"
         clipPath={`url(#clipBelow-${uid})`}
       />
-      <path d={d} fill="none" stroke="var(--color-green-700)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d={d}
+        fill="none"
+        stroke="var(--color-green-700)"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        clipPath={`url(#clipAbove-${uid})`}
+      />
+      <path
+        d={d}
+        fill="none"
+        stroke="var(--color-red-500)"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        clipPath={`url(#clipBelow-${uid})`}
+      />
       {dots.map((pt, i) => (
         <g key={i}>
           <circle cx={pt.x} cy={pt.y} r="6" fill="#fff" stroke={pt.val < 0 ? 'var(--color-red-500)' : 'var(--color-ink-900)'} strokeWidth="2" />
