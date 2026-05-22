@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
   const weekNumber = getNextWeekNumber(season.id);
   if (weekNumber > season.total_weeks) {
     return NextResponse.json({
-      error: `Mùa ${season.number} đã đủ ${season.total_weeks} tuần. Không thể thêm tuần ${weekNumber}. Tạo mùa mới hoặc tăng số tuần ở bản nháp.`,
+      error: `Mùa ${season.number} đã đủ ${season.total_weeks} tuần. Xoá một tuần để tạo mới, hoặc tăng số tuần ở bản nháp.`,
     }, { status: 400 });
   }
 
