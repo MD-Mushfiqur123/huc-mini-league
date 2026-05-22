@@ -37,6 +37,11 @@ export default async function LichTranLayout({ children }: { children: React.Rea
                     <div className="font-sans text-[12px] font-extrabold tracking-tight">
                       {done}/{matches.length} trận
                     </div>
+                    {m.date && (
+                      <div className="font-num text-[11px] font-medium text-ink-500 leading-tight">
+                        {m.date}
+                      </div>
+                    )}
                   </div>
                 </div>
               </ListRailItem>

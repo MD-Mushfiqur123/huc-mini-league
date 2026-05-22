@@ -28,7 +28,11 @@ export default function MatchdayCard({ matchday }: { matchday: MatchdaySummary }
         <div className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-green-700">
           TUẦN {matchday.week_number} · {formatMatchdayDateShort(matchday.date).toUpperCase()}
         </div>
-        <span className="rounded border-[1.5px] border-ink-300 px-2 py-0.5 font-sans text-[9px] font-extrabold uppercase tracking-wider text-ink-500">
+        <span
+          className={`rounded border-[1.5px] px-2 py-0.5 font-sans text-[9px] font-extrabold uppercase tracking-wider ${
+            isCompleted ? 'border-green-700 text-green-700' : 'border-ink-300 text-ink-500'
+          }`}
+        >
           {label}
         </span>
       </div>
@@ -88,7 +92,7 @@ function MatchRow({ match }: { match: MatchSummary }) {
 function labelForStatus(s: string): string {
   switch (s) {
     case 'completed': return 'KẾT THÚC';
-    case 'upcoming':  return 'SẮP TỚI';
+    case 'upcoming':  return 'CHƯA ĐẤU';
     case 'postponed': return 'HOÃN';
     case 'cancelled': return 'HỦY';
     default: return s.toUpperCase();
