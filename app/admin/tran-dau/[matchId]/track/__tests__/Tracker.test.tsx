@@ -150,6 +150,40 @@ describe('Tracker cooldown lock', () => {
   });
 });
 
+describe('Tracker multi-step undo', () => {
+  beforeEach(() => {
+    indexedDB.deleteDatabase('huc-tracker');
+  });
+  afterEach(cleanup);
+
+  it('multi-step undo peels events back to point start', async () => {
+    const user = userEvent.setup();
+    renderTracker();
+    await startPoint(user);
+
+    const greenOneRow = screen.getByText('Green One').closest('div')!;
+    const greenTwoRow = screen.getByText('Green Two').closest('div')!;
+
+    // Stamp Dr on Green One
+    await user.click(within(greenOneRow).getByRole('button', { name: /^Dr/ }));
+    expect(within(greenOneRow).getByRole('button', { name: /^Dr 1$/ })).toBeInTheDocument();
+
+    // Stamp STL on Green Two
+    await user.click(within(greenTwoRow).getByRole('button', { name: /^STL/ }));
+    expect(within(greenTwoRow).getByRole('button', { name: /^STL 1$/ })).toBeInTheDocument();
+
+    // Undo: should remove STL on Green Two
+    await user.click(screen.getByRole('button', { name: /Làm lại lần cuối/ }));
+    expect(within(greenTwoRow).getByRole('button', { name: /^STL$/ })).toBeInTheDocument();
+    // Dr on Green One still present
+    expect(within(greenOneRow).getByRole('button', { name: /^Dr 1$/ })).toBeInTheDocument();
+
+    // Undo again: should remove Dr on Green One
+    await user.click(screen.getByRole('button', { name: /Làm lại lần cuối/ }));
+    expect(within(greenOneRow).getByRole('button', { name: /^Dr$/ })).toBeInTheDocument();
+  });
+});
+
 describe('Tracker pulse classes', () => {
   beforeEach(() => {
     indexedDB.deleteDatabase('huc-tracker');

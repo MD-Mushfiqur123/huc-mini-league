@@ -21,7 +21,7 @@ type InitialProps = {
   points: CachedPoint[];
 };
 
-type TallyEvent = { pid: string; key: keyof Tally; pair?: { pid: string; key: keyof Tally } };
+type TallyEvent = { stamps: StampEvent[] };
 
 type ActivePoint = {
   kind: 'ACTIVE_POINT';
@@ -30,7 +30,7 @@ type ActivePoint = {
   participantsGreen: string[];
   participantsRed: string[];
   tallies: Record<string, Tally>;
-  lastEvent: TallyEvent | null;
+  eventStack: TallyEvent[];
 };
 
 type Phase =
@@ -175,7 +175,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         participantsGreen: [...prev.green],
         participantsRed:   [...prev.red],
         tallies: {},
-        lastEvent: null,
+        eventStack: [],
       };
     });
     cooldowns.current.clear();
@@ -438,25 +438,24 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       setPhase({
         ...ap,
         tallies: applyTap(ap.tallies, pid, key, +1),
-        lastEvent: { pid, key },
+        eventStack: [...ap.eventStack, { stamps: [{ pid, key }] }],
       });
       bumpRecent(pid, key, +1);
       setCooldown(pid, key);
     };
     const undoTap = () => {
-      if (!ap.lastEvent) return;
-      let nextTallies = applyTap(ap.tallies, ap.lastEvent.pid, ap.lastEvent.key, -1);
-      bumpRecent(ap.lastEvent.pid, ap.lastEvent.key, -1);
-      clearCooldown(ap.lastEvent.pid, ap.lastEvent.key);
-      if (ap.lastEvent.pair) {
-        nextTallies = applyTap(nextTallies, ap.lastEvent.pair.pid, ap.lastEvent.pair.key, -1);
-        bumpRecent(ap.lastEvent.pair.pid, ap.lastEvent.pair.key, -1);
-        clearCooldown(ap.lastEvent.pair.pid, ap.lastEvent.pair.key);
-      }
+      if (ap.eventStack.length === 0) return;
+      const last = ap.eventStack[ap.eventStack.length - 1];
+      let nextTallies = ap.tallies;
+      last.stamps.forEach(s => {
+        nextTallies = applyTap(nextTallies, s.pid, s.key, -1);
+        bumpRecent(s.pid, s.key, -1);
+        clearCooldown(s.pid, s.key);
+      });
       setPhase({
         ...ap,
         tallies: nextTallies,
-        lastEvent: null,
+        eventStack: ap.eventStack.slice(0, -1),
       });
     };
     const onSub = (pid: string) => {
@@ -472,7 +471,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         <PlayerRows team="green" line={ap.lineGreen} tallies={ap.tallies} roster={initial.roster} onTap={tap} onSub={onSub} recentBumps={recentBumps} />
         <PlayerRows team="red"   line={ap.lineRed}   tallies={ap.tallies} roster={initial.roster} onTap={tap} onSub={onSub} recentBumps={recentBumps} />
         <div className="flex gap-2">
-          <AdminButton fullWidth variant="ghost" onClick={undoTap}>Làm lại lần cuối</AdminButton>
+          <AdminButton fullWidth variant="ghost" onClick={undoTap} disabled={ap.eventStack.length === 0}>Làm lại lần cuối</AdminButton>
         </div>
       </div>
     );
@@ -614,7 +613,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       setPhase({
         ...bp.activePoint,
         tallies: t2,
-        lastEvent: { pid: bp.defender, key: 'b', pair: { pid: thrower, key: 'ta' } },
+        eventStack: [...bp.activePoint.eventStack, { stamps: [{ pid: bp.defender, key: 'b' }, { pid: thrower, key: 'ta' }] }],
       });
     };
 
@@ -662,7 +661,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       setPhase({
         ...tp.activePoint,
         tallies: t2,
-        lastEvent: { pid: tp.thrower, key: 'ta', pair: { pid: defender, key: 'b' } },
+        eventStack: [...tp.activePoint.eventStack, { stamps: [{ pid: tp.thrower, key: 'ta' }, { pid: defender, key: 'b' }] }],
       });
     };
     const skip = () => {
@@ -672,7 +671,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       setPhase({
         ...tp.activePoint,
         tallies: t1,
-        lastEvent: { pid: tp.thrower, key: 'ta' },
+        eventStack: [...tp.activePoint.eventStack, { stamps: [{ pid: tp.thrower, key: 'ta' }] }],
       });
     };
 
