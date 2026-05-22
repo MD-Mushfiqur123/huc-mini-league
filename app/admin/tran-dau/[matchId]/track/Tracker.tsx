@@ -85,6 +85,23 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     };
   }, []);
 
+  const cooldowns = useRef<Map<string, number>>(new Map());
+
+  const COOLDOWN_MS = 5000;
+
+  const setCooldown = (pid: string, key: keyof Tally) => {
+    cooldowns.current.set(`${pid}:${key}`, Date.now() + COOLDOWN_MS);
+  };
+
+  const isLocked = (pid: string, key: keyof Tally) => {
+    const expiry = cooldowns.current.get(`${pid}:${key}`);
+    return !!(expiry && expiry > Date.now());
+  };
+
+  const clearCooldown = (pid: string, key: keyof Tally) => {
+    cooldowns.current.delete(`${pid}:${key}`);
+  };
+
   const refreshFailed = async () => {
     const rows = await trackerDb().outbox
       .where({ matchId: initial.matchId, status: 'failed' })
@@ -154,6 +171,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         lastEvent: null,
       };
     });
+    cooldowns.current.clear();
   }
 
   function commitPoint(
@@ -275,7 +293,10 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
             ✓ Đã kết thúc trận. Tỷ số {greenScore} – {redScore}.
           </div>
         )}
-        <History points={points} roster={initial.roster} onPopLast={() => { void popLast(initial.matchId, setPoints, setGreenScore, setRedScore); }} />
+        <History points={points} roster={initial.roster} onPopLast={() => {
+          cooldowns.current.clear();
+          void popLast(initial.matchId, setPoints, setGreenScore, setRedScore);
+        }} />
       </div>
     );
   }
@@ -369,6 +390,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     }
 
     const tap = (pid: string, key: keyof Tally) => {
+      if (isLocked(pid, key)) return;
       if (key === 'g') {
         setPhase({ kind: 'GOAL_PROMPT', scorer: pid, activePoint: ap });
         return;
@@ -391,14 +413,17 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         lastEvent: { pid, key },
       });
       bumpRecent(pid, key, +1);
+      setCooldown(pid, key);
     };
     const undoTap = () => {
       if (!ap.lastEvent) return;
       let nextTallies = applyTap(ap.tallies, ap.lastEvent.pid, ap.lastEvent.key, -1);
       bumpRecent(ap.lastEvent.pid, ap.lastEvent.key, -1);
+      clearCooldown(ap.lastEvent.pid, ap.lastEvent.key);
       if (ap.lastEvent.pair) {
         nextTallies = applyTap(nextTallies, ap.lastEvent.pair.pid, ap.lastEvent.pair.key, -1);
         bumpRecent(ap.lastEvent.pair.pid, ap.lastEvent.pair.key, -1);
+        clearCooldown(ap.lastEvent.pair.pid, ap.lastEvent.pair.key);
       }
       setPhase({
         ...ap,
@@ -558,7 +583,13 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       const t2 = applyTap(t1, thrower, 'ta', +1);
       bumpRecent(bp.defender, 'b', +1);
       bumpRecent(thrower, 'ta', +1);
-      setPhase({ ...bp.activePoint, tallies: t2, lastEvent: { pid: bp.defender, key: 'b', pair: { pid: thrower, key: 'ta' } } });
+      setCooldown(bp.defender, 'b');
+      setCooldown(thrower, 'ta');
+      setPhase({
+        ...bp.activePoint,
+        tallies: t2,
+        lastEvent: { pid: bp.defender, key: 'b', pair: { pid: thrower, key: 'ta' } },
+      });
     };
 
     return (
@@ -600,12 +631,23 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       const t2 = applyTap(t1, defender, 'b', +1);
       bumpRecent(tp.thrower, 'ta', +1);
       bumpRecent(defender, 'b', +1);
-      setPhase({ ...tp.activePoint, tallies: t2, lastEvent: { pid: tp.thrower, key: 'ta', pair: { pid: defender, key: 'b' } } });
+      setCooldown(tp.thrower, 'ta');
+      setCooldown(defender, 'b');
+      setPhase({
+        ...tp.activePoint,
+        tallies: t2,
+        lastEvent: { pid: tp.thrower, key: 'ta', pair: { pid: defender, key: 'b' } },
+      });
     };
     const skip = () => {
       const t1 = applyTap(tp.activePoint.tallies, tp.thrower, 'ta', +1);
       bumpRecent(tp.thrower, 'ta', +1);
-      setPhase({ ...tp.activePoint, tallies: t1, lastEvent: { pid: tp.thrower, key: 'ta' } });
+      setCooldown(tp.thrower, 'ta');
+      setPhase({
+        ...tp.activePoint,
+        tallies: t1,
+        lastEvent: { pid: tp.thrower, key: 'ta' },
+      });
     };
 
     return (
