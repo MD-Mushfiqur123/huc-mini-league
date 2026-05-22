@@ -984,7 +984,7 @@ function History({ points, roster, onPopLast }: { points: CachedPoint[]; roster:
           </div>
         );
       })}
-      <AdminButton variant="ghost" onClick={onPopLast}>Làm lại điểm cuối</AdminButton>
+      <AdminButton variant="ghost" onClick={onPopLast}>↶ Undo điểm cuối</AdminButton>
     </div>
   );
 }
