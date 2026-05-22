@@ -66,7 +66,8 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
   const [recentBumps, setRecentBumps] = useState<Record<string, { delta: 1 | -1; nonce: number }>>({});
   const bumpTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
-  const bumpRecent = useCallback((pid: string, key: keyof Tally, delta: 1 | -1) => {
+  type BumpKey = keyof Tally | 'name';
+  const bumpRecent = useCallback((pid: string, key: BumpKey, delta: 1 | -1) => {
     const k = `${pid}:${key}`;
     setRecentBumps(prev => {
       const prevNonce = prev[k]?.nonce ?? 0;
@@ -416,6 +417,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
             eventStack: [...ap.eventStack, subEvent],
           });
         }
+        bumpRecent(newPid, 'name', +1);
         setSubFor(null);
       };
       return (
@@ -478,6 +480,9 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         return;
       }
       // sub
+      const currentLine = last.team === 'green' ? ap.lineGreen : ap.lineRed;
+      const subbedInPid = currentLine.find(pid => !last.prevLine.includes(pid));
+      if (subbedInPid) bumpRecent(subbedInPid, 'name', -1);
       if (last.team === 'green') {
         setPhase({
           ...ap,
@@ -900,8 +905,12 @@ function PlayerRows({
       {line.map(pid => {
         const name = roster.find(r => r.player_id === pid)?.name ?? pid;
         const t = tallies[pid] ?? emptyTally();
+        const nameBump = recentBumps[`${pid}:name`];
+        const namePulseClass = nameBump
+          ? (nameBump.delta === 1 ? 'huc-pulse-green' : 'huc-pulse-red')
+          : '';
         return (
-          <div key={pid} className="flex items-center gap-1 rounded-lg border border-ink-200 bg-white px-2 py-1.5">
+          <div key={`${pid}:${nameBump?.nonce ?? 0}`} className="flex items-center gap-1 rounded-lg border border-ink-200 bg-white px-2 py-1.5">
             <button
               type="button"
               onClick={() => onSub(pid)}
@@ -910,7 +919,7 @@ function PlayerRows({
             >
               ↔
             </button>
-            <span className="flex-1 truncate font-sans text-[12px] font-bold text-ink-900">{name}</span>
+            <span className={`flex-1 truncate font-sans text-[12px] font-bold text-ink-900 rounded ${namePulseClass}`}>{name}</span>
             {KEYS.map(({ k, label }) => {
               const bump = recentBumps[`${pid}:${k}`];
               const pulseClass = bump

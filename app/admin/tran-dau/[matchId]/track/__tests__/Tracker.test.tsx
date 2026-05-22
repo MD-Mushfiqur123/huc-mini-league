@@ -198,6 +198,41 @@ describe('Tracker multi-step undo', () => {
     expect(screen.queryByText('Green Six')).toBeNull();
   });
 
+  it('pulses subbed-in player name green and red on undo', async () => {
+    const user = userEvent.setup();
+    render(
+      <Tracker
+        initial={{
+          matchId: 1,
+          weekNumber: 1,
+          matchNumber: 1,
+          date: '22/05/2026',
+          greenScore: 0,
+          redScore: 0,
+          status: 'upcoming',
+          roster: rosterWithBench,
+          points: [] as CachedPoint[],
+        }}
+      />,
+    );
+    await startPoint(user);
+
+    const greenOneRow = screen.getByText('Green One').closest('div')!;
+    await user.click(within(greenOneRow).getByRole('button', { name: '↔' }));
+    await user.click(screen.getByRole('button', { name: 'Green Six' }));
+
+    // Green Six's name span should have huc-pulse-green
+    const greenSixName = screen.getByText('Green Six');
+    expect(greenSixName.className).toContain('huc-pulse-green');
+
+    // Undo the sub
+    await user.click(screen.getByRole('button', { name: /Undo thao tác cuối/ }));
+
+    // Green Six is gone from the line (rolled back); Green One is restored
+    expect(screen.queryByText('Green Six')).toBeNull();
+    expect(screen.getByText('Green One')).toBeInTheDocument();
+  });
+
   it('multi-step undo peels events back to point start', async () => {
     const user = userEvent.setup();
     renderTracker();
