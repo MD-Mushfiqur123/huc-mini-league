@@ -2,7 +2,7 @@ import { requireAdmin } from '@/lib/auth';
 import { getActiveSeason, getMatchdays, getMatchesForMatchday } from '@/lib/db';
 import { AdminChip, SectionHead } from '@/components/admin/AdminShell';
 import { EmptyDetailPane } from '@/components/admin/ListRail';
-import { formatMatchdayDate, formatMatchdayDateShort } from '@/lib/date';
+import { formatMatchdayDate } from '@/lib/date';
 import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
@@ -13,6 +13,14 @@ export default async function SchedulePage() {
   const matchdays = season ? getMatchdays(season.id) : [];
   const upcoming = matchdays.filter(m => m.status === 'upcoming').sort((a, b) => a.week_number - b.week_number);
   const past = matchdays.filter(m => m.status === 'completed').sort((a, b) => a.week_number - b.week_number);
+  const isFull = !!season && matchdays.length >= season.total_weeks;
+
+  const matchCounts = new Map(
+    matchdays.map(m => {
+      const matches = getMatchesForMatchday(m.id);
+      return [m.id, { done: matches.filter(x => x.status === 'completed').length, total: matches.length, list: matches }];
+    })
+  );
 
   return (
     <>
@@ -22,12 +30,22 @@ export default async function SchedulePage() {
             eyebrow={season ? `MÙA ${season.number} · ${matchdays.length}/${season.total_weeks} TUẦN ĐÃ TẠO` : 'CHƯA CÓ MÙA'}
             title="Lịch trận"
           />
-          <Link
-            href="/admin/lich-tran/them"
-            className="flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-full border-2 border-ink-900 bg-ink-900 text-yellow-500 shadow-[0_2px_0_var(--color-ink-900)]"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
-          </Link>
+          {isFull ? (
+            <div
+              aria-disabled="true"
+              title={season ? `Mùa đã đủ ${season.total_weeks} tuần` : undefined}
+              className="flex h-[38px] w-[38px] cursor-not-allowed items-center justify-center rounded-full border-2 border-ink-300 bg-ink-100 text-ink-400"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </div>
+          ) : (
+            <Link
+              href="/admin/lich-tran/them"
+              className="flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-full border-2 border-ink-900 bg-ink-900 text-yellow-500 shadow-[0_2px_0_var(--color-ink-900)]"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </Link>
+          )}
         </div>
 
         {upcoming.length > 0 && (
@@ -62,23 +80,25 @@ export default async function SchedulePage() {
                 </div>
               </Link>
             ))}
-            {upcoming.slice(1).map(m => (
-              <Link
-                key={m.id}
-                href={`/admin/lich-tran/${m.id}/sua`}
-                className="mb-2.5 flex items-center gap-3 rounded-xl border border-ink-200 bg-white px-3.5 py-3 no-underline shadow-[0_2px_0_var(--color-ink-900)]"
-              >
-                <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg border-[1.5px] border-ink-200 bg-green-050">
-                  <span className="font-sans text-[7px] font-extrabold tracking-wider text-ink-500">TUẦN</span>
-                  <span className="font-num text-lg font-black italic leading-none text-ink-900">{m.week_number}</span>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="font-sans text-sm font-extrabold text-ink-900">{formatMatchdayDateShort(m.date)}</div>
-                  <div className="mt-0.5 font-sans text-[10px] font-bold text-ink-500">{m.time} · {m.venue}</div>
-                </div>
-                <AdminChip variant="soft">SẮP</AdminChip>
-              </Link>
-            ))}
+            {upcoming.slice(1).map(m => {
+              const counts = matchCounts.get(m.id);
+              return (
+                <Link
+                  key={m.id}
+                  href={`/admin/lich-tran/${m.id}/sua`}
+                  className="mb-2.5 flex items-center gap-3 rounded-xl border border-ink-200 bg-white px-3.5 py-3 no-underline shadow-[0_2px_0_var(--color-ink-900)]"
+                >
+                  <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg border-[1.5px] border-ink-200 bg-green-050">
+                    <span className="font-sans text-[7px] font-extrabold tracking-wider text-ink-500">TUẦN</span>
+                    <span className="font-num text-lg font-black italic leading-none text-ink-900">{m.week_number}</span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-sans text-sm font-extrabold text-ink-900">{counts?.done ?? 0}/{counts?.total ?? 0} trận</div>
+                  </div>
+                  <AdminChip variant="soft">SẮP</AdminChip>
+                </Link>
+              );
+            })}
             <div className="mb-3" />
           </>
         )}
@@ -90,7 +110,8 @@ export default async function SchedulePage() {
               <span className="font-sans text-[11px] font-bold text-ink-500">{past.length} tuần</span>
             </div>
             {past.map(m => {
-              const matches = getMatchesForMatchday(m.id);
+              const counts = matchCounts.get(m.id);
+              const matches = counts?.list ?? [];
               return (
                 <div key={m.id} className="mb-2.5 flex items-center gap-3 rounded-xl border border-ink-200 bg-white px-3.5 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
                   <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg border-[1.5px] border-ink-200 bg-green-050">
@@ -98,7 +119,7 @@ export default async function SchedulePage() {
                     <span className="font-num text-lg font-black italic leading-none text-ink-900">{m.week_number}</span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="font-sans text-sm font-extrabold text-ink-900">{formatMatchdayDateShort(m.date)}</div>
+                    <div className="font-sans text-sm font-extrabold text-ink-900">{counts?.done ?? 0}/{counts?.total ?? 0} trận</div>
                     <div className="mt-0.5 flex flex-col gap-0.5">
                       {matches.map(mt => (
                         <div key={mt.id} className="flex items-center gap-1.5">
@@ -112,7 +133,6 @@ export default async function SchedulePage() {
                       ))}
                     </div>
                   </div>
-                  <AdminChip variant="soft">{matches.filter(mt => mt.status === 'completed').length}/{matches.length}</AdminChip>
                 </div>
               );
             })}

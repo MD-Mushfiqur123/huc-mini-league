@@ -2,7 +2,6 @@ import { requireAdmin } from '@/lib/auth';
 import { getActiveSeason, getMatchdays, getMatchesForMatchday } from '@/lib/db';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { ListRail, ListRailItem } from '@/components/admin/ListRail';
-import { formatMatchdayDateShort } from '@/lib/date';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,11 +11,19 @@ export default async function LichTranLayout({ children }: { children: React.Rea
   const matchdays = season
     ? getMatchdays(season.id).sort((a, b) => a.week_number - b.week_number)
     : [];
+  const isFull = !!season && matchdays.length >= season.total_weeks;
 
   return (
     <AdminShell>
       <div className="flex">
-        <ListRail add={{ href: '/admin/lich-tran/them', label: 'Tuần mới' }}>
+        <ListRail
+          add={{
+            href: '/admin/lich-tran/them',
+            label: 'Tuần mới',
+            disabled: isFull,
+            disabledTitle: season ? `Mùa đã đủ ${season.total_weeks} tuần` : undefined,
+          }}
+        >
           {matchdays.map(m => {
             const matches = getMatchesForMatchday(m.id);
             const done = matches.filter(x => x.status === 'completed').length;
@@ -27,10 +34,7 @@ export default async function LichTranLayout({ children }: { children: React.Rea
                     {m.week_number}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-sans text-[12px] font-extrabold tracking-tight">
-                      {formatMatchdayDateShort(m.date)}
-                    </div>
-                    <div className="mt-0.5 font-sans text-[10px] font-bold opacity-80">
+                    <div className="font-sans text-[12px] font-extrabold tracking-tight">
                       {done}/{matches.length} trận
                     </div>
                   </div>

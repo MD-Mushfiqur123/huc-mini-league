@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-type AddCTA = { href: string; label: string };
+type AddCTA = { href: string; label: string; disabled?: boolean; disabledTitle?: string };
 
 export function ListRail({
   add,
@@ -16,13 +16,24 @@ export function ListRail({
     <aside className="hidden w-80 shrink-0 border-r-2 border-ink-900 bg-paper lg:flex lg:flex-col">
       {add && (
         <div className="border-b border-ink-200 px-3 py-3">
-          <Link
-            href={add.href}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-ink-900 bg-ink-900 px-3 py-2.5 font-sans text-[13px] font-extrabold tracking-tight text-yellow-500 no-underline shadow-[0_2px_0_var(--color-ink-900)]"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
-            {add.label}
-          </Link>
+          {add.disabled ? (
+            <div
+              aria-disabled="true"
+              title={add.disabledTitle}
+              className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border-2 border-ink-300 bg-ink-100 px-3 py-2.5 font-sans text-[13px] font-extrabold tracking-tight text-ink-400"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              {add.label}
+            </div>
+          ) : (
+            <Link
+              href={add.href}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-ink-900 bg-ink-900 px-3 py-2.5 font-sans text-[13px] font-extrabold tracking-tight text-yellow-500 no-underline shadow-[0_2px_0_var(--color-ink-900)]"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              {add.label}
+            </Link>
+          )}
         </div>
       )}
       <div className="flex-1 overflow-y-auto px-2 py-2">{children}</div>
