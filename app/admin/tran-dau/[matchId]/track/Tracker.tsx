@@ -5,6 +5,7 @@ import { trackerDb, newClientUuid, type CachedPoint, type OutboxRow } from '@/li
 import { enqueue, flushOutbox, retryFailed } from '@/lib/idb/outbox';
 import { AdminButton, AdminChip } from '@/components/admin/AdminShell';
 import { derivePointSummary } from '@/lib/tracker-summary';
+import { applyTap, emptyTally, type Tally } from '@/lib/tracker-stamps';
 
 type RosterEntry = { player_id: string; name: string; team: 'green' | 'red' };
 
@@ -19,10 +20,6 @@ type InitialProps = {
   roster: RosterEntry[];
   points: CachedPoint[];
 };
-
-type Tally = { g: number; a: number; b: number; ta: number; d: number; stl: number; c: number };
-
-const emptyTally = (): Tally => ({ g: 0, a: 0, b: 0, ta: 0, d: 0, stl: 0, c: 0 });
 
 type TallyEvent = { pid: string; key: keyof Tally; pair?: { pid: string; key: keyof Tally } };
 
@@ -602,17 +599,6 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
   }
 
   return null;
-}
-
-function applyTap(tallies: Record<string, Tally>, pid: string, key: keyof Tally, delta: number): Record<string, Tally> {
-  const cur = tallies[pid] ?? emptyTally();
-  const nextValue = (cur[key] ?? 0) + delta;
-  if (nextValue <= 0 && Object.values({ ...cur, [key]: 0 }).every(v => v === 0)) {
-    const rest = { ...tallies };
-    delete rest[pid];
-    return rest;
-  }
-  return { ...tallies, [pid]: { ...cur, [key]: Math.max(0, nextValue) } };
 }
 
 function ScoreHeader({ green, red }: { green: number; red: number }) {
