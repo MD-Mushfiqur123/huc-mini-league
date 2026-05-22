@@ -75,7 +75,7 @@ export default function HomePage() {
         <div className="grid items-start gap-6 md:grid-cols-[1fr_360px]">
           <Leaderboard rows={rows} season={`${seasonLabel} · TUẦN ${completed.length}/${season.total_weeks}`} />
 
-          <aside className="flex flex-col gap-5">
+          <aside className="flex flex-col gap-5 md:sticky md:top-[68px] md:self-start">
             <KingQueenPanel king={king} queen={queen} />
 
             {(topG || topA || topB || topW) && <TopStatsPanel topG={topG} topA={topA} topB={topB} topW={topW} />}
