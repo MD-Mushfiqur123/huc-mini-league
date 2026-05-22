@@ -484,8 +484,8 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     const teammates = (scorerTeam === 'green' ? gp.activePoint.lineGreen : gp.activePoint.lineRed)
       .filter(p => p !== gp.scorer);
 
-    const commit = (assist: string | null, callahan: boolean) =>
-      commitPoint(gp.activePoint, gp.scorer, scorerTeam, assist, callahan, null);
+    const commit = (assist: string | null) =>
+      commitPoint(gp.activePoint, gp.scorer, scorerTeam, assist, false, null);
 
     const scorerName = initial.roster.find(r => r.player_id === gp.scorer)?.name ?? gp.scorer;
     return (
@@ -503,7 +503,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
               <button
                 key={pid}
                 type="button"
-                onClick={() => commit(pid, false)}
+                onClick={() => commit(pid)}
                 className="rounded-xl border-2 border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]"
               >
                 {name}
