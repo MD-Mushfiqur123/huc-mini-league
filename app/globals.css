@@ -59,3 +59,16 @@ html, body {
 .huc-row:hover { background: var(--color-green-100) !important; }
 .huc-social { transition: transform 120ms, background 120ms; }
 .huc-social:hover  { transform: translateY(-1px); background: var(--color-green-100) !important; }
+
+@keyframes huc-pulse-green-fade {
+  0%   { background-color: var(--color-green-500); }
+  100% { background-color: var(--color-white, #ffffff); }
+}
+
+@keyframes huc-pulse-red-fade {
+  0%   { background-color: var(--color-red-500); }
+  100% { background-color: var(--color-white, #ffffff); }
+}
+
+.huc-pulse-green { animation: huc-pulse-green-fade 1s ease-out; }
+.huc-pulse-red   { animation: huc-pulse-red-fade   1s ease-out; }
