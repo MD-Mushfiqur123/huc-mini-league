@@ -150,11 +150,53 @@ describe('Tracker cooldown lock', () => {
   });
 });
 
+const rosterWithBench = [
+  ...roster,
+  { player_id: 'g6', name: 'Green Six', team: 'green' as const },
+  { player_id: 'r6', name: 'Red Six',   team: 'red' as const },
+];
+
 describe('Tracker multi-step undo', () => {
   beforeEach(() => {
     indexedDB.deleteDatabase('huc-tracker');
   });
   afterEach(cleanup);
+
+  it('undoes a substitution', async () => {
+    const user = userEvent.setup();
+    render(
+      <Tracker
+        initial={{
+          matchId: 1,
+          weekNumber: 1,
+          matchNumber: 1,
+          date: '22/05/2026',
+          greenScore: 0,
+          redScore: 0,
+          status: 'upcoming',
+          roster: rosterWithBench,
+          points: [] as CachedPoint[],
+        }}
+      />,
+    );
+    await startPoint(user);
+
+    // Sub Green One out, Green Six in
+    const greenOneRow = screen.getByText('Green One').closest('div')!;
+    await user.click(within(greenOneRow).getByRole('button', { name: '↔' }));
+    await user.click(screen.getByRole('button', { name: 'Green Six' }));
+
+    // Green Six should now be in the lineup, Green One gone
+    expect(screen.queryByText('Green One')).toBeNull();
+    expect(screen.getByText('Green Six')).toBeInTheDocument();
+
+    // Undo the sub
+    await user.click(screen.getByRole('button', { name: /Undo thao tác cuối/ }));
+
+    // Green One back, Green Six gone from the active line
+    expect(screen.getByText('Green One')).toBeInTheDocument();
+    expect(screen.queryByText('Green Six')).toBeNull();
+  });
 
   it('multi-step undo peels events back to point start', async () => {
     const user = userEvent.setup();

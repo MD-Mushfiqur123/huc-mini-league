@@ -21,7 +21,9 @@ type InitialProps = {
   points: CachedPoint[];
 };
 
-type TallyEvent = { stamps: StampEvent[] };
+type TallyEvent =
+  | { type: 'stamp'; stamps: StampEvent[] }
+  | { type: 'sub'; team: 'green' | 'red'; prevLine: string[]; prevParticipants: string[] };
 
 type ActivePoint = {
   kind: 'ACTIVE_POINT';
@@ -387,18 +389,32 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         : initial.roster.filter(r => r.team === 'red').filter(r => !ap.lineRed.includes(r.player_id));
       const swap = (newPid: string) => {
         const isGreen = subFor.team === 'green';
+        const prevLine = isGreen ? ap.lineGreen : ap.lineRed;
+        const prevParticipants = isGreen ? ap.participantsGreen : ap.participantsRed;
+        const nextLine = prevLine.map(x => x === subFor.pid ? newPid : x);
+        const nextParticipants = prevParticipants.includes(newPid)
+          ? prevParticipants
+          : [...prevParticipants, newPid];
+        const subEvent: TallyEvent = {
+          type: 'sub',
+          team: subFor.team,
+          prevLine,
+          prevParticipants,
+        };
         if (isGreen) {
-          const nextLine = ap.lineGreen.map(x => x === subFor.pid ? newPid : x);
-          const nextParticipants = ap.participantsGreen.includes(newPid)
-            ? ap.participantsGreen
-            : [...ap.participantsGreen, newPid];
-          setPhase({ ...ap, lineGreen: nextLine, participantsGreen: nextParticipants });
+          setPhase({
+            ...ap,
+            lineGreen: nextLine,
+            participantsGreen: nextParticipants,
+            eventStack: [...ap.eventStack, subEvent],
+          });
         } else {
-          const nextLine = ap.lineRed.map(x => x === subFor.pid ? newPid : x);
-          const nextParticipants = ap.participantsRed.includes(newPid)
-            ? ap.participantsRed
-            : [...ap.participantsRed, newPid];
-          setPhase({ ...ap, lineRed: nextLine, participantsRed: nextParticipants });
+          setPhase({
+            ...ap,
+            lineRed: nextLine,
+            participantsRed: nextParticipants,
+            eventStack: [...ap.eventStack, subEvent],
+          });
         }
         setSubFor(null);
       };
@@ -438,7 +454,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       setPhase({
         ...ap,
         tallies: applyTap(ap.tallies, pid, key, +1),
-        eventStack: [...ap.eventStack, { stamps: [{ pid, key }] }],
+        eventStack: [...ap.eventStack, { type: 'stamp', stamps: [{ pid, key }] }],
       });
       bumpRecent(pid, key, +1);
       setCooldown(pid, key);
@@ -446,17 +462,37 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     const undoTap = () => {
       if (ap.eventStack.length === 0) return;
       const last = ap.eventStack[ap.eventStack.length - 1];
-      let nextTallies = ap.tallies;
-      last.stamps.forEach(s => {
-        nextTallies = applyTap(nextTallies, s.pid, s.key, -1);
-        bumpRecent(s.pid, s.key, -1);
-        clearCooldown(s.pid, s.key);
-      });
-      setPhase({
-        ...ap,
-        tallies: nextTallies,
-        eventStack: ap.eventStack.slice(0, -1),
-      });
+      const remaining = ap.eventStack.slice(0, -1);
+      if (last.type === 'stamp') {
+        let nextTallies = ap.tallies;
+        last.stamps.forEach(s => {
+          nextTallies = applyTap(nextTallies, s.pid, s.key, -1);
+          bumpRecent(s.pid, s.key, -1);
+          clearCooldown(s.pid, s.key);
+        });
+        setPhase({
+          ...ap,
+          tallies: nextTallies,
+          eventStack: remaining,
+        });
+        return;
+      }
+      // sub
+      if (last.team === 'green') {
+        setPhase({
+          ...ap,
+          lineGreen: last.prevLine,
+          participantsGreen: last.prevParticipants,
+          eventStack: remaining,
+        });
+      } else {
+        setPhase({
+          ...ap,
+          lineRed: last.prevLine,
+          participantsRed: last.prevParticipants,
+          eventStack: remaining,
+        });
+      }
     };
     const onSub = (pid: string) => {
       const team = ap.lineGreen.includes(pid) ? 'green' : 'red';
@@ -613,7 +649,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       setPhase({
         ...bp.activePoint,
         tallies: t2,
-        eventStack: [...bp.activePoint.eventStack, { stamps: [{ pid: bp.defender, key: 'b' }, { pid: thrower, key: 'ta' }] }],
+        eventStack: [...bp.activePoint.eventStack, { type: 'stamp', stamps: [{ pid: bp.defender, key: 'b' }, { pid: thrower, key: 'ta' }] }],
       });
     };
 
@@ -661,7 +697,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       setPhase({
         ...tp.activePoint,
         tallies: t2,
-        eventStack: [...tp.activePoint.eventStack, { stamps: [{ pid: tp.thrower, key: 'ta' }, { pid: defender, key: 'b' }] }],
+        eventStack: [...tp.activePoint.eventStack, { type: 'stamp', stamps: [{ pid: tp.thrower, key: 'ta' }, { pid: defender, key: 'b' }] }],
       });
     };
     const skip = () => {
@@ -671,7 +707,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       setPhase({
         ...tp.activePoint,
         tallies: t1,
-        eventStack: [...tp.activePoint.eventStack, { stamps: [{ pid: tp.thrower, key: 'ta' }] }],
+        eventStack: [...tp.activePoint.eventStack, { type: 'stamp', stamps: [{ pid: tp.thrower, key: 'ta' }] }],
       });
     };
 
