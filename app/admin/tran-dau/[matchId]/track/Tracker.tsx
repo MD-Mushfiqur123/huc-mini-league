@@ -705,6 +705,89 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     );
   }
 
+  if (phase.kind === 'REVIEW_POINT') {
+    const rp = phase;
+    const committedPoint = points.find(p => p.point_number === rp.committedPointNumber);
+
+    const scorerStamp = rp.pairedStamps.find(s => s.key === 'g');
+    const assistStamp = rp.pairedStamps.find(s => s.key === 'a');
+    const callahanThrowerStamp = rp.pairedStamps.find(s => s.key === 'ta');
+    const isCallahan = rp.pairedStamps.some(s => s.key === 'c');
+
+    const nameOf = (pid: string | undefined) =>
+      pid ? (initial.roster.find(r => r.player_id === pid)?.name ?? pid) : null;
+
+    const scorerName = nameOf(scorerStamp?.pid);
+    const assistName = nameOf(assistStamp?.pid);
+    const throwerName = nameOf(callahanThrowerStamp?.pid);
+
+    const onUndo = () => {
+      rp.pairedStamps.forEach(s => {
+        bumpRecent(s.pid, s.key, -1);
+        clearCooldown(s.pid, s.key);
+      });
+      void popLast(initial.matchId, setPoints, setGreenScore, setRedScore);
+      setPhase(rp.activePointSnapshot);
+    };
+
+    const onContinue = () => setPhase({ kind: 'IDLE' });
+
+    return (
+      <div className="flex flex-col gap-3 px-4 py-5">
+        <ScoreHeader green={greenScore} red={redScore} />
+        <div className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">
+          Điểm {rp.committedPointNumber} · Vừa ghi
+        </div>
+        <div className="rounded-xl border-2 border-ink-900 bg-yellow-500 px-4 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
+          <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">
+            {isCallahan ? 'CALLAHAN' : 'GOAL'}
+          </span>
+          <div className="font-display text-xl font-black italic">
+            {scorerName} ({rp.scorerTeam === 'green' ? 'TURTLE' : 'DRAGON'})
+          </div>
+          {assistName && (
+            <div className="font-sans text-[12px] font-bold text-ink-900">
+              Hỗ trợ: {assistName}
+            </div>
+          )}
+          {isCallahan && throwerName && (
+            <div className="font-sans text-[12px] font-bold text-ink-900">
+              TA: {throwerName}
+            </div>
+          )}
+        </div>
+        {committedPoint && (
+          <>
+            <PlayerRows
+              team="green"
+              line={committedPoint.participants_green.slice(0, 5)}
+              tallies={rp.activePointSnapshot.tallies}
+              roster={initial.roster}
+              onTap={() => {}}
+              onSub={() => {}}
+              recentBumps={recentBumps}
+              interactive={false}
+            />
+            <PlayerRows
+              team="red"
+              line={committedPoint.participants_red.slice(0, 5)}
+              tallies={rp.activePointSnapshot.tallies}
+              roster={initial.roster}
+              onTap={() => {}}
+              onSub={() => {}}
+              recentBumps={recentBumps}
+              interactive={false}
+            />
+          </>
+        )}
+        <div className="flex gap-2">
+          <AdminButton fullWidth variant="danger" onClick={onUndo}>Hoàn tác</AdminButton>
+          <AdminButton fullWidth variant="primary" onClick={onContinue}>Tiếp tục</AdminButton>
+        </div>
+      </div>
+    );
+  }
+
   return null;
 }
 
