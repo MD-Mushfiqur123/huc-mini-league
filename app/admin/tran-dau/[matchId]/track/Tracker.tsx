@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { trackerDb, newClientUuid, type CachedPoint, type OutboxRow } from '@/lib/idb/db';
 import { enqueue, flushOutbox, retryFailed } from '@/lib/idb/outbox';
 import { AdminButton, AdminChip } from '@/components/admin/AdminShell';
@@ -53,6 +53,37 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
   const [finishState, setFinishState] = useState<'idle' | 'pending' | 'done'>('idle');
   const [failedOps, setFailedOps] = useState<OutboxRow[]>([]);
   const [retrying, setRetrying] = useState(false);
+
+  const [recentBumps, setRecentBumps] = useState<Record<string, { delta: 1 | -1; nonce: number }>>({});
+  const bumpTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  const bumpRecent = useCallback((pid: string, key: keyof Tally, delta: 1 | -1) => {
+    const k = `${pid}:${key}`;
+    setRecentBumps(prev => {
+      const prevNonce = prev[k]?.nonce ?? 0;
+      return { ...prev, [k]: { delta, nonce: prevNonce + 1 } };
+    });
+    const existing = bumpTimers.current.get(k);
+    if (existing) clearTimeout(existing);
+    const t = setTimeout(() => {
+      setRecentBumps(prev => {
+        if (!(k in prev)) return prev;
+        const rest = { ...prev };
+        delete rest[k];
+        return rest;
+      });
+      bumpTimers.current.delete(k);
+    }, 1200);
+    bumpTimers.current.set(k, t);
+  }, []);
+
+  useEffect(() => {
+    const timers = bumpTimers.current;
+    return () => {
+      timers.forEach(t => clearTimeout(t));
+      timers.clear();
+    };
+  }, []);
 
   const refreshFailed = async () => {
     const rows = await trackerDb().outbox
