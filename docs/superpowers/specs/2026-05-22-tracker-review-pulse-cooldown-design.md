@@ -273,6 +273,50 @@ Use Vitest + React Testing Library. Mock IDB via fake-indexeddb (add to `vitest.
 - Live tracker on phone in field conditions: goal flow visible, undo from review works, no visible artifacts during pulse, cooldown does not block legitimate paired play (catch a block, opposing thrower's TA stamps).
 - Offline path: turn airplane mode on, run goal → review → Tiếp tục → another goal → undo. Re-enable network; outbox drains cleanly; server state matches.
 
+## Follow-ups landed after initial implementation
+
+These changes were driven by field-smoke feedback on 2026-05-22 after the original plan executed. Each is a behavioral revision of the system described above.
+
+### 1. `lastEvent` → `eventStack: TallyEvent[]` (multi-step undo)
+
+`ActivePoint.lastEvent: TallyEvent | null` is replaced with `eventStack: TallyEvent[]`. Each stamp/sub pushes one entry. `undoTap` pops the top entry and reverses it. Multiple Undo taps peel back through the point's history to its start. Button disables when stack is empty.
+
+The pre-commit snapshot captured into `REVIEW_POINT` naturally carries the full stack — undo from REVIEW restores ACTIVE_POINT with all pre-goal events still undoable.
+
+### 2. `TallyEvent` as discriminated union
+
+```ts
+type TallyEvent =
+  | { type: 'stamp'; stamps: StampEvent[] }
+  | { type: 'sub'; team: 'green' | 'red'; prevLine: string[]; prevParticipants: string[] };
+```
+
+The `stamps` variant covers all stat-stamp paths (direct d/stl, BLOCK pair, THROWAWAY pair, THROWAWAY skip, and the goal-commit paired stamps). The `sub` variant captures pre-sub line + participants so undoing a substitution restores the line.
+
+### 3. Substitution as an undoable event
+
+The `swap` handler in the sub picker now pushes a `sub`-typed event before mutating `lineGreen`/`lineRed`/`participants`. `undoTap`'s sub branch restores from the captured snapshots. Sub picker remains out of cooldown scope (still no rate-limit on the sub button or sub-pick tiles). Cooldowns on the subbed-out player persist across sub-in/sub-undo.
+
+### 4. Name pulse on substitution
+
+`bumpRecent`'s key parameter widens from `keyof Tally` to `keyof Tally | 'name'`. The sub `swap` fires `bumpRecent(newPid, 'name', +1)`. The sub-undo path computes the subbed-in pid from `currentLine.find(pid => !prevLine.includes(pid))` and fires `bumpRecent(subbedInPid, 'name', -1)` before line rollback.
+
+`PlayerRows` reads `recentBumps[`${pid}:name`]` and applies `huc-pulse-green` / `huc-pulse-red` to the name `<span>`. The span's `key` includes the nonce so the CSS animation restarts on re-bump. The row container key stays as `pid` to avoid tearing down the entire row (and its in-flight stat-cell animations) on every name bump.
+
+### 5. REVIEW_POINT displays post-commit tallies
+
+Section 3 specified post-commit numeric display, but the initial implementation passed `rp.activePointSnapshot.tallies` (pre-commit). The fix derives `displayTallies = applyStamps(rp.activePointSnapshot.tallies, rp.pairedStamps, +1)` and passes that to `PlayerRows`. Pulse classes still fire (driven by `recentBumps`, not by cell numbers).
+
+### 6. Vietnamese copy and iconography
+
+| Surface | Old | New |
+|---|---|---|
+| REVIEW_POINT undo button | `Hoàn tác` | `↶ Undo` |
+| ACTIVE_POINT undo button | `Làm lại lần cuối` | `↶ Undo thao tác cuối` |
+| IDLE history undo button | `Làm lại điểm cuối` | `↶ Undo điểm cuối` |
+
+The `↶` glyph prefixes all three undo buttons for visual consistency. Continue button (`Tiếp tục`) and other Vietnamese strings unchanged.
+
 ## Open questions
 
-None — all design decisions resolved in brainstorming session 2026-05-22.
+None — all design decisions resolved in brainstorming session 2026-05-22 plus follow-up iterations.
