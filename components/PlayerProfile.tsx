@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import Link from 'next/link';
 import { Eyebrow, WLDChip } from './ui/tokens';
 import { computeScore, computeMatchScore, formatScore } from '@/lib/scoring';
@@ -110,6 +111,7 @@ function SeasonTile({ label, value, meta, accent }: { label: string; value: numb
 }
 
 function Sparkline({ pts }: { pts: { week: number; val: number }[] }) {
+  const uid = useId();
   const W = 800, H = 128, padX = 14, padTop = 28, padBottom = 22;
   const w = W - padX * 2, h = H - padTop - padBottom;
   const ymin = Math.min(...pts.map(p => p.val), 0);
@@ -125,6 +127,14 @@ function Sparkline({ pts }: { pts: { week: number; val: number }[] }) {
   const d = dots.map((p, i) => (i === 0 ? `M ${p.x} ${p.y}` : `L ${p.x} ${p.y}`)).join(' ');
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full">
+      <defs>
+        <clipPath id={`clipAbove-${uid}`}>
+          <rect x="0" y="0" width={W} height={zeroY} />
+        </clipPath>
+        <clipPath id={`clipBelow-${uid}`}>
+          <rect x="0" y={zeroY} width={W} height={H - zeroY} />
+        </clipPath>
+      </defs>
       <line x1={padX} x2={W - padX} y1={zeroY} y2={zeroY} stroke="var(--color-ink-200)" strokeWidth="1" />
       <path d={`${d} L ${dots[dots.length - 1].x} ${zeroY} L ${dots[0].x} ${zeroY} Z`} fill="rgba(116,187,1,0.18)" />
       <path d={d} fill="none" stroke="var(--color-green-700)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
