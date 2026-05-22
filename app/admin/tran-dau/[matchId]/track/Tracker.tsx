@@ -5,7 +5,7 @@ import { trackerDb, newClientUuid, type CachedPoint, type OutboxRow } from '@/li
 import { enqueue, flushOutbox, retryFailed } from '@/lib/idb/outbox';
 import { AdminButton, AdminChip } from '@/components/admin/AdminShell';
 import { derivePointSummary } from '@/lib/tracker-summary';
-import { applyTap, emptyTally, buildPairedStamps, type Tally, type StampEvent } from '@/lib/tracker-stamps';
+import { applyTap, applyStamps, emptyTally, buildPairedStamps, type Tally, type StampEvent } from '@/lib/tracker-stamps';
 
 type RosterEntry = { player_id: string; name: string; team: 'green' | 'red' };
 
@@ -709,6 +709,8 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     const rp = phase;
     const committedPoint = points.find(p => p.point_number === rp.committedPointNumber);
 
+    const displayTallies = applyStamps(rp.activePointSnapshot.tallies, rp.pairedStamps, +1);
+
     const scorerStamp = rp.pairedStamps.find(s => s.key === 'g');
     const assistStamp = rp.pairedStamps.find(s => s.key === 'a');
     const callahanThrowerStamp = rp.pairedStamps.find(s => s.key === 'ta');
@@ -772,7 +774,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
             <PlayerRows
               team="green"
               line={committedPoint.participants_green.slice(0, 5)}
-              tallies={rp.activePointSnapshot.tallies}
+              tallies={displayTallies}
               roster={initial.roster}
               onTap={() => {}}
               onSub={() => {}}
@@ -782,7 +784,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
             <PlayerRows
               team="red"
               line={committedPoint.participants_red.slice(0, 5)}
-              tallies={rp.activePointSnapshot.tallies}
+              tallies={displayTallies}
               roster={initial.roster}
               onTap={() => {}}
               onSub={() => {}}
