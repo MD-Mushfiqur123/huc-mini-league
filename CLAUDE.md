@@ -24,6 +24,8 @@ npx tsc --noEmit         # type check only
 
 Test single file: `npm test -- lib/__tests__/scoring.test.ts`. Test single name: `npm test -- -t "name pattern"`.
 
+Vitest config: default env is `node`. For React component tests, opt into jsdom per-file via a `// @vitest-environment jsdom` docblock at the top of the test file (Vitest 4 removed `environmentMatchGlobs`). Global setup in `vitest.setup.ts` registers `@testing-library/jest-dom/vitest` + `fake-indexeddb/auto`. Component tests must explicitly call `afterEach(cleanup)` because `vitest.config.ts` sets `globals: false`, which prevents RTL's auto-cleanup hook from registering.
+
 `seed:e2e` (`scripts/seed-e2e.ts`) is destructive — drops `data/huc.db`, `huc.db-wal`, `huc.db-shm` before reseeding. Use for fixture resets; do not run against any DB you want to keep.
 
 ## Branches
@@ -90,7 +92,7 @@ Design spec: `docs/superpowers/specs/2026-05-19-season-config-design.md`.
 
 ## Offline live tracker
 
-Live event tracker (admin records points in real-time) is offline-first. Writes hit IndexedDB first, sync to server opportunistically.
+Live event tracker (admin records points in real-time) is offline-first. Writes hit IndexedDB first, sync to server opportunistically. Component: `app/admin/tran-dau/[matchId]/track/Tracker.tsx`.
 
 - `lib/idb/db.ts` — Dexie database `huc-tracker`, 3 stores:
   - `matchCache` (per-match roster + cached points, keyed by `matchId`)
@@ -98,9 +100,40 @@ Live event tracker (admin records points in real-time) is offline-first. Writes 
   - `serviceMeta` (kv)
 - `lib/idb/outbox.ts` — single-flight `flushOutbox(matchId)` drains pending ops with exponential backoff `[1, 2, 4, 8, 16, 30]s`. Skips when `navigator.onLine === false`.
 - Outbox op kinds: `POST` (new point), `PATCH` (edit point N), `DELETE { target: 'last' }`, `FINISH`.
-- Stat buttons in the active-point view open paired prompts: `G` asks "who assisted?", `A` asks "who scored?", `B` asks "whose throwaway?", `TA` asks "who blocked?". G/A commit a point on resolve; B/TA only stamp paired stats on the active point. `lastEvent` carries an optional `pair` so the Undo button reverts both sides of a paired tap. End-game button confirms, awaits `flushOutbox` (so the last POST drains before FINISH ships), and renders an inline completion banner.
+- `lib/tracker-stamps.ts` — pure tally arithmetic (`Tally` type, `applyTap`, `applyStamps`, `buildPairedStamps`). Imported by `Tracker.tsx` and tested in isolation under `lib/__tests__/tracker-stamps.test.ts`.
+- Stat buttons in the active-point view open paired prompts: `G` asks "who assisted?", `A` asks "who scored?", `B` asks "whose throwaway?", `TA` asks "who blocked?". G/A commit a point on resolve; B/TA only stamp paired stats on the active point.
 - Server idempotency via `client_uuid` on each cached point. Outbox treats HTTP 409 as success (server already has it), 422 as fatal (marks row `failed`), everything else retry.
 - Service worker: `public/tracker-sw.js`, registered by `components/RegisterTrackerSW.tsx`. Provides background-sync wake for the outbox. SW is scoped to tracker pages only — the rest of the app has no SW.
+
+### Tracker phase machine
+
+`Phase` is a discriminated union: `IDLE | LINE_SELECT | ACTIVE_POINT | GOAL_PROMPT | CALLAHAN_PROMPT | ASSIST_PROMPT | BLOCK_PROMPT | THROWAWAY_PROMPT | REVIEW_POINT`. Goal commit transitions to `REVIEW_POINT` (not directly to IDLE) so the user can undo the just-committed point before continuing. Edit-mode commit (`editingPointNumber !== null`) still bypasses REVIEW and goes to IDLE.
+
+### Undo stack (multi-step + sub-aware)
+
+`ActivePoint.eventStack: TallyEvent[]` records every stamp and substitution within the current point. `TallyEvent` is a discriminated union:
+
+```ts
+type TallyEvent =
+  | { type: 'stamp'; stamps: StampEvent[] }
+  | { type: 'sub'; team: 'green' | 'red'; prevLine: string[]; prevParticipants: string[] };
+```
+
+Each tap pushes one entry; the active-point undo button pops one. Stat-stamp entries reverse via `applyTap(-1)` for every stamp in the entry. Sub entries restore `lineGreen`/`lineRed` and `participants*` from the snapshot. The stack survives REVIEW_POINT undo — when the goal is reverted, ACTIVE_POINT restores from the snapshot with the full pre-goal stack intact, so further undos peel back pre-goal stamps.
+
+REVIEW_POINT undo also enqueues `DELETE { target: 'last' }` to the outbox + decrements scores synchronously (NOT via `popLast`, which has an async IDB read that races with the prior `matchCache.update`).
+
+### Pulse highlights (`bumpRecent`)
+
+Stat-button cells and player-name spans fire a 1s background-color animation on stamp/undo. State: `recentBumps: Record<string, { delta: 1 | -1; nonce: number }>` keyed by `${pid}:${bumpKey}` where `bumpKey: keyof Tally | 'name'`. Nonce increments on re-bump so React remount restarts the CSS animation. Auto-cleared after 1.2s via per-key `setTimeout` map in a ref. Keyframes `huc-pulse-green-fade` / `huc-pulse-red-fade` in `app/globals.css`.
+
+Name-pulse on sub undo targets the player BEING RESTORED (the subbed-out player coming back), not the subbed-in player, because the subbed-in row unmounts on undo and would never render its pulse.
+
+### Cooldown lock
+
+`cooldowns: useRef<Map<string, number>>` of `${pid}:${statKey}` → expiry timestamp. 5s window. Lock-check in ACTIVE_POINT tap handler silently ignores taps within the window (no visual feedback — absence of pulse signals the rejection). Cleared on undoTap, REVIEW Undo, new point (`takeField`), and IDLE history popLast. Out of scope: line-select tiles, sub picker, prompt-resolution tiles, REVIEW buttons.
+
+Spec + post-merge follow-ups: `docs/superpowers/specs/2026-05-22-tracker-review-pulse-cooldown-design.md`.
 
 ## Vietnamese routes (gloss)
 
