@@ -5,7 +5,7 @@ import { trackerDb, newClientUuid, type CachedPoint, type OutboxRow } from '@/li
 import { enqueue, flushOutbox, retryFailed } from '@/lib/idb/outbox';
 import { AdminButton, AdminChip } from '@/components/admin/AdminShell';
 import { derivePointSummary } from '@/lib/tracker-summary';
-import { applyTap, emptyTally, type Tally } from '@/lib/tracker-stamps';
+import { applyTap, emptyTally, buildPairedStamps, type Tally, type StampEvent } from '@/lib/tracker-stamps';
 
 type RosterEntry = { player_id: string; name: string; team: 'green' | 'red' };
 
@@ -41,7 +41,14 @@ type Phase =
   | { kind: 'CALLAHAN_PROMPT'; scorer: string; scorerTeam: 'green' | 'red'; activePoint: ActivePoint }
   | { kind: 'ASSIST_PROMPT'; assister: string; activePoint: ActivePoint }
   | { kind: 'BLOCK_PROMPT'; defender: string; activePoint: ActivePoint }
-  | { kind: 'THROWAWAY_PROMPT'; thrower: string; activePoint: ActivePoint };
+  | { kind: 'THROWAWAY_PROMPT'; thrower: string; activePoint: ActivePoint }
+  | {
+      kind: 'REVIEW_POINT';
+      committedPointNumber: number;
+      scorerTeam: 'green' | 'red';
+      activePointSnapshot: ActivePoint;
+      pairedStamps: StampEvent[];
+    };
 
 export default function Tracker({ initial }: { initial: InitialProps }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'IDLE' });
@@ -180,10 +187,14 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     scorerTeam: 'green' | 'red',
     assist: string | null,
     callahan: boolean,
+    callahanThrower: string | null,
   ) {
     const withScore = applyTap(activePoint.tallies, scorer, 'g', +1);
     const withAssist = assist ? applyTap(withScore, assist, 'a', +1) : withScore;
     const withCallahan = callahan ? applyTap(withAssist, scorer, 'c', +1) : withAssist;
+    const withCallahanTA = (callahan && callahanThrower)
+      ? applyTap(withCallahan, callahanThrower, 'ta', +1)
+      : withCallahan;
 
     if (editingPointNumber !== null) {
       const existing = points.find(p => p.point_number === editingPointNumber);
@@ -198,7 +209,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         is_callahan: callahan ? 1 : 0,
         participants_green: activePoint.participantsGreen,
         participants_red:   activePoint.participantsRed,
-        tallies: withCallahan,
+        tallies: withCallahanTA,
         client_uuid: existing.client_uuid,
       };
       const newPoints = points.map(p => p.point_number === editingPointNumber ? updated : p);
@@ -224,7 +235,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       is_callahan: callahan ? 1 : 0,
       participants_green: activePoint.participantsGreen,
       participants_red:   activePoint.participantsRed,
-      tallies: withCallahan,
+      tallies: withCallahanTA,
       client_uuid: newClientUuid(),
     };
 
@@ -238,7 +249,24 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     void requestBackgroundSync(initial.matchId);
     void flushOutbox(initial.matchId);
 
-    setPhase({ kind: 'IDLE' });
+    const pairedStamps = buildPairedStamps({
+      scorer,
+      assist,
+      callahan,
+      callahanThrower,
+    });
+    pairedStamps.forEach(s => {
+      bumpRecent(s.pid, s.key, +1);
+      setCooldown(s.pid, s.key);
+    });
+
+    setPhase({
+      kind: 'REVIEW_POINT',
+      committedPointNumber: point.point_number,
+      scorerTeam,
+      activePointSnapshot: activePoint,
+      pairedStamps,
+    });
   }
 
   if (phase.kind === 'IDLE') {
@@ -457,7 +485,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       .filter(p => p !== gp.scorer);
 
     const commit = (assist: string | null, callahan: boolean) =>
-      commitPoint(gp.activePoint, gp.scorer, scorerTeam, assist, callahan);
+      commitPoint(gp.activePoint, gp.scorer, scorerTeam, assist, callahan, null);
 
     const scorerName = initial.roster.find(r => r.player_id === gp.scorer)?.name ?? gp.scorer;
     return (
@@ -501,9 +529,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     const scorerName = initial.roster.find(r => r.player_id === cp.scorer)?.name ?? cp.scorer;
 
     const pickThrower = (thrower: string) => {
-      const withTA = applyTap(cp.activePoint.tallies, thrower, 'ta', +1);
-      const apWithTA: ActivePoint = { ...cp.activePoint, tallies: withTA };
-      commitPoint(apWithTA, cp.scorer, cp.scorerTeam, null, true);
+      commitPoint(cp.activePoint, cp.scorer, cp.scorerTeam, null, true, thrower);
     };
 
     return (
@@ -541,7 +567,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
       .filter(p => p !== ap.assister);
 
     const pickScorer = (scorer: string) =>
-      commitPoint(ap.activePoint, scorer, assisterTeam, ap.assister, false);
+      commitPoint(ap.activePoint, scorer, assisterTeam, ap.assister, false, null);
 
     const assisterName = initial.roster.find(r => r.player_id === ap.assister)?.name ?? ap.assister;
     return (
