@@ -416,8 +416,8 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         <div className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">
           Điểm {points.length + 1} · Đang diễn
         </div>
-        <PlayerRows team="green" line={ap.lineGreen} tallies={ap.tallies} roster={initial.roster} onTap={tap} onSub={onSub} />
-        <PlayerRows team="red"   line={ap.lineRed}   tallies={ap.tallies} roster={initial.roster} onTap={tap} onSub={onSub} />
+        <PlayerRows team="green" line={ap.lineGreen} tallies={ap.tallies} roster={initial.roster} onTap={tap} onSub={onSub} recentBumps={recentBumps} />
+        <PlayerRows team="red"   line={ap.lineRed}   tallies={ap.tallies} roster={initial.roster} onTap={tap} onSub={onSub} recentBumps={recentBumps} />
         <div className="flex gap-2">
           <AdminButton fullWidth variant="ghost" onClick={undoTap}>Làm lại lần cuối</AdminButton>
         </div>
@@ -674,7 +674,7 @@ function LineGrid({ team, pool, chosen, onTap }: { team: 'green' | 'red'; pool: 
 }
 
 function PlayerRows({
-  team, line, tallies, roster, onTap, onSub,
+  team, line, tallies, roster, onTap, onSub, recentBumps, interactive = true,
 }: {
   team: 'green' | 'red';
   line: string[];
@@ -682,6 +682,8 @@ function PlayerRows({
   roster: RosterEntry[];
   onTap: (pid: string, key: keyof Tally) => void;
   onSub: (pid: string) => void;
+  recentBumps: Record<string, { delta: 1 | -1; nonce: number }>;
+  interactive?: boolean;
 }) {
   const KEYS: Array<{ k: keyof Tally; label: string }> = [
     { k: 'g',   label: 'G' },
@@ -704,21 +706,30 @@ function PlayerRows({
             <button
               type="button"
               onClick={() => onSub(pid)}
-              className="rounded-md border border-ink-900 bg-white px-1.5 py-1 font-sans text-[10px] font-extrabold uppercase text-ink-700"
+              disabled={!interactive}
+              className="rounded-md border border-ink-900 bg-white px-1.5 py-1 font-sans text-[10px] font-extrabold uppercase text-ink-700 disabled:opacity-60"
             >
               ↔
             </button>
             <span className="flex-1 truncate font-sans text-[12px] font-bold text-ink-900">{name}</span>
-            {KEYS.map(({ k, label }) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => onTap(pid, k)}
-                className="min-w-[34px] rounded-md border border-ink-900 bg-white px-1.5 py-1 font-sans text-[11px] font-extrabold text-ink-900"
-              >
-                {label}{t[k] > 0 ? ` ${t[k]}` : ''}
-              </button>
-            ))}
+            {KEYS.map(({ k, label }) => {
+              const bump = recentBumps[`${pid}:${k}`];
+              const pulseClass = bump
+                ? (bump.delta === 1 ? 'huc-pulse-green' : 'huc-pulse-red')
+                : '';
+              return (
+                <button
+                  key={`${k}:${bump?.nonce ?? 0}`}
+                  type="button"
+                  onClick={() => onTap(pid, k)}
+                  disabled={!interactive}
+                  aria-disabled={!interactive}
+                  className={`min-w-[34px] rounded-md border border-ink-900 bg-white px-1.5 py-1 font-sans text-[11px] font-extrabold text-ink-900 ${pulseClass} disabled:cursor-default`}
+                >
+                  {label}{t[k] > 0 ? ` ${t[k]}` : ''}
+                </button>
+              );
+            })}
           </div>
         );
       })}
