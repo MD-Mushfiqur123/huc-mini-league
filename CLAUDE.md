@@ -51,11 +51,7 @@ Per-player **W** (wins) and **L** (losses) are aggregated alongside the scoring 
 
 `getSeasonLeaderboard` LEFT JOINs from `players`, so every roster player gets a row even with no completed matches (zero-filled stats). This makes the leaderboard non-blank at season start. King/Queen panel on home (`app/page.tsx`) guards with `matches_played > 0` to avoid crowning zero-stat players; Top G/A/B/W and Top PP panels already filter by stat > 0.
 
-Leaderboard tiebreaker chain: **Score → PP → G → A → B → Female-before-Male**. Implemented in `lib/leaderboard.ts:sortLeaderboard`.
-
-MVP per-match tiebreaker (`lib/mvp.ts:deriveMatchMvp`): **MatchScore → PP → Female-before-Male → G → A → B**. Gender is bumped earlier than in the season chain by design.
-
-Home-page Top G/A/B/W panel uses its own chain (`app/page.tsx:topBy`): **stat desc → Female-before-Male → more W → higher Score**. Top PP panel (`topPP3`): **PP desc → Female-before-Male → higher Score**. Different chains for different surfaces — do not assume one is canonical.
+**Tiebreaker chain (canonical, shared):** `[primary] → Female-first → W → PP → G → A → B`. Implemented in `lib/tiebreakers.ts:compareTiebreaker`. Every leaderboard surface uses this chain; only `[primary]` differs (Score for season + King/Queen, MatchScore for MVP + game-detail team table, the stat itself for home Top G/A/B/W/PP panels). When the primary key is one of `{W, PP, G, A, B}`, callers pass `skipKeys: [key]` to omit it from the rest. The game-detail team table also passes `skipKeys: ['w']` because all players on a team share the same W (no-op on that surface).
 
 ## Data model
 
