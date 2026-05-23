@@ -2,7 +2,7 @@
   "id": "/admin",
   "name": "HUC Admin",
   "short_name": "HUC Admin",
-  "description": "Khu quản trị HUC 5v5 — chấm điểm, lập lịch, quản lý mùa giải.",
+  "description": "Khu quản trị HUC 5v5 - King and Queen League — chấm điểm, lập lịch, quản lý mùa giải.",
   "start_url": "/admin",
   "scope": "/admin",
   "display": "standalone",

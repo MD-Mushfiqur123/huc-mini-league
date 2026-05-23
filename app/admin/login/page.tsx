@@ -13,7 +13,7 @@ export default async function LoginPage() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/assets/turtle-logo.svg" className="h-[50px] w-[50px]" alt="" />
         </div>
-        <div className="font-sans text-[10px] font-extrabold uppercase tracking-[0.18em] text-green-700">ADMIN · HAT LEAGUE</div>
+        <div className="font-sans text-[10px] font-extrabold uppercase tracking-[0.18em] text-green-700">ADMIN · KING & QUEEN</div>
       </div>
 
       <h1 className="m-0 font-display text-[44px] font-black italic leading-[0.95] tracking-tight text-ink-900">

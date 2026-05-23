@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-HUC Mini League — Hanoi Ultimate Club 5v5 hat-format Ultimate Frisbee league manager. Next.js 16 + SQLite (better-sqlite3) + Tailwind v4 + Dexie (IndexedDB for offline live tracker). Vietnamese UI strings.
+HUC 5v5 — Hanoi Ultimate Club - King and Queen League (5v5 hat-format Ultimate Frisbee) manager. Next.js 16 + SQLite (better-sqlite3) + Tailwind v4 + Dexie (IndexedDB for offline live tracker). Vietnamese UI strings.
 
 ## Commands
 

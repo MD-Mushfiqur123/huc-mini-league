@@ -29,7 +29,7 @@ export default function NavBar({ season, nextGame }: Props) {
             HUC<span className="text-green-500">.</span>5v5
           </span>
           <span className="mt-0.5 font-sans text-[9px] font-bold uppercase tracking-widest text-ink-500">
-            HAT LEAGUE · {season}
+            KING & QUEEN · {season}
           </span>
         </div>
       </div>

@@ -131,7 +131,7 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
     <section className="overflow-clip rounded-2xl border border-ink-200 bg-white shadow-[0_4px_0_var(--color-ink-900)]">
       <div className="flex items-end justify-between gap-4 border-b-2 border-ink-900 bg-green-500 px-5 py-4 md:px-6">
         <div>
-          <div className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-900">{season} · HAT LEAGUE</div>
+          <div className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-900">{season} · KING & QUEEN</div>
           <h1 className="mt-1 font-display text-3xl font-black italic leading-none tracking-tight text-white md:text-4xl">
             Bảng xếp hạng<span className="text-ink-900">.</span>
           </h1>

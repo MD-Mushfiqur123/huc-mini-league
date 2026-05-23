@@ -8,7 +8,7 @@
 
 window.HUC_DATA = {
   league: {
-    name: 'HUC 5v5 Hat League',
+    name: 'HUC 5v5 - King and Queen League',
     season: 'Mùa 3',                  // Season 3
     matchday: 4,
     of: 8,

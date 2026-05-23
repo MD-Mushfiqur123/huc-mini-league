@@ -1,8 +1,8 @@
-# HUC Mini League — Design System
+# HUC 5v5 — Design System
 
-> Hanoi Ultimate Club · 5v5 Mini League leaderboard & player stats
+> Hanoi Ultimate Club - King and Queen League · leaderboard & player stats
 
-This design system powers the screens, summaries, and shareable assets for the **Hanoi Ultimate Club (HUC) 5v5 mini-league** — a hat-style competition where players are drawn into a fresh team mix every matchday. The product is two surfaces:
+This design system powers the screens, summaries, and shareable assets for the **Hanoi Ultimate Club - King and Queen League (HUC 5v5)** — a hat-style competition where players are drawn into a fresh team mix every matchday. The product is two surfaces:
 
 1. **Landing page** — league-wide leaderboard with individual player stats (G / A / D / T / Stalled / Points Played / Passes), sortable by any column, ranking everyone across the season.
 2. **Player profile page** — the centerpiece — heavy focus on game-by-game history. Hero stats, a goals+assists sparkline, and a card per game showing which team they were drafted to that week, the score, and their line.
@@ -73,7 +73,7 @@ Loud, short, confident. **Sideline chatter, not press release.** This is a hat-l
 
 | Surface | Copy |
 |---|---|
-| Eyebrow | `VÒNG 4 · 18/11 · HAT LEAGUE` |
+| Eyebrow | `VÒNG 4 · 18/11 · KING & QUEEN` |
 | Headline | `Quang ghi 5 goals dẫn dắt Turtle` |
 | Stat callout | `8 G · 3 A · +7` |
 | Profile lead | `Quang đã chơi 12 trận mùa này. Cứ 4 đường chuyền lại có 1 goal.` |

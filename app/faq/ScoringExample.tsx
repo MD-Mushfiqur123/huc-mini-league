@@ -7,8 +7,8 @@ export default function ScoringExample() {
         Ví dụ
       </div>
       <p className="mb-3 font-sans text-sm leading-relaxed text-ink-700">
-        Giả sử cầu thủ A có chỉ số mùa giải:
-        PD = 4, G = 3, A = 2, B = 1, TA = 2, D = 0, STL = 0, C = 0.
+        Giả sử cầu thủ A có chỉ số mùa giải như sau:
+        PD = 4, G = 3, A = 2, B = 1, TA = 2, D = 0, STL = 0, C = 0
       </p>
       <div className="space-y-1 font-mono text-sm leading-relaxed text-ink-900">
         <div>Score = {SCORE_FORMULA}</div>

@@ -4,8 +4,8 @@ import BottomTabBar from '@/components/BottomTabBar';
 import RegisterTrackerSW from '@/components/RegisterTrackerSW';
 
 export const metadata: Metadata = {
-  title: 'HUC 5v5 · Hat League',
-  description: 'Hanoi Ultimate Club Mini Hat League – bảng xếp hạng, thống kê và lịch trận.',
+  title: 'HUC 5v5',
+  description: 'Hanoi Ultimate Club - King and Queen League – bảng xếp hạng, thống kê và lịch trận.',
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, statusBarStyle: 'default', title: 'HUC 5v5' },
   icons: { apple: '/icons/apple-touch-icon.png' },

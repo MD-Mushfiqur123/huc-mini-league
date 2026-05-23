@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "HUC 5v5 Hat League",
+  "name": "HUC 5v5",
   "short_name": "HUC 5v5",
-  "description": "Hanoi Ultimate Club Mini Hat League — bảng xếp hạng, thống kê và lịch trận.",
+  "description": "Hanoi Ultimate Club - King and Queen League — bảng xếp hạng, thống kê và lịch trận.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
