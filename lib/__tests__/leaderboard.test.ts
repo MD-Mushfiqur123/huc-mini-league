@@ -70,12 +70,12 @@ describe('sortLeaderboard', () => {
     expect(sorted[0].score).toBe(3);
   });
 
-  it('tied on score: female outranks male even when male has more stats', () => {
+  it('tied on score: female outranks male even when male has higher PP', () => {
     const sorted = sortLeaderboard([
-      row({ player_id: 'm_high_g', gender: 'male',   pd: 0, g: 5 }),
-      row({ player_id: 'f_low_g',  gender: 'female', pd: 0, g: 5 }),
+      row({ player_id: 'm_high_pp', gender: 'male',   pd: 0, g: 5, pp: 99 }),
+      row({ player_id: 'f_low_pp',  gender: 'female', pd: 0, g: 5, pp: 0 }),
     ]);
-    expect(sorted[0].player_id).toBe('f_low_g');
+    expect(sorted[0].player_id).toBe('f_low_pp');
   });
 
   it('tied through score+gender: W desc breaks before PP', () => {
