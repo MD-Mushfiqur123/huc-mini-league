@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { computeMatchScore, formatScore } from '@/lib/scoring';
 import { deriveMatchMvp, type MatchPlayerRow } from '@/lib/mvp';
 import { formatMatchdayDate } from '@/lib/date';
@@ -53,9 +54,11 @@ export default function MatchOverview({ matchday, match, roster }: Props) {
         {mvp && (
           <div className="mt-3 flex items-center gap-2.5">
             <span className="rounded bg-ink-900 px-2 py-0.5 font-sans text-[10px] font-black tracking-wider text-yellow-500">★ MVP</span>
-            <span className="font-sans text-sm font-extrabold text-ink-900">
-              {roster.find(r => r.player_id === mvp.player_id)?.name}
-            </span>
+            <Link href={`/dia-thu/${mvp.player_id}`} className="no-underline">
+              <span className="font-sans text-sm font-extrabold text-ink-900">
+                {roster.find(r => r.player_id === mvp.player_id)?.name}
+              </span>
+            </Link>
           </div>
         )}
       </header>
@@ -127,14 +130,16 @@ function TeamTable({ label, bg, textColor, roster, matchScores, mvpId }: {
             <div className="text-right">PP</div>
           </div>
           {enriched.map(r => (
-            <div key={r.player_id} className={`grid items-center gap-1.5 border-b border-ink-100 px-4 py-2.5 ${r.player_id === mvpId ? 'bg-yellow-100' : 'bg-white'}`} style={{ gridTemplateColumns: '20px minmax(0,1fr) 60px 30px 30px 30px 30px 30px 30px 30px' }}>
-              <span className="font-sans text-[11px] font-black text-ink-900">{r.player_id === mvpId ? '★' : ''}</span>
-              <span className="font-sans text-[13px] font-bold text-ink-900">{r.name}</span>
-              <span className="text-right font-num text-[15px] font-black italic tabular-nums text-green-700">{formatScore(r.score)}</span>
-              {(['g','a','b','ta','d','stl','pp'] as const).map(k => (
-                <span key={k} className="text-right font-num text-[13px] font-bold tabular-nums text-ink-700">{r[k]}</span>
-              ))}
-            </div>
+            <Link key={r.player_id} href={`/dia-thu/${r.player_id}`} className="block no-underline">
+              <div className={`grid cursor-pointer items-center gap-1.5 border-b border-ink-100 px-4 py-2.5 ${r.player_id === mvpId ? 'bg-yellow-100' : 'bg-white'}`} style={{ gridTemplateColumns: '20px minmax(0,1fr) 60px 30px 30px 30px 30px 30px 30px 30px' }}>
+                <span className="font-sans text-[11px] font-black text-ink-900">{r.player_id === mvpId ? '★' : ''}</span>
+                <span className="font-sans text-[13px] font-bold text-ink-900">{r.name}</span>
+                <span className="text-right font-num text-[15px] font-black italic tabular-nums text-green-700">{formatScore(r.score)}</span>
+                {(['g','a','b','ta','d','stl','pp'] as const).map(k => (
+                  <span key={k} className="text-right font-num text-[13px] font-bold tabular-nums text-ink-700">{r[k]}</span>
+                ))}
+              </div>
+            </Link>
           ))}
         </div>
       </div>
