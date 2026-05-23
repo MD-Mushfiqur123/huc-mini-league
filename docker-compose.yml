@@ -1,6 +1,9 @@
 services:
   huc-league:
-    build: .
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_LIFT_LINE_CAP: ${NEXT_PUBLIC_LIFT_LINE_CAP:-}
     image: huc-league:latest
     container_name: huc-league
     restart: unless-stopped
