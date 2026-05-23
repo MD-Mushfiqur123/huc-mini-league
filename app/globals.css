@@ -54,6 +54,7 @@ html, body {
   font-family: var(--font-sans);
   color: var(--color-ink-900);
   -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
 }
 
 a:focus-visible {
