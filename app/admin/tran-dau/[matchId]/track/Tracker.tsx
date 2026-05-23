@@ -747,8 +747,14 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={skip}
+            className="rounded-xl border-2 border-ink-900 bg-ink-100 px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]"
+          >
+            Bỏ qua (không B)
+          </button>
         </div>
-        <AdminButton fullWidth variant="ghost" onClick={skip}>Bỏ qua (không B)</AdminButton>
         <AdminButton variant="ghost" onClick={() => setPhase(tp.activePoint)}>Quay lại điểm</AdminButton>
       </div>
     );
