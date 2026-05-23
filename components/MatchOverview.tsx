@@ -1,6 +1,7 @@
 import { computeMatchScore, formatScore } from '@/lib/scoring';
 import { deriveMatchMvp, type MatchPlayerRow } from '@/lib/mvp';
 import { formatMatchdayDate } from '@/lib/date';
+import { compareTiebreaker, type TiebreakerRow } from '@/lib/tiebreakers';
 
 type RosterEntry = {
   player_id: string;
@@ -93,7 +94,17 @@ function TeamTable({ label, bg, textColor, roster, matchScores, mvpId }: {
       team_score: matchScores.team, opp_score: matchScores.opp,
     }),
   }));
-  enriched.sort((a, b) => b.score - a.score);
+  const teamWon = matchScores.team > matchScores.opp ? 1 : 0;
+  const toTb = (r: typeof enriched[number]): TiebreakerRow => ({
+    primary: r.score,
+    female: r.gender === 'female',
+    w: teamWon,
+    pp: r.pp,
+    g: r.g,
+    a: r.a,
+    b: r.b,
+  });
+  enriched.sort((a, b) => compareTiebreaker(toTb(a), toTb(b), ['w']));
 
   return (
     <div className="overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-[0_4px_0_var(--color-ink-900)]">
