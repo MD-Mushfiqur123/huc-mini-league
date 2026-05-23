@@ -4,7 +4,7 @@ Season manager for the Hanoi Ultimate Club 5v5 hat-format Ultimate Frisbee leagu
 
 ## Stack
 
-- Next.js 16 (App Router, Turbopack, standalone output)
+- Next.js 16 (App Router, standalone output)
 - SQLite via `better-sqlite3`
 - Tailwind CSS v4 with project `@theme` tokens
 - Dexie (IndexedDB) for the offline live tracker
@@ -25,7 +25,7 @@ The dev server creates `data/huc.db` on first request and seeds it with demo dat
 ## Scripts
 
 ```bash
-npm run dev          # dev server (Turbopack)
+npm run dev          # dev server
 npm run build        # production build (standalone)
 npm start            # run built server
 npm test             # vitest run
@@ -33,6 +33,7 @@ npm run test:watch   # vitest watch
 npm run lint         # eslint
 npm run icons        # regenerate PWA icons from public/assets/turtle-logo.svg
 npm run seed:e2e     # wipe data/huc.db* and reseed a clean 5-week season
+npm run migrate:dates # one-shot DB migration to DD/MM/YYYY date format
 npx tsc --noEmit     # type-check only
 ```
 

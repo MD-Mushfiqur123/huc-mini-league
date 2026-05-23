@@ -11,7 +11,7 @@ HUC Mini League — Hanoi Ultimate Club 5v5 hat-format Ultimate Frisbee league m
 ## Commands
 
 ```bash
-npm run dev              # dev server (Turbopack)
+npm run dev              # dev server
 npm run build            # production build (standalone output)
 npm start                # run built server
 npm test                 # vitest run
@@ -19,6 +19,7 @@ npm run test:watch       # vitest watch
 npm run lint             # eslint
 npm run icons            # regenerate PWA icons from public/assets/turtle-logo.svg
 npm run seed:e2e         # wipe data/huc.db* + seed clean 5-week × 2-game season w/ 20 Test players
+npm run migrate:dates    # one-shot DB migration to DD/MM/YYYY date format
 npx tsc --noEmit         # type check only
 ```
 
