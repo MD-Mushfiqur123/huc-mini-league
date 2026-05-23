@@ -1,4 +1,5 @@
 import { computeScore } from './scoring';
+import { compareTiebreaker } from './tiebreakers';
 
 export type Gender = 'male' | 'female';
 
@@ -29,17 +30,9 @@ export type RankedEntry = LeaderboardEntry & { score: number; rank: number };
 
 export function sortLeaderboard(entries: LeaderboardEntry[]): RankedEntry[] {
   const withScore = entries.map(e => ({ ...e, score: computeScore(e) }));
-  withScore.sort((a, b) => {
-    if (b.score !== a.score) return b.score - a.score;
-    if (b.pp    !== a.pp)    return b.pp    - a.pp;
-    if (b.g     !== a.g)     return b.g     - a.g;
-    if (b.a     !== a.a)     return b.a     - a.a;
-    if (b.b     !== a.b)     return b.b     - a.b;
-    return genderRank(a.gender) - genderRank(b.gender);
-  });
+  withScore.sort((a, b) => compareTiebreaker(
+    { primary: a.score, female: a.gender === 'female', w: a.w, pp: a.pp, g: a.g, a: a.a, b: a.b },
+    { primary: b.score, female: b.gender === 'female', w: b.w, pp: b.pp, g: b.g, a: b.a, b: b.b },
+  ));
   return withScore.map((e, i) => ({ ...e, rank: i + 1 }));
-}
-
-function genderRank(g: Gender): number {
-  return g === 'female' ? 0 : 1;
 }

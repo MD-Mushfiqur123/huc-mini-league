@@ -69,4 +69,20 @@ describe('sortLeaderboard', () => {
     expect(sorted[0].player_id).toBe('one_c');
     expect(sorted[0].score).toBe(3);
   });
+
+  it('tied on score: female outranks male even when male has more stats', () => {
+    const sorted = sortLeaderboard([
+      row({ player_id: 'm_high_g', gender: 'male',   pd: 0, g: 5 }),
+      row({ player_id: 'f_low_g',  gender: 'female', pd: 0, g: 5 }),
+    ]);
+    expect(sorted[0].player_id).toBe('f_low_g');
+  });
+
+  it('tied through score+gender: W desc breaks before PP', () => {
+    const sorted = sortLeaderboard([
+      row({ player_id: 'fewer_w', gender: 'female', pd: 0, g: 2, w: 1, pp: 99 }),
+      row({ player_id: 'more_w',  gender: 'female', pd: 0, g: 2, w: 5, pp: 0  }),
+    ]);
+    expect(sorted[0].player_id).toBe('more_w');
+  });
 });
