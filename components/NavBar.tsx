@@ -15,6 +15,7 @@ export default function NavBar({ season, nextGame }: Props) {
   const tabs = [
     { href: '/',        label: 'Bảng xếp hạng' },
     { href: '/tran-dau', label: 'Trận đấu' },
+    { href: '/faq',      label: 'Gì Vậy?' },
   ];
 
   return (
