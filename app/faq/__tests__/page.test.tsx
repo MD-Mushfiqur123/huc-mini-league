@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, beforeAll, vi } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import FaqPage from '../page';
 import { SCORE_FORMULA } from '@/lib/scoring';
@@ -10,14 +10,6 @@ vi.mock('next/link', () => ({ default: ({ href, children, className }: { href: s
 // eslint-disable-next-line @next/next/no-img-element
 vi.mock('next/image', () => ({ default: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} /> }));
 vi.mock('@/lib/db', () => ({ getActiveSeason: () => null }));
-
-beforeAll(() => {
-  global.IntersectionObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  } as unknown as typeof IntersectionObserver;
-});
 
 afterEach(cleanup);
 
