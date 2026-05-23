@@ -7,6 +7,8 @@ import { AdminButton, AdminChip } from '@/components/admin/AdminShell';
 import { derivePointSummary } from '@/lib/tracker-summary';
 import { applyTap, applyStamps, emptyTally, buildPairedStamps, type Tally, type StampEvent } from '@/lib/tracker-stamps';
 
+const LINE_CAP: number = process.env.NEXT_PUBLIC_LIFT_LINE_CAP === '1' ? Infinity : 5;
+
 type RosterEntry = { player_id: string; name: string; team: 'green' | 'red' };
 
 type InitialProps = {
@@ -163,14 +165,18 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     setPhase(prev => {
       if (prev.kind !== 'LINE_SELECT') return prev;
       const arr = prev[team];
-      const next = arr.includes(pid) ? arr.filter(x => x !== pid) : (arr.length < 5 ? [...arr, pid] : arr);
+      const next = arr.includes(pid) ? arr.filter(x => x !== pid) : (arr.length < LINE_CAP ? [...arr, pid] : arr);
       return { ...prev, [team]: next };
     });
   }
 
   function takeField() {
     setPhase(prev => {
-      if (prev.kind !== 'LINE_SELECT' || prev.green.length !== 5 || prev.red.length !== 5) return prev;
+      if (prev.kind !== 'LINE_SELECT') return prev;
+      const ready = LINE_CAP === Infinity
+        ? prev.green.length > 0 && prev.red.length > 0
+        : prev.green.length === LINE_CAP && prev.red.length === LINE_CAP;
+      if (!ready) return prev;
       return {
         kind: 'ACTIVE_POINT',
         lineGreen: prev.green,
@@ -373,7 +379,9 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         <div className="flex gap-2">
           <AdminButton fullWidth variant="ghost" onClick={() => setPhase({ kind: 'IDLE' })}>Huỷ</AdminButton>
           <AdminButton fullWidth variant="primary" onClick={takeField}>
-            Vào sân ({phase.green.length}/5 · {phase.red.length}/5)
+            {LINE_CAP === Infinity
+              ? `Vào sân (${phase.green.length} · ${phase.red.length})`
+              : `Vào sân (${phase.green.length}/5 · ${phase.red.length}/5)`}
           </AdminButton>
         </div>
       </div>
@@ -814,7 +822,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
           <>
             <PlayerRows
               team="green"
-              line={committedPoint.participants_green.slice(0, 5)}
+              line={LINE_CAP === Infinity ? committedPoint.participants_green : committedPoint.participants_green.slice(0, 5)}
               tallies={displayTallies}
               roster={initial.roster}
               onTap={() => {}}
@@ -824,7 +832,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
             />
             <PlayerRows
               team="red"
-              line={committedPoint.participants_red.slice(0, 5)}
+              line={LINE_CAP === Infinity ? committedPoint.participants_red : committedPoint.participants_red.slice(0, 5)}
               tallies={displayTallies}
               roster={initial.roster}
               onTap={() => {}}
