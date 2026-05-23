@@ -49,6 +49,22 @@ describe('deriveMatchMvp', () => {
     expect(mvp?.player_id).toBe('losing_star');
   });
 
+  it('tied through gender: player on winning team beats player on losing team', () => {
+    // Construct a MatchScore tie across teams:
+    // green winner: pd/2 = (13-5)/2 = 4; +1g = 5
+    // red loser:    pd/2 = (5-13)/2 = -4; +9g = 5
+    // Both male, same pp (5). Old chain falls to G next → loser wins (9>1).
+    // New chain checks W before G → winner wins.
+    const mvp = deriveMatchMvp(
+      [
+        row({ player_id: 'winner', team: 'green', gender: 'male', g: 1, pp: 5 }),
+        row({ player_id: 'loser',  team: 'red',   gender: 'male', g: 9, pp: 5 }),
+      ],
+      13, 5,
+    );
+    expect(mvp?.player_id).toBe('winner');
+  });
+
   it('Callahan boosts MVP candidate by +3 net (G + 2C)', () => {
     const mvp = deriveMatchMvp(
       [

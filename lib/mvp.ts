@@ -1,5 +1,6 @@
 import { computeMatchScore } from './scoring';
 import type { Gender } from './leaderboard';
+import { compareTiebreaker } from './tiebreakers';
 
 export type MatchPlayerRow = {
   player_id: string;
@@ -14,6 +15,10 @@ export function deriveMatchMvp(
   redScore: number,
 ): MatchPlayerRow | null {
   if (rows.length === 0) return null;
+  const greenWon = greenScore > redScore ? 1 : 0;
+  const redWon   = redScore   > greenScore ? 1 : 0;
+  const wonFor = (team: 'green' | 'red') => (team === 'green' ? greenWon : redWon);
+
   const scored = rows.map(r => ({
     row: r,
     score: computeMatchScore({
@@ -22,14 +27,9 @@ export function deriveMatchMvp(
       opp_score:  r.team === 'green' ? redScore   : greenScore,
     }),
   }));
-  scored.sort((a, b) => {
-    if (b.score   !== a.score)   return b.score   - a.score;
-    if (b.row.pp  !== a.row.pp)  return b.row.pp  - a.row.pp;
-    if (a.row.gender !== b.row.gender) return a.row.gender === 'female' ? -1 : 1;
-    if (b.row.g   !== a.row.g)   return b.row.g   - a.row.g;
-    if (b.row.a   !== a.row.a)   return b.row.a   - a.row.a;
-    if (b.row.b   !== a.row.b)   return b.row.b   - a.row.b;
-    return 0;
-  });
+  scored.sort((a, b) => compareTiebreaker(
+    { primary: a.score, female: a.row.gender === 'female', w: wonFor(a.row.team), pp: a.row.pp, g: a.row.g, a: a.row.a, b: a.row.b },
+    { primary: b.score, female: b.row.gender === 'female', w: wonFor(b.row.team), pp: b.row.pp, g: b.row.g, a: b.row.a, b: b.row.b },
+  ));
   return scored[0].row;
 }
