@@ -23,6 +23,7 @@ export default function MatchdaysPage() {
         green_score: m.green_score,
         red_score: m.red_score,
         status: m.status,
+        mvp_player_id: mvpId ?? null,
         mvp_name: mvpId ? getPlayer(mvpId)?.name ?? null : null,
       };
     }),

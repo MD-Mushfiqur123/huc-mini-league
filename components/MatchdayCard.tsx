@@ -7,6 +7,7 @@ type MatchSummary = {
   green_score: number | null;
   red_score: number | null;
   status: 'upcoming' | 'completed' | 'cancelled';
+  mvp_player_id: string | null;
   mvp_name: string | null;
 };
 
@@ -41,10 +42,12 @@ export default function MatchdayCard({ matchday }: { matchday: MatchdaySummary }
 
       {isCompleted && (
         <div className="flex flex-col gap-1.5 border-t border-dashed border-ink-200 pt-2">
-          {matchday.matches.filter(m => m.status === 'completed' && m.mvp_name).map(m => (
+          {matchday.matches.filter(m => m.status === 'completed' && m.mvp_name && m.mvp_player_id).map(m => (
             <div key={m.id} className="flex items-center gap-2.5">
               <span className="rounded bg-ink-900 px-2 py-0.5 font-sans text-[10px] font-black tracking-wider text-yellow-500">★ MVP T{m.match_number}</span>
-              <span className="font-sans text-[13px] font-bold text-ink-900">{m.mvp_name}</span>
+              <Link href={`/dia-thu/${m.mvp_player_id}`} className="no-underline">
+                <span className="font-sans text-[13px] font-bold text-ink-900">{m.mvp_name}</span>
+              </Link>
             </div>
           ))}
         </div>
