@@ -90,7 +90,9 @@ Five sections in order. Anchor IDs use unaccented kebab-case for URL friendlines
 ### 2. `#luat` — Luật chơi (Game rules)
 
 - Ultimate Frisbee basics: không tiếp xúc thân thể, người chơi tự gọi lỗi, "spirit of the game"
-- Match flow: kéo dài đến cap điểm hoặc hết giờ — **TBD: confirm match cap rule with league organizer at implementation time** (hard cap to N, time cap, soft cap + time, …)
+- Match flow:
+  - **Soft cap**: 50 phút. Nếu hết giờ trong khi đang chơi một điểm, đánh nốt điểm đó rồi kết thúc trận.
+  - **Hard cap**: 55 phút. Nếu đồng hồ chạm 55 phút trước hoặc sau khi xong một điểm, trận kết thúc ngay lập tức.
 - Bộ thống kê per-trận (1 dòng định nghĩa mỗi loại):
   - **G** — goal (ghi điểm)
   - **A** — assist (kiến tạo)
