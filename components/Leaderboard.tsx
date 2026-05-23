@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { RankChip, ScoreFormula } from './ui/tokens';
 import { formatScore } from '@/lib/scoring';
 import { sortLeaderboard, type LeaderboardEntry, type RankedEntry } from '@/lib/leaderboard';
+import { genderLabel, genderColorClass } from '@/lib/gender';
 
 type LeaderboardRow = LeaderboardEntry & { lastRank?: number };
 
@@ -113,7 +114,7 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
               <RankMovement delta={delta} showDelta={p.lastRank !== undefined} />
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="truncate font-sans text-sm font-bold tracking-tight text-ink-900">{p.name}</span>
-                <span className="font-sans text-[10px] font-bold uppercase tracking-wider text-ink-500">{p.role}</span>
+                <span className={`font-sans text-[10px] font-bold uppercase tracking-wider ${genderColorClass(p.gender)}`}>{genderLabel(p.gender)}</span>
               </div>
               <div className={`text-right font-num text-[20px] font-black italic leading-none tabular-nums ${rank === 1 ? 'text-green-700' : 'text-ink-900'}`}>{formatScore(p.score)}</div>
               <div className="text-right font-num text-[14px] font-bold tabular-nums text-ink-700">{p.g}</div>
@@ -179,7 +180,7 @@ export default function Leaderboard({ rows, season }: { rows: LeaderboardRow[]; 
                   <RankMovement delta={delta} showDelta={p.lastRank !== undefined} />
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <span className="truncate font-sans text-sm font-bold tracking-tight text-ink-900">{p.name}</span>
-                    <span className="font-sans text-[10px] font-bold uppercase tracking-wider text-ink-500">{p.role}</span>
+                    <span className={`font-sans text-[10px] font-bold uppercase tracking-wider ${genderColorClass(p.gender)}`}>{genderLabel(p.gender)}</span>
                   </div>
                   <div className={`text-right font-num text-[22px] font-black italic leading-none tabular-nums ${rank === 1 ? 'text-green-700' : 'text-ink-900'}`}>{formatScore(p.score)}</div>
                 </div>
