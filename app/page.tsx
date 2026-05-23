@@ -4,7 +4,8 @@ import {
 } from '@/lib/db';
 import { seedIfEmpty } from '@/lib/seed';
 import { sortLeaderboard } from '@/lib/leaderboard';
-import { formatScore, computeScore } from '@/lib/scoring';
+import { formatScore } from '@/lib/scoring';
+import { compareTiebreaker, type TiebreakerRow, type TiebreakerStatKey } from '@/lib/tiebreakers';
 import { formatMatchdayDateShort } from '@/lib/date';
 import NavBar from '@/components/NavBar';
 import Footer from '@/components/Footer';
@@ -31,13 +32,20 @@ export default function HomePage() {
   const king  = ranked.find(r => r.gender === 'male'   && r.matches_played > 0) ?? null;
   const queen = ranked.find(r => r.gender === 'female' && r.matches_played > 0) ?? null;
 
+  const toTbRow = (r: typeof rowsRaw[number], primary: number): TiebreakerRow => ({
+    primary,
+    female: r.gender === 'female',
+    w: r.w,
+    pp: r.pp,
+    g: r.g,
+    a: r.a,
+    b: r.b,
+  });
+
   const topBy = (key: 'g' | 'a' | 'b' | 'w') => {
-    const sorted = [...rowsRaw].sort((a, b) => {
-      if (b[key] !== a[key]) return b[key] - a[key];
-      if (a.gender !== b.gender) return a.gender === 'female' ? -1 : 1;
-      if (key !== 'w' && b.w !== a.w) return b.w - a.w;
-      return computeScore(b) - computeScore(a);
-    });
+    const sorted = [...rowsRaw].sort((a, b) =>
+      compareTiebreaker(toTbRow(a, a[key]), toTbRow(b, b[key]), [key as TiebreakerStatKey]),
+    );
     return sorted[0] && sorted[0][key] > 0 ? sorted[0] : null;
   };
   const topG = topBy('g');
@@ -47,11 +55,7 @@ export default function HomePage() {
 
   const topPP3 = [...rowsRaw]
     .filter(r => r.pp > 0)
-    .sort((a, b) => {
-      if (b.pp !== a.pp) return b.pp - a.pp;
-      if (a.gender !== b.gender) return a.gender === 'female' ? -1 : 1;
-      return computeScore(b) - computeScore(a);
-    })
+    .sort((a, b) => compareTiebreaker(toTbRow(a, a.pp), toTbRow(b, b.pp), ['pp']))
     .slice(0, 3);
 
   const matchdays = getMatchdays(season.id);
