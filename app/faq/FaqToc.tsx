@@ -1,0 +1,113 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+const SECTIONS = [
+  { id: 'the-thuc',  label: 'Thể thức giải' },
+  { id: 'luat',      label: 'Luật chơi' },
+  { id: 'tinh-diem', label: 'Tính điểm' },
+  { id: 'xep-hang',  label: 'Xếp hạng' },
+  { id: 'cau-hoi',   label: 'Câu hỏi thường gặp' },
+];
+
+export default function FaqToc() {
+  const [activeId, setActiveId] = useState<string>(SECTIONS[0].id);
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setActiveId(entry.target.id);
+        }
+      },
+      { rootMargin: '-80px 0px -50% 0px', threshold: 0 },
+    );
+    for (const s of SECTIONS) {
+      const el = document.getElementById(s.id);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, []);
+
+  function handleMobileLinkClick() {
+    setSheetOpen(false);
+  }
+
+  const linkClass = (id: string) =>
+    `block rounded-lg px-3 py-2 font-sans text-sm no-underline ${
+      activeId === id
+        ? 'bg-green-100 font-semibold text-green-800'
+        : 'text-ink-700 hover:text-ink-900'
+    }`;
+
+  return (
+    <>
+      {/* Desktop rail */}
+      <nav className="hidden md:block" aria-label="Mục lục">
+        <div className="mb-2 font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">
+          Mục lục
+        </div>
+        <ul className="space-y-1">
+          {SECTIONS.map(s => (
+            <li key={s.id}>
+              <a href={`#${s.id}`} className={linkClass(s.id)}>
+                {s.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      {/* Mobile pill */}
+      <button
+        type="button"
+        onClick={() => setSheetOpen(true)}
+        className="sticky top-[68px] z-20 flex w-full items-center justify-between rounded-lg border-2 border-ink-900 bg-white px-4 py-2.5 font-sans text-sm font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)] md:hidden"
+        aria-label="Mở mục lục"
+      >
+        <span>Mục lục</span>
+        <span>▾</span>
+      </button>
+
+      {/* Mobile bottom-sheet */}
+      {sheetOpen && (
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 px-4 md:hidden"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setSheetOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl border-2 border-ink-900 bg-white p-4 shadow-[0_4px_0_var(--color-ink-900)]"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="mb-2 font-sans text-[12px] font-black uppercase tracking-wider text-ink-900">
+              Mục lục
+            </div>
+            <ul className="space-y-1">
+              {SECTIONS.map(s => (
+                <li key={s.id}>
+                  <a
+                    href={`#${s.id}`}
+                    onClick={handleMobileLinkClick}
+                    className={linkClass(s.id)}
+                  >
+                    {s.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={() => setSheetOpen(false)}
+              className="mt-4 w-full rounded-lg border-2 border-ink-900 bg-ink-900 px-3 py-2 font-sans text-[11px] font-extrabold uppercase tracking-wider text-yellow-500"
+            >
+              Đóng
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
