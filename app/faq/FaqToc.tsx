@@ -17,9 +17,12 @@ export default function FaqToc() {
   useEffect(() => {
     const observer = new IntersectionObserver(
       entries => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActiveId(entry.target.id);
-        }
+        const intersecting = entries.filter(e => e.isIntersecting);
+        if (intersecting.length === 0) return;
+        const topmost = intersecting.reduce((a, b) =>
+          a.boundingClientRect.top < b.boundingClientRect.top ? a : b,
+        );
+        setActiveId(topmost.target.id);
       },
       { rootMargin: '-80px 0px -50% 0px', threshold: 0 },
     );
@@ -76,13 +79,16 @@ export default function FaqToc() {
           className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 px-4 md:hidden"
           role="dialog"
           aria-modal="true"
+          aria-labelledby="faq-toc-dialog-title"
           onClick={() => setSheetOpen(false)}
+          onKeyDown={e => { if (e.key === 'Escape') setSheetOpen(false); }}
+          tabIndex={-1}
         >
           <div
             className="w-full max-w-sm rounded-2xl border-2 border-ink-900 bg-white p-4 shadow-[0_4px_0_var(--color-ink-900)]"
             onClick={e => e.stopPropagation()}
           >
-            <div className="mb-2 font-sans text-[12px] font-black uppercase tracking-wider text-ink-900">
+            <div id="faq-toc-dialog-title" className="mb-2 font-sans text-[12px] font-black uppercase tracking-wider text-ink-900">
               Mục lục
             </div>
             <ul className="space-y-1">
