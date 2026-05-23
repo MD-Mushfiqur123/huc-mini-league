@@ -23,7 +23,7 @@ describe('deriveMatchMvp', () => {
     expect(mvp?.player_id).toBe('green_top');
   });
 
-  it('tiebreaks by pp desc, then g, then a, then b, then female-first', () => {
+  it('tied on score and stats: female-first wins', () => {
     const mvp = deriveMatchMvp(
       [
         row({ player_id: 'm', team: 'green', g: 2, a: 1, pp: 10, gender: 'male' }),
