@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const SECTIONS = [
   { id: 'the-thuc',  label: 'Thể thức giải' },
@@ -13,6 +13,13 @@ const SECTIONS = [
 export default function FaqToc() {
   const [activeId, setActiveId] = useState<string>(SECTIONS[0].id);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (sheetOpen) {
+      dialogRef.current?.focus();
+    }
+  }, [sheetOpen]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -76,6 +83,7 @@ export default function FaqToc() {
       {/* Mobile bottom-sheet */}
       {sheetOpen && (
         <div
+          ref={dialogRef}
           className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 px-4 md:hidden"
           role="dialog"
           aria-modal="true"
