@@ -31,8 +31,20 @@ export type RankedEntry = LeaderboardEntry & { score: number; rank: number };
 export function sortLeaderboard(entries: LeaderboardEntry[]): RankedEntry[] {
   const withScore = entries.map(e => ({ ...e, score: computeScore(e) }));
   withScore.sort((a, b) => compareTiebreaker(
-    { primary: a.score, female: a.gender === 'female', w: a.w, pp: a.pp, g: a.g, a: a.a, b: a.b },
-    { primary: b.score, female: b.gender === 'female', w: b.w, pp: b.pp, g: b.g, a: b.a, b: b.b },
+    {
+      primary: a.score, female: a.gender === 'female',
+      w: a.w, pp: a.pp,
+      gab: a.g + a.a + a.b,
+      taDrop: a.ta + a.d,
+      name: a.name,
+    },
+    {
+      primary: b.score, female: b.gender === 'female',
+      w: b.w, pp: b.pp,
+      gab: b.g + b.a + b.b,
+      taDrop: b.ta + b.d,
+      name: b.name,
+    },
   ));
   return withScore.map((e, i) => ({ ...e, rank: i + 1 }));
 }
