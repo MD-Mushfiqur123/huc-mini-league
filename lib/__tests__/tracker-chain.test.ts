@@ -116,3 +116,45 @@ describe('Cal flow', () => {
     expect(out).toEqual({ kind: 'next', chain: { step: 'pick_call_scorer' } });
   });
 });
+
+describe('TA flow', () => {
+  it('arms TA then picks a thrower (red)', () => {
+    const out = advance({ step: 'pick_thrower' }, { kind: 'tile', pid: 'r4', team: 'red' });
+    expect(out).toEqual({
+      kind: 'next',
+      chain: { step: 'pick_block', thrower: 'r4', throwerTeam: 'red' },
+    });
+  });
+
+  it('commits turnover with block credit (opposing tile)', () => {
+    const chain: ChainState = { step: 'pick_block', thrower: 'r4', throwerTeam: 'red' };
+    const out = advance(chain, { kind: 'tile', pid: 'g2', team: 'green' });
+    expect(out).toEqual({
+      kind: 'commit',
+      payload: { kind: 'turnover', thrower: 'r4', throwerTeam: 'red', defender: 'g2' },
+      chain: { step: 'idle' },
+    });
+  });
+
+  it(`rejects block tap from the thrower's own team`, () => {
+    const chain: ChainState = { step: 'pick_block', thrower: 'r4', throwerTeam: 'red' };
+    const out = advance(chain, { kind: 'tile', pid: 'r1', team: 'red' });
+    expect(out).toEqual({ kind: 'invalid' });
+  });
+
+  it('commits turnover with no defender on skip', () => {
+    const chain: ChainState = { step: 'pick_block', thrower: 'r4', throwerTeam: 'red' };
+    const out = advance(chain, { kind: 'skip' });
+    expect(out).toEqual({
+      kind: 'commit',
+      payload: { kind: 'turnover', thrower: 'r4', throwerTeam: 'red', defender: null },
+      chain: { step: 'idle' },
+    });
+  });
+
+  it('back from pick_block rewinds to pick_thrower', () => {
+    const chain: ChainState = { step: 'pick_block', thrower: 'r4', throwerTeam: 'red' };
+    const out = advance(chain, { kind: 'back' });
+    expect(out).toEqual({ kind: 'next', chain: { step: 'pick_thrower' } });
+  });
+});

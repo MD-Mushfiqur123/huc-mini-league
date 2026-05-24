@@ -80,6 +80,20 @@ export function advance(chain: ChainState, input: ChainInput): ChainOutcome {
         chain: { step: 'idle' },
       };
     }
+    if (chain.step === 'pick_thrower') {
+      return {
+        kind: 'next',
+        chain: { step: 'pick_block', thrower: input.pid, throwerTeam: input.team },
+      };
+    }
+    if (chain.step === 'pick_block') {
+      if (input.team === chain.throwerTeam) return { kind: 'invalid' };
+      return {
+        kind: 'commit',
+        payload: { kind: 'turnover', thrower: chain.thrower, throwerTeam: chain.throwerTeam, defender: input.pid },
+        chain: { step: 'idle' },
+      };
+    }
   }
 
   if (input.kind === 'skip') {
@@ -87,6 +101,13 @@ export function advance(chain: ChainState, input: ChainInput): ChainOutcome {
       return {
         kind: 'commit',
         payload: { kind: 'goal', scorer: chain.scorer, scorerTeam: chain.scorerTeam, assist: null },
+        chain: { step: 'idle' },
+      };
+    }
+    if (chain.step === 'pick_block') {
+      return {
+        kind: 'commit',
+        payload: { kind: 'turnover', thrower: chain.thrower, throwerTeam: chain.throwerTeam, defender: null },
         chain: { step: 'idle' },
       };
     }
@@ -100,6 +121,9 @@ export function advance(chain: ChainState, input: ChainInput): ChainOutcome {
     }
     if (chain.step === 'pick_call_thrower') {
       return { kind: 'next', chain: { step: 'pick_call_scorer' } };
+    }
+    if (chain.step === 'pick_block') {
+      return { kind: 'next', chain: { step: 'pick_thrower' } };
     }
     return { kind: 'invalid' };
   }
