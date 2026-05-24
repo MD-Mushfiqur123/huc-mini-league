@@ -146,7 +146,7 @@ The stack survives REVIEW_POINT undo: when the goal is reverted, ACTIVE_POINT re
 
 ### LINE_SELECT validation
 
-`Vào sân` button is disabled until both lines are valid. Normal mode (`LINE_CAP === 5`): both teams must have exactly 5. Lifted mode (`NEXT_PUBLIC_LIFT_LINE_CAP === '1'`, `LINE_CAP === Infinity`): both teams must have equal counts (>0).
+`Vào sân` button is disabled until both teams have equal, non-zero counts. No hard line-size cap — `Y hệt điểm trước` copies all participants from the previous point (including subbed-in players), so the chosen line can exceed 5 if the prior point had subs. Manual toggle is unbounded too; the scorekeeper is trusted to mirror real on-field counts.
 
 ## Vietnamese routes (gloss)
 

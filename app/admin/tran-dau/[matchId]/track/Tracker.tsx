@@ -10,8 +10,6 @@ import ActivePoint from './ActivePoint';
 import { payloadToStamps } from '@/lib/tracker-chain';
 import { swapAtSlot, sortByName } from '@/lib/tracker-line-order';
 
-const LINE_CAP: number = process.env.NEXT_PUBLIC_LIFT_LINE_CAP === '1' ? Infinity : 5;
-
 type RosterEntry = { player_id: string; name: string; team: 'green' | 'red' };
 
 type InitialProps = {
@@ -112,7 +110,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     setPhase(prev => {
       if (prev.kind !== 'LINE_SELECT') return prev;
       const arr = prev[team];
-      const next = arr.includes(pid) ? arr.filter(x => x !== pid) : (arr.length < LINE_CAP ? [...arr, pid] : arr);
+      const next = arr.includes(pid) ? arr.filter(x => x !== pid) : [...arr, pid];
       return { ...prev, [team]: next };
     });
   }
@@ -120,9 +118,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
   function takeField() {
     setPhase(prev => {
       if (prev.kind !== 'LINE_SELECT') return prev;
-      const ready = LINE_CAP === Infinity
-        ? prev.green.length > 0 && prev.red.length > 0
-        : prev.green.length === LINE_CAP && prev.red.length === LINE_CAP;
+      const ready = prev.green.length > 0 && prev.green.length === prev.red.length;
       if (!ready) return prev;
       const greenSorted = sortByName(prev.green, initial.roster);
       const redSorted   = sortByName(prev.red,   initial.roster);
@@ -201,16 +197,16 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     const lastPoint = points[points.length - 1];
     const ls = phase;
     const copyGreen = lastPoint
-      ? () => setPhase({ ...ls, green: lastPoint.participants_green.slice(0, 5) })
+      ? () => setPhase({ ...ls, green: [...lastPoint.participants_green] })
       : null;
     const copyRed = lastPoint
-      ? () => setPhase({ ...ls, red: lastPoint.participants_red.slice(0, 5) })
+      ? () => setPhase({ ...ls, red: [...lastPoint.participants_red] })
       : null;
     return (
       <div className="flex flex-col gap-4 px-4 py-5">
         <ScoreHeader green={greenScore} red={redScore} />
         <div className="flex items-center justify-between">
-          <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-green-700">TURTLE · chọn 5</h3>
+          <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-green-700">TURTLE · chọn line</h3>
           {copyGreen && (
             <button
               type="button"
@@ -223,7 +219,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         </div>
         <LineGrid team="green" pool={greenPool} chosen={phase.green} onTap={pid => toggle('green', pid)} />
         <div className="flex items-center justify-between">
-          <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-red-500">DRAGON · chọn 5</h3>
+          <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-red-500">DRAGON · chọn line</h3>
           {copyRed && (
             <button
               type="button"
@@ -240,14 +236,10 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
           <AdminButton
             fullWidth
             variant="primary"
-            disabled={LINE_CAP === Infinity
-              ? !(phase.green.length > 0 && phase.green.length === phase.red.length)
-              : !(phase.green.length === LINE_CAP && phase.red.length === LINE_CAP)}
+            disabled={!(phase.green.length > 0 && phase.green.length === phase.red.length)}
             onClick={takeField}
           >
-            {LINE_CAP === Infinity
-              ? `Vào sân (${phase.green.length} · ${phase.red.length})`
-              : `Vào sân (${phase.green.length}/5 · ${phase.red.length}/5)`}
+            {`Vào sân (${phase.green.length} · ${phase.red.length})`}
           </AdminButton>
         </div>
       </div>
