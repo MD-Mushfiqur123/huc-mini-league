@@ -51,7 +51,7 @@ export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; l
         </div>
         <div className="flex flex-col items-start gap-1 md:items-end md:text-right">
           <span className="font-num text-[60px] font-black italic leading-[0.85] tracking-tight tabular-nums text-ink-900 md:text-[80px]">{formatScore(score)}</span>
-          <span className="font-sans text-[10px] font-extrabold tracking-wider text-ink-900">ĐIỂM · MÙA</span>
+          <span className="font-sans text-[10px] font-extrabold tracking-wider text-ink-900">TỔNG ĐIỂM</span>
           <span className="font-sans text-[11px] font-bold text-ink-900 opacity-70">{totals.matches_played} trận đã đấu</span>
         </div>
       </section>
@@ -93,7 +93,7 @@ export default function PlayerProfile({ totals, log }: { totals: SeasonTotals; l
       <section>
         <div className="mb-3.5 flex flex-wrap items-baseline gap-3">
           <h2 className="m-0 font-display text-2xl font-black italic tracking-tight md:text-3xl">
-            Lịch sử trận<span className="text-green-500">.</span>
+            Lịch sử<span className="text-green-500">.</span>
           </h2>
           <span className="font-sans text-[13px] font-semibold text-ink-500">{log.length} trận · mới nhất trước</span>
         </div>
