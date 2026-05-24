@@ -34,6 +34,8 @@ type Props = {
   onCommit: (payload: CommitPayload) => void;
   onStampOnly: (payload: CommitPayload, registerUndo: (undo: () => void) => void) => void;
   onSub: (team: Team, outgoing: string, incoming: string) => void;
+  eventStack: ReadonlyArray<unknown>;
+  onUndoLast: () => void;
 };
 
 export default function ActivePoint(props: Props) {
@@ -161,6 +163,16 @@ export default function ActivePoint(props: Props) {
           onLongPress={(pid) => onLongPress(pid, 'red')}
         />
       </div>
+
+      {chain.step === 'idle' && props.eventStack.length > 0 && (
+        <button
+          type="button"
+          onClick={props.onUndoLast}
+          className="rounded-lg border-2 border-ink-900 bg-white px-3 py-2 font-sans text-[12px] font-extrabold uppercase tracking-wider text-ink-900"
+        >
+          ↶ Undo thao tác cuối
+        </button>
+      )}
 
       {chain.step !== 'idle' && (
         <div className="flex gap-2">

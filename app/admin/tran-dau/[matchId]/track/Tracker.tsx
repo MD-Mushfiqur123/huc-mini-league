@@ -345,6 +345,22 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
             return { ...prev, lineRed: nextLine, participantsRed: nextParts, eventStack: [...prev.eventStack, subEvent] };
           });
         }}
+        eventStack={ap.eventStack}
+        onUndoLast={() => {
+          setPhase(prev => {
+            if (prev.kind !== 'ACTIVE_POINT') return prev;
+            if (prev.eventStack.length === 0) return prev;
+            const top = prev.eventStack[prev.eventStack.length - 1];
+            if (top.type === 'stamp') {
+              const nextTallies = top.stamps.reduce((acc, s) => applyTap(acc, s.pid, s.key, -1), prev.tallies);
+              return { ...prev, tallies: nextTallies, eventStack: prev.eventStack.slice(0, -1) };
+            }
+            if (top.team === 'green') {
+              return { ...prev, lineGreen: top.prevLine, participantsGreen: top.prevParticipants, eventStack: prev.eventStack.slice(0, -1) };
+            }
+            return { ...prev, lineRed: top.prevLine, participantsRed: top.prevParticipants, eventStack: prev.eventStack.slice(0, -1) };
+          });
+        }}
       />
     );
   }

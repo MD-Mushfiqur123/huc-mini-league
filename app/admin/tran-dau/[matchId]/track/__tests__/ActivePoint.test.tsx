@@ -37,6 +37,8 @@ function renderActivePoint(overrides: Partial<React.ComponentProps<typeof Active
       onCommit={onCommit}
       onStampOnly={onStampOnly}
       onSub={onSub}
+      eventStack={[]}
+      onUndoLast={() => {}}
       {...overrides}
     />,
   );

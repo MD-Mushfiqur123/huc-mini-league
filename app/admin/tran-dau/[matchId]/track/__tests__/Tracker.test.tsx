@@ -172,7 +172,7 @@ describe('Tracker TA flow + toast', () => {
 
     const toast = screen.getByRole('status');
     expect(toast.textContent).toMatch(/✓ TA · Green Three · B: Red One/);
-    expect(screen.getByRole('button', { name: /↶ Undo/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '↶ Undo' })).toBeInTheDocument();
   });
 });
 
