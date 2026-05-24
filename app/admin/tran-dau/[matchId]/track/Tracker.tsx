@@ -237,7 +237,14 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         <LineGrid team="red" pool={redPool} chosen={phase.red} onTap={pid => toggle('red', pid)} />
         <div className="flex gap-2">
           <AdminButton fullWidth variant="ghost" onClick={() => setPhase({ kind: 'IDLE' })}>Huỷ</AdminButton>
-          <AdminButton fullWidth variant="primary" onClick={takeField}>
+          <AdminButton
+            fullWidth
+            variant="primary"
+            disabled={LINE_CAP === Infinity
+              ? !(phase.green.length > 0 && phase.green.length === phase.red.length)
+              : !(phase.green.length === LINE_CAP && phase.red.length === LINE_CAP)}
+            onClick={takeField}
+          >
             {LINE_CAP === Infinity
               ? `Vào sân (${phase.green.length} · ${phase.red.length})`
               : `Vào sân (${phase.green.length}/5 · ${phase.red.length}/5)`}
