@@ -9,7 +9,6 @@ import { applyTap, type Tally, type StampEvent } from '@/lib/tracker-stamps';
 import ActivePoint from './ActivePoint';
 import { payloadToStamps } from '@/lib/tracker-chain';
 import { swapAtSlot, sortByName } from '@/lib/tracker-line-order';
-import { TileGrid } from '@/components/tracker/TileGrid';
 
 const LINE_CAP: number = process.env.NEXT_PUBLIC_LIFT_LINE_CAP === '1' ? Infinity : 5;
 
@@ -252,7 +251,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     const ap = phase;
     const nameOf = (pid: string) => initial.roster.find(r => r.player_id === pid)?.name ?? pid;
     const lastEvent = ap.eventStack[ap.eventStack.length - 1];
-    const lastActionLabel = !lastEvent ? null
+    const actionDescription = !lastEvent ? null
       : lastEvent.type === 'sub'
         ? (() => {
             const currentLine = lastEvent.team === 'green' ? ap.lineGreen : ap.lineRed;
@@ -265,6 +264,9 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
               ({ g: 'G', a: 'A', b: 'B', ta: 'TA', d: 'DR', stl: 'ST', c: 'C' } as Record<string, string>)[s.key] ?? s.key;
             return lastEvent.stamps.map(s => `${labelOf(s)}·${nameOf(s.pid)}`).join(' + ');
           })();
+    const lastActionLabel = actionDescription
+      ? `#${ap.eventStack.length} ${actionDescription}`
+      : null;
     return (
       <ActivePoint
         key={`pt-${points.length + 1}`}
@@ -368,7 +370,6 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
 
   if (phase.kind === 'REVIEW_POINT') {
     const rp = phase;
-    const committedPoint = points.find(p => p.point_number === rp.committedPointNumber);
 
     const scorerStamp = rp.pairedStamps.find(s => s.key === 'g');
     const assistStamp = rp.pairedStamps.find(s => s.key === 'a');
@@ -424,38 +425,6 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
             </div>
           )}
         </div>
-        {committedPoint && (
-          <>
-            <div>
-              <h4 className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-green-700 mb-1">TURTLE</h4>
-              <TileGrid
-                team="green"
-                line={committedPoint.participants_green}
-                roster={initial.roster.filter(r => r.team === 'green')}
-                selected={null}
-                dim={false}
-                subbedIn={new Set()}
-                showSkip={false}
-                onTap={() => {}}
-                onLongPress={() => {}}
-              />
-            </div>
-            <div>
-              <h4 className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-red-500 mb-1">DRAGON</h4>
-              <TileGrid
-                team="red"
-                line={committedPoint.participants_red}
-                roster={initial.roster.filter(r => r.team === 'red')}
-                selected={null}
-                dim={false}
-                subbedIn={new Set()}
-                showSkip={false}
-                onTap={() => {}}
-                onLongPress={() => {}}
-              />
-            </div>
-          </>
-        )}
         <div className="flex gap-2">
           <AdminButton fullWidth variant="danger" onClick={onUndo}>↶ Undo</AdminButton>
           <AdminButton fullWidth variant="primary" onClick={onContinue}>Tiếp tục</AdminButton>

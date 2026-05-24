@@ -172,7 +172,7 @@ describe('Tracker TA flow + undo button', () => {
 
     // no toast — dynamic undo button at bottom with label
     expect(screen.queryByRole('status')).toBeNull();
-    const undoBtn = screen.getByRole('button', { name: /↶ Undo TA·Green Three \+ B·Red One/i });
+    const undoBtn = screen.getByRole('button', { name: /↶ Undo #\d+ TA·Green Three \+ B·Red One/i });
     expect(undoBtn).toBeInTheDocument();
   });
 });
@@ -194,7 +194,7 @@ describe('Tracker DR solo flow + undo button', () => {
     await user.click(screen.getByRole('button', { name: /Green Four/i }));
 
     expect(screen.queryByRole('status')).toBeNull();
-    const undoBtn = screen.getByRole('button', { name: /↶ Undo DR·Green Four/i });
+    const undoBtn = screen.getByRole('button', { name: /↶ Undo #\d+ DR·Green Four/i });
     expect(undoBtn).toBeInTheDocument();
   });
 });
