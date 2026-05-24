@@ -32,20 +32,33 @@ describe('sortLeaderboard', () => {
     expect(sorted[0].player_id).toBe('high_pp');
   });
 
-  it('tied score+pp breaks on goals desc', () => {
+  it('tied score+pp breaks on combined G+A+B sum desc', () => {
+    // low_gab:  Score = 0 + 2 + 0 + 0 − (4+0)/2 = 0; gab = 2
+    // high_gab: Score = 0 + 6 + 0 + 0 − (12+0)/2 = 0; gab = 6
     const sorted = sortLeaderboard([
-      row({ player_id: 'low_g',  pd: 0, g: 1, a: 3, pp: 5 }),
-      row({ player_id: 'high_g', pd: 0, g: 3, a: 1, pp: 5 }),
+      row({ player_id: 'low_gab',  pd: 0, g: 2, ta: 4,  pp: 5 }),
+      row({ player_id: 'high_gab', pd: 0, g: 6, ta: 12, pp: 5 }),
     ]);
-    expect(sorted[0].player_id).toBe('high_g');
+    expect(sorted[0].player_id).toBe('high_gab');
   });
 
-  it('tied through goals breaks on assists desc, then blocks desc', () => {
+  it('combined G+A+B sum decides between two players with different totals', () => {
+    // b_winner gab = 2+2+5 = 9; b_loser gab = 2+2+1 = 5. Higher wins.
     const sorted = sortLeaderboard([
       row({ player_id: 'b_winner', g: 2, a: 2, b: 5, pp: 5 }),
       row({ player_id: 'b_loser',  g: 2, a: 2, b: 1, pp: 5 }),
     ]);
     expect(sorted[0].player_id).toBe('b_winner');
+  });
+
+  it('tied through G+A+B breaks on fewer TA+Dr (ASC, cleaner play wins)', () => {
+    // clean:  Score = 0 + 2+1+0 − (0+0)/2 − 0 + 0*2 = 3; gab = 3; taDrop = 0
+    // sloppy: Score = 0 + 2+1+0 − (2+2)/2 − 0 + 1*2 = 3; gab = 3; taDrop = 4
+    const sorted = sortLeaderboard([
+      row({ player_id: 'sloppy', g: 2, a: 1, b: 0, ta: 2, d: 2, c: 1 }),
+      row({ player_id: 'clean',  g: 2, a: 1, b: 0, ta: 0, d: 0, c: 0 }),
+    ]);
+    expect(sorted[0].player_id).toBe('clean');
   });
 
   it('tied through blocks: female ranks above male', () => {
