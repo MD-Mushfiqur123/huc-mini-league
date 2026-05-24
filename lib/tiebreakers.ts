@@ -3,14 +3,16 @@ export type TiebreakerRow = {
   female: boolean;
   w: number;
   pp: number;
-  g: number;
-  a: number;
-  b: number;
+  gab: number;        // g + a + b precomputed by caller
+  taDrop: number;     // ta + drop precomputed by caller
+  name: string;
 };
 
-export type TiebreakerStatKey = 'w' | 'pp' | 'g' | 'a' | 'b';
+export type TiebreakerStatKey = 'w' | 'pp' | 'gab';
 
-export const TIEBREAKER_REST: readonly TiebreakerStatKey[] = ['w', 'pp', 'g', 'a', 'b'];
+export const TIEBREAKER_REST: readonly TiebreakerStatKey[] = ['w', 'pp', 'gab'];
+
+const nameCollator = new Intl.Collator('vi', { sensitivity: 'base' });
 
 export function compareTiebreaker(
   a: TiebreakerRow,
@@ -23,5 +25,6 @@ export function compareTiebreaker(
     if (skipKeys.includes(k)) continue;
     if (b[k] !== a[k]) return b[k] - a[k];
   }
-  return 0;
+  if (a.taDrop !== b.taDrop) return a.taDrop - b.taDrop;
+  return nameCollator.compare(a.name, b.name);
 }
