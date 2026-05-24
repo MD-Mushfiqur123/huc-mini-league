@@ -10,17 +10,8 @@ const SECTIONS = [
     { id: 'cau-hoi', label: 'Câu hỏi thường gặp' },
 ];
 
-export default function FaqToc() {
+function useActiveSection() {
     const [activeId, setActiveId] = useState<string>(SECTIONS[0].id);
-    const [sheetOpen, setSheetOpen] = useState(false);
-    const dialogRef = useRef<HTMLDivElement | null>(null);
-
-    useEffect(() => {
-        if (sheetOpen) {
-            dialogRef.current?.focus();
-        }
-    }, [sheetOpen]);
-
     useEffect(() => {
         const observer = new IntersectionObserver(
             entries => {
@@ -39,51 +30,63 @@ export default function FaqToc() {
         }
         return () => observer.disconnect();
     }, []);
+    return activeId;
+}
 
-    function handleMobileLinkClick() {
-        setSheetOpen(false);
-    }
-
-    const linkClass = (id: string) =>
-        `block rounded-lg px-3 py-2 font-sans text-sm no-underline ${activeId === id
-            ? 'bg-green-100 font-semibold text-green-800'
-            : 'text-ink-700 hover:text-ink-900'
+function linkClass(activeId: string, id: string) {
+    return `block rounded-lg px-3 py-2 font-sans text-sm no-underline ${activeId === id
+        ? 'bg-green-100 font-semibold text-green-800'
+        : 'text-ink-700 hover:text-ink-900'
         }`;
+}
+
+export default function FaqToc() {
+    const activeId = useActiveSection();
+    return (
+        <nav className="hidden md:block" aria-label="Mục lục">
+            <div className="mb-2 font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">
+                Mục lục
+            </div>
+            <ul className="space-y-1">
+                {SECTIONS.map(s => (
+                    <li key={s.id}>
+                        <a href={`#${s.id}`} className={linkClass(activeId, s.id)}>
+                            {s.label}
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </nav>
+    );
+}
+
+export function FaqTocMobile() {
+    const activeId = useActiveSection();
+    const [sheetOpen, setSheetOpen] = useState(false);
+    const dialogRef = useRef<HTMLDivElement | null>(null);
+
+    useEffect(() => {
+        if (sheetOpen) {
+            dialogRef.current?.focus();
+        }
+    }, [sheetOpen]);
 
     return (
-        <>
-            {/* Desktop rail */}
-            <nav className="hidden md:block" aria-label="Mục lục">
-                <div className="mb-2 font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">
-                    Mục lục
-                </div>
-                <ul className="space-y-1">
-                    {SECTIONS.map(s => (
-                        <li key={s.id}>
-                            <a href={`#${s.id}`} className={linkClass(s.id)}>
-                                {s.label}
-                            </a>
-                        </li>
-                    ))}
-                </ul>
-            </nav>
-
-            {/* Mobile pill */}
+        <div className="sticky top-[68px] z-30 -mx-4 mb-4 bg-paper px-4 py-2 md:hidden">
             <button
                 type="button"
                 onClick={() => setSheetOpen(true)}
-                className="sticky top-[68px] z-20 flex w-full items-center justify-between rounded-lg border-2 border-ink-900 bg-white px-4 py-2.5 font-sans text-sm font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)] md:hidden"
+                className="flex w-full items-center justify-between rounded-lg border-2 border-ink-900 bg-white px-4 py-2.5 font-sans text-sm font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]"
                 aria-label="Mở mục lục"
             >
                 <span>Mục lục</span>
                 <span>▾</span>
             </button>
 
-            {/* Mobile bottom-sheet */}
             {sheetOpen && (
                 <div
                     ref={dialogRef}
-                    className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 px-4 md:hidden"
+                    className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 px-4"
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="faq-toc-dialog-title"
@@ -103,8 +106,8 @@ export default function FaqToc() {
                                 <li key={s.id}>
                                     <a
                                         href={`#${s.id}`}
-                                        onClick={handleMobileLinkClick}
-                                        className={linkClass(s.id)}
+                                        onClick={() => setSheetOpen(false)}
+                                        className={linkClass(activeId, s.id)}
                                     >
                                         {s.label}
                                     </a>
@@ -121,6 +124,6 @@ export default function FaqToc() {
                     </div>
                 </div>
             )}
-        </>
+        </div>
     );
 }

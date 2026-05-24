@@ -4,7 +4,7 @@ import Footer from '@/components/Footer';
 import { getActiveSeason } from '@/lib/db';
 import { SCORE_FORMULA } from '@/lib/scoring';
 import { TIEBREAKER_REST } from '@/lib/tiebreakers';
-import FaqToc from './FaqToc';
+import FaqToc, { FaqTocMobile } from './FaqToc';
 import ScoringExample from './ScoringExample';
 
 export const metadata: Metadata = {
@@ -41,6 +41,8 @@ export default function FaqPage() {
         <h1 className="mb-6 font-display text-3xl font-black tracking-tight text-ink-900 md:mb-8 md:text-4xl">
           Gì Vậy?
         </h1>
+
+        <FaqTocMobile />
 
         <div className="flex flex-col gap-6 md:flex-row md:gap-8">
           <aside className="md:sticky md:top-[84px] md:h-fit md:w-[220px] md:shrink-0">
