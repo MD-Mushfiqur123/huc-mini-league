@@ -6,7 +6,7 @@ import { indexedDB } from 'fake-indexeddb';
 import Tracker from '../Tracker';
 import type { CachedPoint } from '@/lib/idb/db';
 
-(globalThis as any).indexedDB = indexedDB;
+(globalThis as { indexedDB: IDBFactory }).indexedDB = indexedDB;
 
 const roster = [
   { player_id: 'g1', name: 'Green One',   team: 'green' as const },
