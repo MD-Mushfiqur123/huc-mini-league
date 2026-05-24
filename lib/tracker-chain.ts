@@ -1,3 +1,5 @@
+import type { StampEvent } from '@/lib/tracker-stamps';
+
 export type Team = 'green' | 'red';
 
 export type ChainAction = 'score' | 'ta' | 'dr' | 'st' | 'cal';
@@ -139,4 +141,27 @@ export function advance(chain: ChainState, input: ChainInput): ChainOutcome {
   }
 
   return { kind: 'invalid' };
+}
+
+export function payloadToStamps(payload: CommitPayload): StampEvent[] {
+  switch (payload.kind) {
+    case 'goal': {
+      const stamps: StampEvent[] = [{ pid: payload.scorer, key: 'g' }];
+      if (payload.assist) stamps.push({ pid: payload.assist, key: 'a' });
+      return stamps;
+    }
+    case 'callahan':
+      return [
+        { pid: payload.scorer, key: 'g' },
+        { pid: payload.scorer, key: 'c' },
+        { pid: payload.thrower, key: 'ta' },
+      ];
+    case 'turnover': {
+      const stamps: StampEvent[] = [{ pid: payload.thrower, key: 'ta' }];
+      if (payload.defender) stamps.push({ pid: payload.defender, key: 'b' });
+      return stamps;
+    }
+    case 'solo':
+      return [{ pid: payload.pid, key: payload.action === 'dr' ? 'd' : 'stl' }];
+  }
 }

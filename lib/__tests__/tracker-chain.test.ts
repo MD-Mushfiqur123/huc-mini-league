@@ -206,3 +206,46 @@ describe('DR / ST solo flow', () => {
     expect(out).toEqual({ kind: 'next', chain: { step: 'idle' } });
   });
 });
+
+import { payloadToStamps } from '@/lib/tracker-chain';
+
+describe('payloadToStamps', () => {
+  it('goal with assist → [g, a]', () => {
+    expect(payloadToStamps({ kind: 'goal', scorer: 'p1', scorerTeam: 'green', assist: 'p2' }))
+      .toEqual([{ pid: 'p1', key: 'g' }, { pid: 'p2', key: 'a' }]);
+  });
+
+  it('goal without assist → [g]', () => {
+    expect(payloadToStamps({ kind: 'goal', scorer: 'p1', scorerTeam: 'green', assist: null }))
+      .toEqual([{ pid: 'p1', key: 'g' }]);
+  });
+
+  it('callahan → [g, c, ta]', () => {
+    expect(payloadToStamps({ kind: 'callahan', scorer: 'p1', scorerTeam: 'green', thrower: 'p9' }))
+      .toEqual([
+        { pid: 'p1', key: 'g' },
+        { pid: 'p1', key: 'c' },
+        { pid: 'p9', key: 'ta' },
+      ]);
+  });
+
+  it('turnover with defender → [ta, b]', () => {
+    expect(payloadToStamps({ kind: 'turnover', thrower: 'p1', throwerTeam: 'green', defender: 'p9' }))
+      .toEqual([{ pid: 'p1', key: 'ta' }, { pid: 'p9', key: 'b' }]);
+  });
+
+  it('turnover without defender → [ta]', () => {
+    expect(payloadToStamps({ kind: 'turnover', thrower: 'p1', throwerTeam: 'green', defender: null }))
+      .toEqual([{ pid: 'p1', key: 'ta' }]);
+  });
+
+  it('solo DR → [d]', () => {
+    expect(payloadToStamps({ kind: 'solo', action: 'dr', pid: 'p1' }))
+      .toEqual([{ pid: 'p1', key: 'd' }]);
+  });
+
+  it('solo ST → [stl]', () => {
+    expect(payloadToStamps({ kind: 'solo', action: 'st', pid: 'p1' }))
+      .toEqual([{ pid: 'p1', key: 'stl' }]);
+  });
+});
