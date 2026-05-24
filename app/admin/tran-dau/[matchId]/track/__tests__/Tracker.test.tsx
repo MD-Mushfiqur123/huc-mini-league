@@ -62,7 +62,7 @@ describe('Tracker IDLE → LINE_SELECT → ACTIVE_POINT', () => {
 
     await pickFullLine(user);
 
-    expect(screen.getByText(/Điểm 1 · Đang diễn/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'SCORE' })).toBeInTheDocument();
     // ActionBar buttons present
     expect(screen.getByRole('button', { name: 'SCORE' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'TA' })).toBeInTheDocument();
@@ -144,7 +144,7 @@ describe('Tracker SCORE flow → REVIEW_POINT', () => {
 
     await user.click(screen.getByRole('button', { name: /↶ Undo/ }));
 
-    expect(screen.getByText(/Điểm 1 · Đang diễn/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'SCORE' })).toBeInTheDocument();
     expect(screen.getAllByTestId('tile-name').some(el => el.textContent === 'Green Two')).toBe(true);
   });
 });

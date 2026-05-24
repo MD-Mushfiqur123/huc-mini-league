@@ -110,47 +110,41 @@ export default function ActivePoint(props: Props) {
 
   return (
     <div className="flex min-h-[calc(100dvh-160px)] flex-col gap-3 px-4 py-5">
-      <ScoreHeader green={props.greenScore} red={props.redScore} pointNumber={props.pointNumber} />
+      <ScoreHeader green={props.greenScore} red={props.redScore} />
 
       <div className="flex flex-1 flex-col justify-between gap-3">
-        <div>
-          <h4 className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-green-700 mb-1">TURTLE</h4>
-          <TileGrid
-            team="green"
-            line={props.lineGreen}
-            roster={greenPool}
-            selected={greenSelected}
-            dim={greenDim}
-            subbedIn={subbedInGreen}
-            showSkip={showSkipGreen}
-            skipLabel={skipLabel}
-            onTap={(pid) => onTileTap(pid, 'green')}
-            onSkip={onSkip}
-            onLongPress={(pid) => onLongPress(pid, 'green')}
-          />
-        </div>
+        <TileGrid
+          team="green"
+          line={props.lineGreen}
+          roster={greenPool}
+          selected={greenSelected}
+          dim={greenDim}
+          subbedIn={subbedInGreen}
+          showSkip={showSkipGreen}
+          skipLabel={skipLabel}
+          onTap={(pid) => onTileTap(pid, 'green')}
+          onSkip={onSkip}
+          onLongPress={(pid) => onLongPress(pid, 'green')}
+        />
 
         <div className="flex flex-col gap-2">
           <ChainSubtitle chain={chain} />
           <ActionBar armed={armedAction} onAction={onActionTap} />
         </div>
 
-        <div>
-          <h4 className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-red-500 mb-1">DRAGON</h4>
-          <TileGrid
-            team="red"
-            line={props.lineRed}
-            roster={redPool}
-            selected={redSelected}
-            dim={redDim}
-            subbedIn={subbedInRed}
-            showSkip={showSkipRed}
-            skipLabel={skipLabel}
-            onTap={(pid) => onTileTap(pid, 'red')}
-            onSkip={onSkip}
-            onLongPress={(pid) => onLongPress(pid, 'red')}
-          />
-        </div>
+        <TileGrid
+          team="red"
+          line={props.lineRed}
+          roster={redPool}
+          selected={redSelected}
+          dim={redDim}
+          subbedIn={subbedInRed}
+          showSkip={showSkipRed}
+          skipLabel={skipLabel}
+          onTap={(pid) => onTileTap(pid, 'red')}
+          onSkip={onSkip}
+          onLongPress={(pid) => onLongPress(pid, 'red')}
+        />
       </div>
 
       {chain.step === 'idle' && props.eventStack.length > 0 && props.lastActionLabel && (
@@ -223,17 +217,12 @@ function canBack(chain: ChainState): boolean {
       || chain.step === 'pick_block';
 }
 
-function ScoreHeader({ green, red, pointNumber }: { green: number; red: number; pointNumber: number }) {
+function ScoreHeader({ green, red }: { green: number; red: number }) {
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center justify-between rounded-xl border-2 border-ink-900 bg-yellow-500 px-4 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
-        <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">TURTLE</span>
-        <span className="font-num text-3xl font-black italic">{green} – {red}</span>
-        <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">DRAGON</span>
-      </div>
-      <div className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500 text-center">
-        Điểm {pointNumber} · Đang diễn
-      </div>
+    <div className="flex items-center justify-between rounded-xl border-2 border-ink-900 bg-yellow-500 px-4 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
+      <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">TURTLE</span>
+      <span className="font-num text-3xl font-black italic">{green} – {red}</span>
+      <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">DRAGON</span>
     </div>
   );
 }
