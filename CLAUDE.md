@@ -89,48 +89,64 @@ Design spec: `docs/superpowers/specs/2026-05-19-season-config-design.md`.
 
 ## Offline live tracker
 
-Live event tracker (admin records points in real-time) is offline-first. Writes hit IndexedDB first, sync to server opportunistically. Component: `app/admin/tran-dau/[matchId]/track/Tracker.tsx`.
+Live event tracker (admin records points in real-time) is offline-first. Writes hit IndexedDB first, sync to server opportunistically. Entry: `app/admin/tran-dau/[matchId]/track/Tracker.tsx`.
 
-- `lib/idb/db.ts` — Dexie database `huc-tracker`, 3 stores:
-  - `matchCache` (per-match roster + cached points, keyed by `matchId`)
-  - `outbox` (queued ops, indexed by `matchId`/`status`/`createdAt`)
-  - `serviceMeta` (kv)
+**IDB + outbox (unchanged across the action-first overhaul):**
+- `lib/idb/db.ts` — Dexie database `huc-tracker`, 3 stores: `matchCache` (per-match roster + cached points), `outbox` (queued ops), `serviceMeta` (kv).
 - `lib/idb/outbox.ts` — single-flight `flushOutbox(matchId)` drains pending ops with exponential backoff `[1, 2, 4, 8, 16, 30]s`. Skips when `navigator.onLine === false`.
 - Outbox op kinds: `POST` (new point), `PATCH` (edit point N), `DELETE { target: 'last' }`, `FINISH`.
-- `lib/tracker-stamps.ts` — pure tally arithmetic (`Tally` type, `applyTap`, `applyStamps`, `buildPairedStamps`). Imported by `Tracker.tsx` and tested in isolation under `lib/__tests__/tracker-stamps.test.ts`.
-- Stat buttons in the active-point view open paired prompts: `G` asks "who assisted?", `A` asks "who scored?", `B` asks "whose throwaway?", `TA` asks "who blocked?". G/A commit a point on resolve; B/TA only stamp paired stats on the active point.
-- Server idempotency via `client_uuid` on each cached point. Outbox treats HTTP 409 as success (server already has it), 422 as fatal (marks row `failed`), everything else retry.
-- Service worker: `public/tracker-sw.js`, registered by `components/RegisterTrackerSW.tsx`. Provides background-sync wake for the outbox. SW is scoped to tracker pages only — the rest of the app has no SW.
+- Server idempotency via `client_uuid` on each cached point. Outbox treats HTTP 409 as success, 422 as fatal (marks row `failed`), everything else retry.
+- Service worker: `public/tracker-sw.js`, registered by `components/RegisterTrackerSW.tsx`. SW is scoped to tracker pages only.
 
-### Tracker phase machine
+**Action-first wizard (current model — see `docs/superpowers/specs/2026-05-24-tracker-ux-overhaul-design.md`):**
 
-`Phase` is a discriminated union: `IDLE | LINE_SELECT | ACTIVE_POINT | GOAL_PROMPT | CALLAHAN_PROMPT | ASSIST_PROMPT | BLOCK_PROMPT | THROWAWAY_PROMPT | REVIEW_POINT`. Goal commit transitions to `REVIEW_POINT` (not directly to IDLE) so the user can undo the just-committed point before continuing. Edit-mode commit (`editingPointNumber !== null`) still bypasses REVIEW and goes to IDLE.
+The active-point UI is a guided wizard. The scorekeeper taps an action button first, then taps player tiles to resolve the chain. No per-row stat clusters, no per-stat cooldown lock, no separate prompt phases.
 
-### Undo stack (multi-step + sub-aware)
+Action bar (center, between TURTLE and DRAGON tile grids): **SCORE · TA · DR · ST · Cal** (`Cal` far right to avoid accidental taps). Chain flows:
+- **SCORE** → pick scorer (any team) → pick assist (same team only) → REVIEW_POINT. No SKIP — unassisted goals use `Cal`.
+- **Cal** → pick scorer (any team) → pick thrower (opposing team) → REVIEW_POINT.
+- **TA** → pick thrower (any team) → pick defender (opposing team) OR SKIP → stamp + dynamic-undo button.
+- **DR / ST** → pick player → stamp + dynamic-undo button.
 
-`ActivePoint.eventStack: TallyEvent[]` records every stamp and substitution within the current point. `TallyEvent` is a discriminated union:
+`docs/superpowers/plans/2026-05-24-tracker-ux-overhaul.md` is the implementation plan.
 
-```ts
-type TallyEvent =
-  | { type: 'stamp'; stamps: StampEvent[] }
-  | { type: 'sub'; team: 'green' | 'red'; prevLine: string[]; prevParticipants: string[] };
-```
+### Tracker file layout
 
-Each tap pushes one entry; the active-point undo button pops one. Stat-stamp entries reverse via `applyTap(-1)` for every stamp in the entry. Sub entries restore `lineGreen`/`lineRed` and `participants*` from the snapshot. The stack survives REVIEW_POINT undo — when the goal is reverted, ACTIVE_POINT restores from the snapshot with the full pre-goal stack intact, so further undos peel back pre-goal stamps.
+| File | Role |
+|---|---|
+| `app/admin/tran-dau/[matchId]/track/Tracker.tsx` | Top-level phase machine + IDLE / LINE_SELECT / REVIEW_POINT branches + outbox plumbing. Mounts `<ActivePoint>` for the ACTIVE_POINT phase. |
+| `app/admin/tran-dau/[matchId]/track/ActivePoint.tsx` | Active-point composition: ScoreHeader + TileGrid (TURTLE) + ChainSubtitle + ActionBar + dynamic undo/back/cancel buttons + TileGrid (DRAGON). Owns chain substate via `useReducer`. |
+| `lib/tracker-chain.ts` | **Pure reducer** `advance(chain, input) → next | commit | invalid`. Drives every chain transition (no React, no IDB). Exports `payloadToStamps(payload) → StampEvent[]`. |
+| `lib/tracker-line-order.ts` | `sortByName(pids, roster)` (Vietnamese `Intl.Collator`) + `swapAtSlot(line, outgoing, incoming)` (slot-preserving sub). |
+| `lib/tracker-stamps.ts` | Tally arithmetic (`Tally`, `applyTap`, `applyStamps`, `buildPairedStamps`). Unchanged across overhaul. |
+| `components/tracker/ActionBar.tsx` | 5-button strip with armed/dim states. |
+| `components/tracker/TileGrid.tsx` | 2-col pill grid per team. Caller controls `line` order (alpha at point start; sub swaps preserve index). Supports long-press → sub picker + `↔` sub-in badge. |
+| `components/tracker/ChainSubtitle.tsx` | Single-question Vietnamese guidance text (`Ai ghi bàn?`, `Ai assist?`, `Ai mất đĩa?`, `Ai block?`, `Ai làm rớt?`, `Ai bị Stalled?`). |
+| `components/tracker/SubPicker.tsx` | In-place bench picker that replaces the team's TileGrid during sub flow. |
 
-REVIEW_POINT undo also enqueues `DELETE { target: 'last' }` to the outbox + decrements scores synchronously (NOT via `popLast`, which has an async IDB read that races with the prior `matchCache.update`).
+### Phase machine (4 top-level phases)
 
-### Pulse highlights (`bumpRecent`)
+`Phase` = `IDLE | LINE_SELECT | ACTIVE_POINT | REVIEW_POINT`. The four old prompt phases (`GOAL_PROMPT`, `CALLAHAN_PROMPT`, `ASSIST_PROMPT`, `BLOCK_PROMPT`, `THROWAWAY_PROMPT`) collapsed into `ACTIVE_POINT.chain: ChainState` (managed inside `ActivePoint.tsx`). The local active-point type is `ActivePointPhase` (renamed to avoid collision with the imported `<ActivePoint>` component).
 
-Stat-button cells and player-name spans fire a 1s background-color animation on stamp/undo. State: `recentBumps: Record<string, { delta: 1 | -1; nonce: number }>` keyed by `${pid}:${bumpKey}` where `bumpKey: keyof Tally | 'name'`. Nonce increments on re-bump so React remount restarts the CSS animation. Auto-cleared after 1.2s via per-key `setTimeout` map in a ref. Keyframes `huc-pulse-green-fade` / `huc-pulse-red-fade` in `app/globals.css`.
+SCORE / Cal commits transition to REVIEW_POINT (blocking screen, summary card + Undo / Tiếp tục). TA / DR / ST stamps stay in ACTIVE_POINT — they push to `eventStack` and surface a dynamic undo button labeled `↶ Undo #N TA·{name} + B·{name}` where `#N` is the eventStack length (lets the scorekeeper count repeats).
 
-Name-pulse on sub undo targets the player BEING RESTORED (the subbed-out player coming back), not the subbed-in player, because the subbed-in row unmounts on undo and would never render its pulse.
+### Mid-point line + sub semantics
 
-### Cooldown lock
+- `takeField()` alpha-sorts the chosen line via `sortByName` before constructing the ACTIVE_POINT phase. Alpha sort applies **only at point start**.
+- Long-press a TileGrid tile (only when `chain.step === 'idle'`) opens `SubPicker`. The new pid takes the **same `line[i]`** as the outgoing pid via `swapAtSlot` — no re-sort mid-point. Protects the scorekeeper's positional muscle memory (see `memory/feedback_muscle_memory.md`).
+- Subbed-in tile renders an `↔` badge for the rest of the point.
 
-`cooldowns: useRef<Map<string, number>>` of `${pid}:${statKey}` → expiry timestamp. 5s window. Lock-check in ACTIVE_POINT tap handler silently ignores taps within the window (no visual feedback — absence of pulse signals the rejection). Cleared on undoTap, REVIEW Undo, new point (`takeField`), and IDLE history popLast. Out of scope: line-select tiles, sub picker, prompt-resolution tiles, REVIEW buttons.
+### Event stack + undo
 
-Spec + post-merge follow-ups: `docs/superpowers/specs/2026-05-22-tracker-review-pulse-cooldown-design.md`.
+`ActivePointPhase.eventStack: TallyEvent[]` records every stamp and substitution within the current point. `TallyEvent` is `{ type: 'stamp'; stamps: StampEvent[] } | { type: 'sub'; team; prevLine; prevParticipants }`. The dynamic undo button at the bottom of the active-point view pops one entry:
+- `stamp` → `applyTap(-1)` for each stamp + slice the top entry. The toast/eventStack desync edge case is handled by `findLastIndex` on the stack (not just top check) so an intervening sub doesn't strand the stamp entry.
+- `sub` → restore `lineGreen`/`lineRed` + `participants*` from the snapshot.
+
+The stack survives REVIEW_POINT undo: when the goal is reverted, ACTIVE_POINT restores from `activePointSnapshot` with the full pre-goal stack intact. REVIEW_POINT undo also enqueues `DELETE { target: 'last' }` synchronously (NOT via `popLast`, which has an async IDB race).
+
+### LINE_SELECT validation
+
+`Vào sân` button is disabled until both lines are valid. Normal mode (`LINE_CAP === 5`): both teams must have exactly 5. Lifted mode (`NEXT_PUBLIC_LIFT_LINE_CAP === '1'`, `LINE_CAP === Infinity`): both teams must have equal counts (>0).
 
 ## Vietnamese routes (gloss)
 
