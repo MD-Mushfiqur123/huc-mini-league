@@ -51,8 +51,8 @@ export function TileGrid({
   };
 
   const palette = team === 'green'
-    ? { border: 'border-green-700', bg: 'bg-green-100', text: 'text-green-700' }
-    : { border: 'border-red-500',   bg: 'bg-red-100',   text: 'text-red-500' };
+    ? 'border-ink-900 bg-green-500 text-white'
+    : 'border-ink-900 bg-red-500 text-white';
 
   return (
     <div className="grid grid-cols-3 gap-2">
@@ -70,11 +70,11 @@ export function TileGrid({
             onPointerUp={() => cancelPress(pid)}
             onPointerLeave={() => cancelPress(pid)}
             onClick={() => handleClick(pid)}
-            className={`relative rounded-full border-2 px-3 py-3 font-sans text-[12px] font-extrabold ${
+            className={`relative rounded-xl border-2 px-3 py-2.5 font-sans text-[13px] font-bold tracking-tight ${
               isSelected
-                ? 'border-ink-900 bg-ink-900 text-white'
-                : `${palette.border} ${palette.bg} ${palette.text}`
-            } ${dim ? 'opacity-25' : 'opacity-100'}`}
+                ? 'border-ink-900 bg-ink-900 text-white shadow-[0_2px_0_var(--color-ink-900)]'
+                : palette
+            } ${dim ? 'opacity-25' : 'shadow-[0_2px_0_var(--color-ink-900)]'}`}
           >
             <span data-testid="tile-name">{name}</span>
             {isSubIn && (
@@ -93,7 +93,7 @@ export function TileGrid({
         <button
           type="button"
           onClick={onSkip}
-          className="rounded-full border-2 border-dashed border-ink-900 bg-white px-3 py-3 font-sans text-[12px] font-extrabold text-ink-900"
+          className="rounded-xl border-2 border-dashed border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold tracking-tight text-ink-900"
         >
           {skipLabel ?? 'SKIP'}
         </button>
