@@ -130,6 +130,23 @@ export default function ActivePoint(props: Props) {
         <div className="flex flex-col gap-2">
           <ChainSubtitle chain={chain} />
           <ActionBar armed={armedAction} onAction={onActionTap} />
+          {chain.step === 'idle' && props.eventStack.length > 0 && props.lastActionLabel && (
+            <button
+              type="button"
+              onClick={props.onUndoLast}
+              className="rounded-lg border-2 border-ink-900 bg-white px-3 py-2 font-sans text-[12px] font-extrabold uppercase tracking-wider text-ink-900"
+            >
+              ↶ Undo {props.lastActionLabel}
+            </button>
+          )}
+          {chain.step !== 'idle' && (
+            <div className="flex gap-2">
+              {canBack(chain) && (
+                <button type="button" onClick={onBack} className="flex-1 rounded-lg border-2 border-ink-900 bg-white px-3 py-2 font-sans text-[12px] font-extrabold uppercase tracking-wider text-ink-900">↶ Back</button>
+              )}
+              <button type="button" onClick={onCancel} className="flex-1 rounded-lg border-2 border-ink-900 bg-white px-3 py-2 font-sans text-[12px] font-extrabold uppercase tracking-wider text-ink-900">✕ Huỷ</button>
+            </div>
+          )}
         </div>
 
         <TileGrid
@@ -146,25 +163,6 @@ export default function ActivePoint(props: Props) {
           onLongPress={(pid) => onLongPress(pid, 'red')}
         />
       </div>
-
-      {chain.step === 'idle' && props.eventStack.length > 0 && props.lastActionLabel && (
-        <button
-          type="button"
-          onClick={props.onUndoLast}
-          className="rounded-lg border-2 border-ink-900 bg-white px-3 py-2 font-sans text-[12px] font-extrabold uppercase tracking-wider text-ink-900"
-        >
-          ↶ Undo {props.lastActionLabel}
-        </button>
-      )}
-
-      {chain.step !== 'idle' && (
-        <div className="flex gap-2">
-          {canBack(chain) && (
-            <button type="button" onClick={onBack} className="flex-1 rounded-lg border-2 border-ink-900 bg-white px-3 py-2 font-sans text-[12px] font-extrabold uppercase tracking-wider text-ink-900">↶ Back</button>
-          )}
-          <button type="button" onClick={onCancel} className="flex-1 rounded-lg border-2 border-ink-900 bg-white px-3 py-2 font-sans text-[12px] font-extrabold uppercase tracking-wider text-ink-900">✕ Huỷ</button>
-        </div>
-      )}
     </div>
   );
 }
