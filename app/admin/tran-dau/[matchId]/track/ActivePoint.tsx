@@ -111,7 +111,6 @@ export default function ActivePoint(props: Props) {
   return (
     <div className="flex min-h-[calc(100dvh-160px)] flex-col gap-3 px-4 py-5">
       <ScoreHeader green={props.greenScore} red={props.redScore} pointNumber={props.pointNumber} />
-      <ChainSubtitle chain={chain} roster={props.roster} />
 
       <div className="flex flex-1 flex-col justify-between gap-3">
         <div>
@@ -131,7 +130,10 @@ export default function ActivePoint(props: Props) {
           />
         </div>
 
-        <ActionBar armed={armedAction} onAction={onActionTap} />
+        <div className="flex flex-col gap-2">
+          <ChainSubtitle chain={chain} />
+          <ActionBar armed={armedAction} onAction={onActionTap} />
+        </div>
 
         <div>
           <h4 className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-red-500 mb-1">DRAGON</h4>

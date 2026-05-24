@@ -96,10 +96,10 @@ describe('Tracker SCORE flow → REVIEW_POINT', () => {
     await pickFullLine(user);
 
     await user.click(screen.getByRole('button', { name: 'SCORE' }));
-    expect(screen.getByText(/SCORE → ai ghi bàn\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ai ghi bàn\?/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Green Two/i }));
-    expect(screen.getByText(/ai chuyền cuối\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ai assist\?/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Green One/i }));
 
@@ -161,11 +161,11 @@ describe('Tracker TA flow + undo button', () => {
     await pickFullLine(user);
 
     await user.click(screen.getByRole('button', { name: 'TA' }));
-    expect(screen.getByText(/TA → ai mất đĩa\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ai mất đĩa\?/i)).toBeInTheDocument();
 
     // pick thrower from green
     await user.click(screen.getByRole('button', { name: /Green Three/i }));
-    expect(screen.getByText(/ai chặn được\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ai block\?/i)).toBeInTheDocument();
 
     // pick blocker from red
     await user.click(screen.getByRole('button', { name: /Red One/i }));
@@ -189,7 +189,7 @@ describe('Tracker DR solo flow + undo button', () => {
     await pickFullLine(user);
 
     await user.click(screen.getByRole('button', { name: 'DR' }));
-    expect(screen.getByText(/DROP → ai làm rớt\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ai làm rớt\?/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Green Four/i }));
 
@@ -212,13 +212,13 @@ describe('Tracker cancel mid-chain', () => {
 
     await user.click(screen.getByRole('button', { name: 'SCORE' }));
     // ChainSubtitle visible, cancel button present
-    expect(screen.getByText(/SCORE → ai ghi bàn\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ai ghi bàn\?/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /✕ Huỷ/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /✕ Huỷ/ }));
 
     // ChainSubtitle gone, Huỷ button gone, all ActionBar buttons back to unarmed
-    expect(screen.queryByText(/SCORE → ai ghi bàn\?/i)).toBeNull();
+    expect(screen.queryByText(/Ai ghi bàn\?/i)).toBeNull();
     expect(screen.queryByRole('button', { name: /✕ Huỷ/ })).toBeNull();
     // SCORE button still exists in ActionBar, data-armed should be false
     const scoreBtn = screen.getByRole('button', { name: 'SCORE' });
@@ -243,13 +243,13 @@ describe('Tracker wrong-team tap ignored during assist step', () => {
     await user.click(screen.getByRole('button', { name: /Green Two/i }));
 
     // verify we're on assist step
-    expect(screen.getByText(/ai chuyền cuối\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ai assist\?/i)).toBeInTheDocument();
 
     // tap a red tile — should be ignored (chain.step stays pick_assist)
     await user.click(screen.getByRole('button', { name: /Red One/i }));
 
     // still on assist step, no REVIEW screen
-    expect(screen.getByText(/ai chuyền cuối\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ai assist\?/i)).toBeInTheDocument();
     expect(screen.queryByText(/Điểm 1 · Vừa ghi/)).toBeNull();
   });
 });
