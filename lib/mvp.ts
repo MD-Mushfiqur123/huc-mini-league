@@ -4,6 +4,7 @@ import { compareTiebreaker } from './tiebreakers';
 
 export type MatchPlayerRow = {
   player_id: string;
+  name: string;
   gender: Gender;
   team: 'green' | 'red';
   g: number; a: number; b: number; ta: number; d: number; stl: number; c: number; pp: number;
@@ -28,8 +29,20 @@ export function deriveMatchMvp(
     }),
   }));
   scored.sort((a, b) => compareTiebreaker(
-    { primary: a.score, female: a.row.gender === 'female', w: wonFor(a.row.team), pp: a.row.pp, g: a.row.g, a: a.row.a, b: a.row.b },
-    { primary: b.score, female: b.row.gender === 'female', w: wonFor(b.row.team), pp: b.row.pp, g: b.row.g, a: b.row.a, b: b.row.b },
+    {
+      primary: a.score, female: a.row.gender === 'female',
+      w: wonFor(a.row.team), pp: a.row.pp,
+      gab: a.row.g + a.row.a + a.row.b,
+      taDrop: a.row.ta + a.row.d,
+      name: a.row.name,
+    },
+    {
+      primary: b.score, female: b.row.gender === 'female',
+      w: wonFor(b.row.team), pp: b.row.pp,
+      gab: b.row.g + b.row.a + b.row.b,
+      taDrop: b.row.ta + b.row.d,
+      name: b.row.name,
+    },
   ));
   return scored[0].row;
 }

@@ -637,7 +637,7 @@ export function getMatchMvp(matchId: number): string | null {
   const roster = getRoster(matchId);
   const mvp = deriveMatchMvp(
     roster.map(r => ({
-      player_id: r.player_id, gender: r.gender, team: r.team,
+      player_id: r.player_id, name: r.name, gender: r.gender, team: r.team,
       g: r.g, a: r.a, b: r.b, ta: r.ta, d: r.d, stl: r.stl, c: r.c, pp: r.pp,
     })) as MatchPlayerRow[],
     match.green_score, match.red_score,
