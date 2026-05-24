@@ -12,7 +12,7 @@ export function ChainSubtitle({ chain }: { chain: ChainState }) {
     case 'pick_call_thrower': text = 'Ai mất đĩa?'; break;
     case 'pick_thrower':      text = 'Ai mất đĩa?'; break;
     case 'pick_block':        text = 'Ai block?'; break;
-    case 'pick_solo':         text = chain.action === 'dr' ? 'Ai làm rớt?' : 'Ai cướp?'; break;
+    case 'pick_solo':         text = chain.action === 'dr' ? 'Ai làm rớt?' : 'Ai bị Stalled?'; break;
   }
 
   if (!text) return null;
