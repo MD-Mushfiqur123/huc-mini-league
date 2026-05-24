@@ -2,23 +2,26 @@
  * Wipe all live-tracker data for one game (match).
  *
  * Usage:
- *   tsx scripts/wipe-game.ts <matchId> [--yes]
+ *   node scripts/wipe-game.mjs <matchId> [--yes]
  *   npm run wipe:game -- <matchId> [--yes]
  *
  * Resets:
  *   - point_events rows for the match (full delete)
  *   - player_match stat counters (g, a, b, ta, d, stl, pp, c) zeroed; roster + team kept
- *   - matches.green_score / red_score → NULL
- *   - matches.status → 'upcoming'
- *   - matches.has_point_log → 0
+ *   - matches.green_score / red_score -> NULL
+ *   - matches.status -> 'upcoming'
+ *   - matches.has_point_log -> 0
  *
  * Does NOT touch:
  *   - matchday status / dates
  *   - season aggregates (derived from matches, recompute on read)
- *   - IndexedDB on any scorekeeper device — clear that manually via the
+ *   - IndexedDB on any scorekeeper device - clear that manually via the
  *     browser if a stale outbox would re-POST stale points.
+ *
+ * Plain Node (no tsx) so it runs in prod containers without devDeps.
  */
-import path from 'path';
+import path from 'node:path';
+import process from 'node:process';
 import Database from 'better-sqlite3';
 
 const DB_PATH = process.env.HUC_DB_PATH ?? path.join(process.cwd(), 'data', 'huc.db');
@@ -29,7 +32,7 @@ function main() {
   const autoYes = args.includes('--yes') || args.includes('-y');
 
   if (!idArg) {
-    console.error('usage: tsx scripts/wipe-game.ts <matchId> [--yes]');
+    console.error('usage: node scripts/wipe-game.mjs <matchId> [--yes]');
     process.exit(1);
   }
   const matchId = Number(idArg);
@@ -48,17 +51,15 @@ function main() {
     JOIN matchdays md ON md.id = m.matchday_id
     JOIN seasons s    ON s.id  = md.season_id
     WHERE m.id = ?
-  `).get(matchId) as
-    | { id: number; match_number: number; green_score: number | null; red_score: number | null; status: string; week_number: number; date: string; season_number: number }
-    | undefined;
+  `).get(matchId);
 
   if (!match) {
     console.error(`match ${matchId} not found`);
     process.exit(1);
   }
 
-  const pointCount = (db.prepare(`SELECT COUNT(*) AS n FROM point_events WHERE match_id = ?`).get(matchId) as { n: number }).n;
-  const rosterCount = (db.prepare(`SELECT COUNT(*) AS n FROM player_match WHERE match_id = ?`).get(matchId) as { n: number }).n;
+  const pointCount = db.prepare(`SELECT COUNT(*) AS n FROM point_events WHERE match_id = ?`).get(matchId).n;
+  const rosterCount = db.prepare(`SELECT COUNT(*) AS n FROM player_match WHERE match_id = ?`).get(matchId).n;
 
   console.log(`Target: season ${match.season_number} · week ${match.week_number} · game ${match.match_number} · match_id=${match.id}`);
   console.log(`  date: ${match.date}`);
@@ -66,10 +67,10 @@ function main() {
   console.log(`  ${pointCount} point_events · ${rosterCount} player_match rows`);
 
   if (pointCount === 0 && match.status === 'upcoming' && match.green_score === null && match.red_score === null) {
-    const allZero = (db.prepare(`
+    const allZero = db.prepare(`
       SELECT COUNT(*) AS n FROM player_match
       WHERE match_id = ? AND (g+a+b+ta+d+stl+pp+c) > 0
-    `).get(matchId) as { n: number }).n === 0;
+    `).get(matchId).n === 0;
     if (allZero) {
       console.log('Already clean — nothing to wipe.');
       db.close();

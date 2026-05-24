@@ -9,7 +9,7 @@
     "icons": "node scripts/gen-pwa-icons.mjs",
     "migrate:dates": "tsx scripts/migrate-date-format.ts",
     "seed:e2e": "tsx scripts/seed-e2e.ts",
-    "wipe:game": "tsx scripts/wipe-game.ts",
+    "wipe:game": "node scripts/wipe-game.mjs",
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest"
