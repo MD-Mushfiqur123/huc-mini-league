@@ -55,7 +55,7 @@ export function TileGrid({
     : 'border-ink-900 bg-red-500 text-white';
 
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-1 gap-2">
       {line.map(pid => {
         const name = roster.find(r => r.player_id === pid)?.name ?? pid;
         const isSelected = selected === pid;
