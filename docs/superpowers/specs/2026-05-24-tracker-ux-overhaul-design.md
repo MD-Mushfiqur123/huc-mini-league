@@ -21,7 +21,7 @@ Goal: shrink the active-point surface so the scorekeeper can record events with 
 | Layout direction | Action-first |
 | Actions | **SCORE · TA · DR · ST · Cal** (5 buttons, Cal far right to avoid accidental taps) |
 | Bar position | Center, between TURTLE and DRAGON tile blocks |
-| Player tiles | 3-col pill grid per team, alphabetical L→R T→B, up to 7 on-field |
+| Player tiles | 3-col pill grid per team, alphabetical L→R T→B at point start; mid-point subs preserve slot position (replace at same index, no re-sort) — protects scorekeeper muscle memory |
 | Sub trigger | Long-press a player tile during ACTIVE_POINT |
 | Per-tile counters | None during active point (review screen + history own totals) |
 | Chain handling | Guided wizard — armed action highlights, ineligible tiles dim, picked tiles show ✓ |
@@ -85,7 +85,7 @@ The previous prompt phases (`GOAL_PROMPT`, etc.) disappear from the top-level un
 | `Tracker.tsx` | Top-level phase machine; IDLE / LINE_SELECT / REVIEW_POINT render branches; outbox + IDB plumbing. |
 | `ActivePoint.tsx` | ACTIVE_POINT render: composes ScoreHeader + TileGrid (TURTLE) + ActionBar + TileGrid (DRAGON) + Toast. Owns `chain` state transitions via the reducer. |
 | `components/tracker/ActionBar.tsx` | 5-button strip. Props: `armed`, `onAction`. Renders armed/dim states. |
-| `components/tracker/TileGrid.tsx` | 3-col pill grid per team. Props: `team`, `line`, `roster`, `eligible`, `selected`, `dim`, `subbedIn` (set of pids that entered via mid-point sub), `showSkip`, `onTap`, `onLongPress`. Handles alpha sort + sub-in badge rendering. |
+| `components/tracker/TileGrid.tsx` | 3-col pill grid per team. Props: `team`, `line` (ordered pid array — caller controls order; component renders as-is), `roster`, `eligible`, `selected`, `dim`, `subbedIn` (set of pids that entered via mid-point sub), `showSkip`, `onTap`, `onLongPress`. Caller alpha-sorts `line` at point start; sub swaps preserve index, so no re-sort mid-point. |
 | `components/tracker/SubPicker.tsx` | In-place bench picker that replaces the team's TileGrid during sub flow. |
 | `components/tracker/ChainSubtitle.tsx` | Single-line guidance text driven by `chain.step` + current picks. |
 | `components/tracker/CommitToast.tsx` | 3s auto-dismissing toast with Undo button. Used for TA/DR/ST commits. |
@@ -156,7 +156,7 @@ Mapping `CommitPayload` → outbox `POST` op uses the existing `buildPairedStamp
 
 - Available only when `chain.step === 'idle'`. During an armed chain, long-press is rejected.
 - Tile grid for the long-pressed player's team is replaced by bench grid in-place. Other team's tile grid stays mounted.
-- Tap a bench player → swap (existing `subEvent` logic in `eventStack`).
+- Tap a bench player → swap (existing `subEvent` logic in `eventStack`). The new pid takes the **same index** in the `line` array as the player they replaced — alpha order is intentionally not re-applied mid-point so the scorekeeper's spatial muscle memory is preserved.
 - Cancel returns to the original team grid.
 - **Sub-in badge:** the newly-on tile renders a small `↔` badge (top-right corner, ~16px, black circle white glyph) for the duration of the current point. Marks the player as "entered mid-point" so the scorekeeper can sanity-check stat assignments. Cleared automatically when the point commits and the next point's IDLE starts (badge state is scoped to ACTIVE_POINT and not persisted).
 - Sub-undo (via active-point Back / undo-tap on `sub` eventStack entry) removes the badge from the player who was subbed in and restores the original player to the line without a badge.
@@ -228,7 +228,8 @@ The current 5s per-`${pid}:${statKey}` lock exists to absorb double-taps on per-
 ### Component layer (jsdom)
 
 - `ActionBar.test.tsx` — renders 5 buttons in correct order; armed prop highlights one; non-armed dim at 30%.
-- `TileGrid.test.tsx` — alpha sort holds with Vietnamese diacritics; long-press fires after configured threshold; variant classes applied correctly; sub-in badge renders only for pids in `subbedIn` prop.
+- `TileGrid.test.tsx` — renders tiles in the order of the `line` prop (no internal re-sort); long-press fires after configured threshold; variant classes applied correctly; sub-in badge renders only for pids in `subbedIn` prop.
+- `tracker-line-order.test.ts` — alpha sort helper handles Vietnamese diacritics; sub swap on `line` array preserves the replaced player's index (positional muscle-memory invariant).
 - `CommitToast.test.tsx` — auto-dismisses after 3s; Undo fires the callback inside window; dismiss clears the timer.
 - `ActivePoint.test.tsx` — integration: arm SCORE → tap scorer → tap assist → REVIEW_POINT mounted with correct payload; arm TA → tap thrower → SKIP → toast appears.
 
@@ -243,7 +244,7 @@ Mobile viewport, 7-vs-7 dummy roster:
 5. TA + skip-block → toast auto-dismiss.
 6. DR solo → toast.
 7. ST solo → toast.
-8. Sub mid-point via long-press → back to ACTIVE_POINT continues correctly; subbed-in tile shows `↔` badge; badge clears at next point.
+8. Sub mid-point via long-press → back to ACTIVE_POINT continues correctly; subbed-in tile shows `↔` badge; subbed-in player occupies the **same grid slot** as the player they replaced (no alpha re-sort); badge clears at next point and the next point's line re-alpha-sorts.
 9. Cancel mid-chain returns to IDLE-armed-bar.
 10. Back mid-chain rewinds one step.
 11. Tap action while toast still visible — toast should not block.
