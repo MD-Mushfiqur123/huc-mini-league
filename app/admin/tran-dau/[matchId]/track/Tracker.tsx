@@ -7,6 +7,7 @@ import { AdminButton, AdminChip } from '@/components/admin/AdminShell';
 import { derivePointSummary } from '@/lib/tracker-summary';
 import { applyTap, type Tally, type StampEvent } from '@/lib/tracker-stamps';
 import ActivePoint from './ActivePoint';
+import ResetMatchButton from './ResetMatchButton';
 import { payloadToStamps } from '@/lib/tracker-chain';
 import { swapAtSlot, sortByName } from '@/lib/tracker-line-order';
 
@@ -196,6 +197,13 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         <History points={points} roster={initial.roster} onPopLast={() => {
           void popLast(initial.matchId, setPoints, setGreenScore, setRedScore);
         }} />
+        {points.length > 0 && (
+          <ResetMatchButton
+            matchId={initial.matchId}
+            weekNumber={initial.weekNumber}
+            matchNumber={initial.matchNumber}
+          />
+        )}
       </div>
     );
   }
