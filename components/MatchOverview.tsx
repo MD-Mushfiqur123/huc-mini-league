@@ -103,9 +103,9 @@ function TeamTable({ label, bg, textColor, roster, matchScores, mvpId }: {
     female: r.gender === 'female',
     w: teamWon,
     pp: r.pp,
-    g: r.g,
-    a: r.a,
-    b: r.b,
+    gab: r.g + r.a + r.b,
+    taDrop: r.ta + r.d,
+    name: r.name,
   });
   enriched.sort((a, b) => compareTiebreaker(toTb(a), toTb(b), ['w']));
 
