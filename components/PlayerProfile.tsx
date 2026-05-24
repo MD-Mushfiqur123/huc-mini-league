@@ -109,9 +109,12 @@ function SeasonTile({ label, value, meta, accent }: { label: string; value: numb
   return (
     <div className="flex flex-col gap-1.5 border-l border-ink-100 pl-3.5">
       <span className={`font-num text-3xl font-black italic leading-none tracking-tight tabular-nums md:text-4xl ${accent || 'text-ink-900'}`}>{value}</span>
-      <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500">
-        {label}{meta !== undefined && <span className="ml-1 normal-case font-bold text-ink-300">({meta})</span>}
-      </span>
+      <div className="flex flex-col gap-0.5">
+        <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-500">{label}</span>
+        {meta !== undefined && (
+          <span className="font-sans text-[10px] normal-case font-bold tracking-wide text-ink-300">({meta})</span>
+        )}
+      </div>
     </div>
   );
 }
