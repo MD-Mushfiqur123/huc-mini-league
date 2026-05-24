@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, screen, within, cleanup } from '@testing-library/react';
+import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { indexedDB } from 'fake-indexeddb';
 import Tracker from '../Tracker';
 import type { CachedPoint } from '@/lib/idb/db';
 
-// fake-indexeddb/auto sets globalThis.indexedDB; assign explicitly for some test env quirks.
 (globalThis as any).indexedDB = indexedDB;
 
 const roster = [
@@ -29,7 +28,7 @@ function renderTracker(overrides: Partial<React.ComponentProps<typeof Tracker>['
         matchId: 1,
         weekNumber: 1,
         matchNumber: 1,
-        date: '22/05/2026',
+        date: '24/05/2026',
         greenScore: 0,
         redScore: 0,
         status: 'upcoming',
@@ -41,256 +40,214 @@ function renderTracker(overrides: Partial<React.ComponentProps<typeof Tracker>['
   );
 }
 
-async function startPoint(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: /Bắt đầu điểm/ }));
-  for (const p of ['Green One', 'Green Two', 'Green Three', 'Green Four', 'Green Five']) {
-    await user.click(screen.getByRole('button', { name: p }));
-  }
-  for (const p of ['Red One', 'Red Two', 'Red Three', 'Red Four', 'Red Five']) {
-    await user.click(screen.getByRole('button', { name: p }));
+async function pickFullLine(user: ReturnType<typeof userEvent.setup>) {
+  for (const p of roster) {
+    await user.click(screen.getByRole('button', { name: p.name }));
   }
   await user.click(screen.getByRole('button', { name: /Vào sân/ }));
 }
 
-describe('Tracker REVIEW_POINT flow', () => {
-  beforeEach(() => {
-    // Clear fake IDB between tests
-    indexedDB.deleteDatabase('huc-tracker');
-  });
+describe('Tracker IDLE → LINE_SELECT → ACTIVE_POINT', () => {
+  beforeEach(() => { indexedDB.deleteDatabase('huc-tracker'); });
   afterEach(cleanup);
 
-  it('renders review screen after assisted goal commit', async () => {
+  it('start-point button transitions to LINE_SELECT, then takeField shows ACTIVE_POINT', async () => {
     const user = userEvent.setup();
     renderTracker();
-    await startPoint(user);
 
-    // Tap G on Green One to open GOAL_PROMPT
-    const greenOneRow = screen.getByText('Green One').closest('div')!;
-    await user.click(within(greenOneRow).getByRole('button', { name: /^G/ }));
+    await user.click(screen.getByRole('button', { name: /Bắt đầu điểm 1/ }));
 
-    // GOAL_PROMPT shows; pick assister Green Two
-    await user.click(screen.getByRole('button', { name: 'Green Two' }));
+    expect(screen.getByText(/TURTLE · chọn 5/i)).toBeInTheDocument();
+    expect(screen.getByText(/DRAGON · chọn 5/i)).toBeInTheDocument();
 
-    // REVIEW_POINT visible
+    await pickFullLine(user);
+
+    expect(screen.getByText(/Điểm 1 · Đang diễn/)).toBeInTheDocument();
+    // ActionBar buttons present
+    expect(screen.getByRole('button', { name: 'SCORE' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'TA' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'DR' })).toBeInTheDocument();
+  });
+
+  it('tile grid renders alpha-sorted player names', async () => {
+    const user = userEvent.setup();
+    renderTracker();
+
+    await user.click(screen.getByRole('button', { name: /Bắt đầu điểm 1/ }));
+    await pickFullLine(user);
+
+    const tileNames = screen.getAllByTestId('tile-name').map(el => el.textContent);
+    // Green tiles alpha-sorted: Five, Four, One, Three, Two
+    expect(tileNames.slice(0, 5)).toEqual(['Green Five', 'Green Four', 'Green One', 'Green Three', 'Green Two']);
+    // Red tiles alpha-sorted: Five, Four, One, Three, Two
+    expect(tileNames.slice(5, 10)).toEqual(['Red Five', 'Red Four', 'Red One', 'Red Three', 'Red Two']);
+  });
+});
+
+describe('Tracker SCORE flow → REVIEW_POINT', () => {
+  beforeEach(() => { indexedDB.deleteDatabase('huc-tracker'); });
+  afterEach(cleanup);
+
+  it('SCORE → scorer → assist → lands on REVIEW_POINT with summary card', async () => {
+    const user = userEvent.setup();
+    renderTracker();
+
+    await user.click(screen.getByRole('button', { name: /Bắt đầu điểm 1/ }));
+    await pickFullLine(user);
+
+    await user.click(screen.getByRole('button', { name: 'SCORE' }));
+    expect(screen.getByText(/SCORE → ai ghi bàn\?/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Green Two/i }));
+    expect(screen.getByText(/ai chuyền cuối\?/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Green One/i }));
+
     expect(screen.getByText(/Điểm 1 · Vừa ghi/)).toBeInTheDocument();
-    expect(screen.getByText('Hỗ trợ: Green Two')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Undo$/ })).toBeInTheDocument();
+    // scorer name appears in the summary card like "Green Two (TURTLE)"
+    expect(screen.getByText(/Green Two \(TURTLE\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Hỗ trợ: Green One/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /↶ Undo/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tiếp tục' })).toBeInTheDocument();
   });
 
-  it('continue from review returns to IDLE with the point in history', async () => {
+  it('Tiếp tục from REVIEW_POINT returns to IDLE with updated score and history', async () => {
     const user = userEvent.setup();
     renderTracker();
-    await startPoint(user);
-    const greenOneRow = screen.getByText('Green One').closest('div')!;
-    await user.click(within(greenOneRow).getByRole('button', { name: /^G/ }));
-    await user.click(screen.getByRole('button', { name: 'Green Two' }));
+
+    await user.click(screen.getByRole('button', { name: /Bắt đầu điểm 1/ }));
+    await pickFullLine(user);
+
+    await user.click(screen.getByRole('button', { name: 'SCORE' }));
+    await user.click(screen.getByRole('button', { name: /Green Two/i }));
+    await user.click(screen.getByRole('button', { name: /Green One/i }));
 
     await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
 
     expect(screen.getByText(/Bắt đầu điểm 2/)).toBeInTheDocument();
     expect(screen.getByText(/Lịch sử \(1\)/)).toBeInTheDocument();
     expect(screen.getByText(/Điểm 1/)).toBeInTheDocument();
+    // Score header should show 1–0 (green scored)
+    expect(screen.getByText(/1 – 0/)).toBeInTheDocument();
   });
 
-  it('undo from review restores ACTIVE_POINT with line preserved', async () => {
+  it('Undo from REVIEW_POINT restores ACTIVE_POINT with original line', async () => {
     const user = userEvent.setup();
     renderTracker();
-    await startPoint(user);
-    const greenOneRow = screen.getByText('Green One').closest('div')!;
-    await user.click(within(greenOneRow).getByRole('button', { name: /^G/ }));
-    await user.click(screen.getByRole('button', { name: 'Green Two' }));
 
-    await user.click(screen.getByRole('button', { name: /Undo$/ }));
+    await user.click(screen.getByRole('button', { name: /Bắt đầu điểm 1/ }));
+    await pickFullLine(user);
+
+    await user.click(screen.getByRole('button', { name: 'SCORE' }));
+    await user.click(screen.getByRole('button', { name: /Green Two/i }));
+    await user.click(screen.getByRole('button', { name: /Green One/i }));
+
+    await user.click(screen.getByRole('button', { name: /↶ Undo/ }));
 
     expect(screen.getByText(/Điểm 1 · Đang diễn/)).toBeInTheDocument();
-    expect(screen.getByText('Green One')).toBeInTheDocument();
-    expect(screen.getByText('Green Five')).toBeInTheDocument();
+    expect(screen.getAllByTestId('tile-name').some(el => el.textContent === 'Green Two')).toBe(true);
   });
 });
 
-describe('Tracker cooldown lock', () => {
-  beforeEach(() => {
-    indexedDB.deleteDatabase('huc-tracker');
-  });
+describe('Tracker TA flow + toast', () => {
+  beforeEach(() => { indexedDB.deleteDatabase('huc-tracker'); });
   afterEach(cleanup);
 
-  it('silently ignores second D tap within 5s on same player', async () => {
+  it('TA → thrower → defender shows TA toast with Undo button', async () => {
     const user = userEvent.setup();
     renderTracker();
-    await startPoint(user);
 
-    const greenOneRow = screen.getByText('Green One').closest('div')!;
-    const dButton = within(greenOneRow).getByRole('button', { name: /^Dr/ });
-    await user.click(dButton);
-    // Tally should now read "Dr 1"
-    expect(within(greenOneRow).getByRole('button', { name: /^Dr 1$/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Bắt đầu điểm 1/ }));
+    await pickFullLine(user);
 
-    // Second rapid tap — should not increment
-    await user.click(within(greenOneRow).getByRole('button', { name: /^Dr 1$/ }));
-    // Still 1
-    expect(within(greenOneRow).getByRole('button', { name: /^Dr 1$/ })).toBeInTheDocument();
-    expect(within(greenOneRow).queryByRole('button', { name: /^Dr 2$/ })).toBeNull();
-  });
+    await user.click(screen.getByRole('button', { name: 'TA' }));
+    expect(screen.getByText(/TA → ai mất đĩa\?/i)).toBeInTheDocument();
 
-  it('clears cooldown when undo is used and allows re-tap', async () => {
-    const user = userEvent.setup();
-    renderTracker();
-    await startPoint(user);
+    // pick thrower from green
+    await user.click(screen.getByRole('button', { name: /Green Three/i }));
+    expect(screen.getByText(/ai chặn được\?/i)).toBeInTheDocument();
 
-    const greenOneRow = screen.getByText('Green One').closest('div')!;
-    await user.click(within(greenOneRow).getByRole('button', { name: /^Dr/ }));
-    await user.click(screen.getByRole('button', { name: /Undo thao tác cuối/ }));
-    // Tally clears
-    expect(within(greenOneRow).getByRole('button', { name: /^Dr$/ })).toBeInTheDocument();
+    // pick blocker from red
+    await user.click(screen.getByRole('button', { name: /Red One/i }));
 
-    // Re-tap should now succeed because undo cleared the lock
-    await user.click(within(greenOneRow).getByRole('button', { name: /^Dr$/ }));
-    expect(within(greenOneRow).getByRole('button', { name: /^Dr 1$/ })).toBeInTheDocument();
+    const toast = screen.getByRole('status');
+    expect(toast.textContent).toMatch(/✓ TA · Green Three · B: Red One/);
+    expect(screen.getByRole('button', { name: /↶ Undo/ })).toBeInTheDocument();
   });
 });
 
-const rosterWithBench = [
-  ...roster,
-  { player_id: 'g6', name: 'Green Six', team: 'green' as const },
-  { player_id: 'r6', name: 'Red Six',   team: 'red' as const },
-];
-
-describe('Tracker multi-step undo', () => {
-  beforeEach(() => {
-    indexedDB.deleteDatabase('huc-tracker');
-  });
+describe('Tracker DR solo flow + toast', () => {
+  beforeEach(() => { indexedDB.deleteDatabase('huc-tracker'); });
   afterEach(cleanup);
 
-  it('undoes a substitution', async () => {
-    const user = userEvent.setup();
-    render(
-      <Tracker
-        initial={{
-          matchId: 1,
-          weekNumber: 1,
-          matchNumber: 1,
-          date: '22/05/2026',
-          greenScore: 0,
-          redScore: 0,
-          status: 'upcoming',
-          roster: rosterWithBench,
-          points: [] as CachedPoint[],
-        }}
-      />,
-    );
-    await startPoint(user);
-
-    // Sub Green One out, Green Six in
-    const greenOneRow = screen.getByText('Green One').closest('div')!;
-    await user.click(within(greenOneRow).getByRole('button', { name: '↔' }));
-    await user.click(screen.getByRole('button', { name: 'Green Six' }));
-
-    // Green Six should now be in the lineup, Green One gone
-    expect(screen.queryByText('Green One')).toBeNull();
-    expect(screen.getByText('Green Six')).toBeInTheDocument();
-
-    // Undo the sub
-    await user.click(screen.getByRole('button', { name: /Undo thao tác cuối/ }));
-
-    // Green One back, Green Six gone from the active line
-    expect(screen.getByText('Green One')).toBeInTheDocument();
-    expect(screen.queryByText('Green Six')).toBeNull();
-  });
-
-  it('pulses subbed-in player name green and red on undo', async () => {
-    const user = userEvent.setup();
-    render(
-      <Tracker
-        initial={{
-          matchId: 1,
-          weekNumber: 1,
-          matchNumber: 1,
-          date: '22/05/2026',
-          greenScore: 0,
-          redScore: 0,
-          status: 'upcoming',
-          roster: rosterWithBench,
-          points: [] as CachedPoint[],
-        }}
-      />,
-    );
-    await startPoint(user);
-
-    const greenOneRow = screen.getByText('Green One').closest('div')!;
-    await user.click(within(greenOneRow).getByRole('button', { name: '↔' }));
-    await user.click(screen.getByRole('button', { name: 'Green Six' }));
-
-    // Green Six's name span should have huc-pulse-green
-    const greenSixName = screen.getByText('Green Six');
-    expect(greenSixName.className).toContain('huc-pulse-green');
-
-    // Undo the sub
-    await user.click(screen.getByRole('button', { name: /Undo thao tác cuối/ }));
-
-    // Green Six is gone from the line (rolled back); Green One is restored
-    expect(screen.queryByText('Green Six')).toBeNull();
-    const greenOneName = screen.getByText('Green One');
-    expect(greenOneName).toBeInTheDocument();
-    // Restored player carries red pulse (signals undo)
-    expect(greenOneName.className).toContain('huc-pulse-red');
-  });
-
-  it('multi-step undo peels events back to point start', async () => {
+  it('DR → tile shows DR toast', async () => {
     const user = userEvent.setup();
     renderTracker();
-    await startPoint(user);
 
-    const greenOneRow = screen.getByText('Green One').closest('div')!;
-    const greenTwoRow = screen.getByText('Green Two').closest('div')!;
+    await user.click(screen.getByRole('button', { name: /Bắt đầu điểm 1/ }));
+    await pickFullLine(user);
 
-    // Stamp Dr on Green One
-    await user.click(within(greenOneRow).getByRole('button', { name: /^Dr/ }));
-    expect(within(greenOneRow).getByRole('button', { name: /^Dr 1$/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'DR' }));
+    expect(screen.getByText(/DROP → ai làm rớt\?/i)).toBeInTheDocument();
 
-    // Stamp STL on Green Two
-    await user.click(within(greenTwoRow).getByRole('button', { name: /^STL/ }));
-    expect(within(greenTwoRow).getByRole('button', { name: /^STL 1$/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Green Four/i }));
 
-    // Undo: should remove STL on Green Two
-    await user.click(screen.getByRole('button', { name: /Undo thao tác cuối/ }));
-    expect(within(greenTwoRow).getByRole('button', { name: /^STL$/ })).toBeInTheDocument();
-    // Dr on Green One still present
-    expect(within(greenOneRow).getByRole('button', { name: /^Dr 1$/ })).toBeInTheDocument();
-
-    // Undo again: should remove Dr on Green One
-    await user.click(screen.getByRole('button', { name: /Undo thao tác cuối/ }));
-    expect(within(greenOneRow).getByRole('button', { name: /^Dr$/ })).toBeInTheDocument();
+    const toast = screen.getByRole('status');
+    expect(toast.textContent).toMatch(/✓ DR · Green Four/);
   });
 });
 
-describe('Tracker pulse classes', () => {
-  beforeEach(() => {
-    indexedDB.deleteDatabase('huc-tracker');
-  });
+describe('Tracker cancel mid-chain', () => {
+  beforeEach(() => { indexedDB.deleteDatabase('huc-tracker'); });
   afterEach(cleanup);
 
-  it('applies huc-pulse-green class on stamp', async () => {
+  it('arming SCORE then tapping Huỷ returns chain to idle (no armed button visible)', async () => {
     const user = userEvent.setup();
     renderTracker();
-    await startPoint(user);
 
-    const greenOneRow = screen.getByText('Green One').closest('div')!;
-    const dButton = within(greenOneRow).getByRole('button', { name: /^Dr/ });
-    await user.click(dButton);
-    const dAfter = within(greenOneRow).getByRole('button', { name: /^Dr 1$/ });
-    expect(dAfter.className).toContain('huc-pulse-green');
+    await user.click(screen.getByRole('button', { name: /Bắt đầu điểm 1/ }));
+    await pickFullLine(user);
+
+    await user.click(screen.getByRole('button', { name: 'SCORE' }));
+    // ChainSubtitle visible, cancel button present
+    expect(screen.getByText(/SCORE → ai ghi bàn\?/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /✕ Huỷ/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /✕ Huỷ/ }));
+
+    // ChainSubtitle gone, Huỷ button gone, all ActionBar buttons back to unarmed
+    expect(screen.queryByText(/SCORE → ai ghi bàn\?/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /✕ Huỷ/ })).toBeNull();
+    // SCORE button still exists in ActionBar, data-armed should be false
+    const scoreBtn = screen.getByRole('button', { name: 'SCORE' });
+    expect(scoreBtn).toBeInTheDocument();
+    expect(scoreBtn.getAttribute('data-armed')).toBe('false');
   });
+});
 
-  it('applies huc-pulse-red class on undo', async () => {
+describe('Tracker wrong-team tap ignored during assist step', () => {
+  beforeEach(() => { indexedDB.deleteDatabase('huc-tracker'); });
+  afterEach(cleanup);
+
+  it('tapping a DRAGON tile during assist step is ignored, chain stays on pick_assist', async () => {
     const user = userEvent.setup();
     renderTracker();
-    await startPoint(user);
 
-    const greenOneRow = screen.getByText('Green One').closest('div')!;
-    await user.click(within(greenOneRow).getByRole('button', { name: /^Dr/ }));
-    await user.click(screen.getByRole('button', { name: /Undo thao tác cuối/ }));
-    const dCell = within(greenOneRow).getByRole('button', { name: /^Dr$/ });
-    expect(dCell.className).toContain('huc-pulse-red');
+    await user.click(screen.getByRole('button', { name: /Bắt đầu điểm 1/ }));
+    await pickFullLine(user);
+
+    await user.click(screen.getByRole('button', { name: 'SCORE' }));
+    // pick green scorer
+    await user.click(screen.getByRole('button', { name: /Green Two/i }));
+
+    // verify we're on assist step
+    expect(screen.getByText(/ai chuyền cuối\?/i)).toBeInTheDocument();
+
+    // tap a red tile — should be ignored (chain.step stays pick_assist)
+    await user.click(screen.getByRole('button', { name: /Red One/i }));
+
+    // still on assist step, no REVIEW screen
+    expect(screen.getByText(/ai chuyền cuối\?/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Điểm 1 · Vừa ghi/)).toBeNull();
   });
 });
