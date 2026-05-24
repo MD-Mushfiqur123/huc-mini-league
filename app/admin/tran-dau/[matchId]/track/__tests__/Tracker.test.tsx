@@ -149,11 +149,11 @@ describe('Tracker SCORE flow → REVIEW_POINT', () => {
   });
 });
 
-describe('Tracker TA flow + toast', () => {
+describe('Tracker TA flow + undo button', () => {
   beforeEach(() => { indexedDB.deleteDatabase('huc-tracker'); });
   afterEach(cleanup);
 
-  it('TA → thrower → defender shows TA toast with Undo button', async () => {
+  it('TA → thrower → defender shows dynamic undo button at bottom', async () => {
     const user = userEvent.setup();
     renderTracker();
 
@@ -170,17 +170,18 @@ describe('Tracker TA flow + toast', () => {
     // pick blocker from red
     await user.click(screen.getByRole('button', { name: /Red One/i }));
 
-    const toast = screen.getByRole('status');
-    expect(toast.textContent).toMatch(/✓ TA · Green Three · B: Red One/);
-    expect(screen.getByRole('button', { name: '↶ Undo' })).toBeInTheDocument();
+    // no toast — dynamic undo button at bottom with label
+    expect(screen.queryByRole('status')).toBeNull();
+    const undoBtn = screen.getByRole('button', { name: /↶ Undo TA·Green Three \+ B·Red One/i });
+    expect(undoBtn).toBeInTheDocument();
   });
 });
 
-describe('Tracker DR solo flow + toast', () => {
+describe('Tracker DR solo flow + undo button', () => {
   beforeEach(() => { indexedDB.deleteDatabase('huc-tracker'); });
   afterEach(cleanup);
 
-  it('DR → tile shows DR toast', async () => {
+  it('DR → tile shows dynamic undo button at bottom', async () => {
     const user = userEvent.setup();
     renderTracker();
 
@@ -192,8 +193,9 @@ describe('Tracker DR solo flow + toast', () => {
 
     await user.click(screen.getByRole('button', { name: /Green Four/i }));
 
-    const toast = screen.getByRole('status');
-    expect(toast.textContent).toMatch(/✓ DR · Green Four/);
+    expect(screen.queryByRole('status')).toBeNull();
+    const undoBtn = screen.getByRole('button', { name: /↶ Undo DR·Green Four/i });
+    expect(undoBtn).toBeInTheDocument();
   });
 });
 

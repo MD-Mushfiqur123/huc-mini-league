@@ -250,6 +250,21 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
 
   if (phase.kind === 'ACTIVE_POINT') {
     const ap = phase;
+    const nameOf = (pid: string) => initial.roster.find(r => r.player_id === pid)?.name ?? pid;
+    const lastEvent = ap.eventStack[ap.eventStack.length - 1];
+    const lastActionLabel = !lastEvent ? null
+      : lastEvent.type === 'sub'
+        ? (() => {
+            const currentLine = lastEvent.team === 'green' ? ap.lineGreen : ap.lineRed;
+            const outgoing = lastEvent.prevLine.find(p => !currentLine.includes(p)) ?? '';
+            const incoming = currentLine.find(p => !lastEvent.prevLine.includes(p)) ?? '';
+            return `Thay: ${nameOf(outgoing)} → ${nameOf(incoming)}`;
+          })()
+        : (() => {
+            const labelOf = (s: { key: string }) =>
+              ({ g: 'G', a: 'A', b: 'B', ta: 'TA', d: 'DR', stl: 'ST', c: 'C' } as Record<string, string>)[s.key] ?? s.key;
+            return lastEvent.stamps.map(s => `${labelOf(s)}·${nameOf(s.pid)}`).join(' + ');
+          })();
     return (
       <ActivePoint
         key={`pt-${points.length + 1}`}
@@ -302,28 +317,13 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
             pairedStamps,
           });
         }}
-        onStampOnly={(payload, registerUndo) => {
+        onStampOnly={(payload) => {
           const stamps = payloadToStamps(payload);
           setPhase(prev => {
             if (prev.kind !== 'ACTIVE_POINT') return prev;
             const nextTallies = stamps.reduce((acc, s) => applyTap(acc, s.pid, s.key, +1), prev.tallies);
             const nextStack: TallyEvent[] = [...prev.eventStack, { type: 'stamp', stamps }];
             return { ...prev, tallies: nextTallies, eventStack: nextStack };
-          });
-          registerUndo(() => {
-            setPhase(prev => {
-              if (prev.kind !== 'ACTIVE_POINT') return prev;
-              const reverted = stamps.reduce((acc, s) => applyTap(acc, s.pid, s.key, -1), prev.tallies);
-              const matchIdx = prev.eventStack.findLastIndex(
-                e => e.type === 'stamp'
-                  && e.stamps.length === stamps.length
-                  && e.stamps.every((t, i) => t.pid === stamps[i].pid && t.key === stamps[i].key),
-              );
-              const newStack = matchIdx >= 0
-                ? prev.eventStack.filter((_, i) => i !== matchIdx)
-                : prev.eventStack;
-              return { ...prev, tallies: reverted, eventStack: newStack };
-            });
           });
         }}
         onSub={(team, outgoing, incoming) => {
@@ -346,6 +346,7 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
           });
         }}
         eventStack={ap.eventStack}
+        lastActionLabel={lastActionLabel}
         onUndoLast={() => {
           setPhase(prev => {
             if (prev.kind !== 'ACTIVE_POINT') return prev;

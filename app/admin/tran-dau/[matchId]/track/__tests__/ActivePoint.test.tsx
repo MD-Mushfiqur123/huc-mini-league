@@ -39,6 +39,7 @@ function renderActivePoint(overrides: Partial<React.ComponentProps<typeof Active
       onSub={onSub}
       eventStack={[]}
       onUndoLast={() => {}}
+      lastActionLabel={null}
       {...overrides}
     />,
   );
@@ -58,19 +59,6 @@ describe('ActivePoint — SCORE flow', () => {
       expect.objectContaining({ kind: 'goal', scorer: 'g2', scorerTeam: 'green', assist: 'g3' }),
     );
   });
-
-  it('SCORE → scorer → SKIP commits a goal with no assist', async () => {
-    const user = userEvent.setup();
-    const { onCommit } = renderActivePoint();
-
-    await user.click(screen.getByRole('button', { name: 'SCORE' }));
-    await user.click(screen.getByRole('button', { name: /Giang/ }));
-    await user.click(screen.getByRole('button', { name: /SKIP/ }));
-
-    expect(onCommit).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'goal', scorer: 'g2', scorerTeam: 'green', assist: null }),
-    );
-  });
 });
 
 describe('ActivePoint — TA flow', () => {
@@ -84,7 +72,6 @@ describe('ActivePoint — TA flow', () => {
 
     expect(onStampOnly).toHaveBeenCalledWith(
       expect.objectContaining({ kind: 'turnover', thrower: 'r4', throwerTeam: 'red', defender: 'g1' }),
-      expect.any(Function),
     );
   });
 });

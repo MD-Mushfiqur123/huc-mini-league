@@ -5,7 +5,6 @@ import { ActionBar } from '@/components/tracker/ActionBar';
 import { TileGrid } from '@/components/tracker/TileGrid';
 import { ChainSubtitle } from '@/components/tracker/ChainSubtitle';
 import { SubPicker } from '@/components/tracker/SubPicker';
-import { CommitToast } from '@/components/tracker/CommitToast';
 import {
   advance,
   initialChain,
@@ -19,8 +18,6 @@ import type { Tally } from '@/lib/tracker-stamps';
 
 type RosterEntry = { player_id: string; name: string; team: Team };
 
-type ToastState = { tone: 'ta' | 'dr' | 'st'; body: string; undo: () => void } | null;
-
 type Props = {
   pointNumber: number;
   greenScore: number;
@@ -32,10 +29,11 @@ type Props = {
   tallies: Record<string, Tally>;
   roster: readonly RosterEntry[];
   onCommit: (payload: CommitPayload) => void;
-  onStampOnly: (payload: CommitPayload, registerUndo: (undo: () => void) => void) => void;
+  onStampOnly: (payload: CommitPayload) => void;
   onSub: (team: Team, outgoing: string, incoming: string) => void;
   eventStack: ReadonlyArray<unknown>;
   onUndoLast: () => void;
+  lastActionLabel: string | null;
 };
 
 export default function ActivePoint(props: Props) {
@@ -43,7 +41,6 @@ export default function ActivePoint(props: Props) {
   const [subPicker, setSubPicker] = useState<{ pid: string; team: Team } | null>(null);
   const [subbedInGreen, setSubbedInGreen] = useState<Set<string>>(new Set());
   const [subbedInRed, setSubbedInRed] = useState<Set<string>>(new Set());
-  const [toast, setToast] = useState<ToastState>(null);
 
   const armedAction: ChainAction | null = useMemo(() => actionForChain(chain), [chain]);
   const greenPool = useMemo(() => props.roster.filter(r => r.team === 'green'), [props.roster]);
@@ -61,18 +58,7 @@ export default function ActivePoint(props: Props) {
       props.onCommit(out.payload);
       return;
     }
-    const tone: 'ta' | 'dr' | 'st' =
-      out.payload.kind === 'turnover' ? 'ta'
-      : out.payload.action === 'dr'   ? 'dr'
-      : 'st';
-    const body = describeStampPayload(out.payload, props.roster);
-    let parentUndo: (() => void) | null = null;
-    props.onStampOnly(out.payload, (undo) => { parentUndo = undo; });
-    setToast({
-      tone,
-      body,
-      undo: () => { parentUndo?.(); setToast(null); },
-    });
+    props.onStampOnly(out.payload);
   };
 
   const onActionTap = (action: ChainAction) => apply({ kind: 'arm', action });
@@ -125,7 +111,6 @@ export default function ActivePoint(props: Props) {
   return (
     <div className="flex flex-col gap-3 px-4 py-5">
       <ScoreHeader green={props.greenScore} red={props.redScore} pointNumber={props.pointNumber} />
-      {toast && <CommitToast tone={toast.tone} body={toast.body} onUndo={toast.undo} onDismiss={() => setToast(null)} />}
       <ChainSubtitle chain={chain} roster={props.roster} />
 
       <div>
@@ -164,13 +149,13 @@ export default function ActivePoint(props: Props) {
         />
       </div>
 
-      {chain.step === 'idle' && props.eventStack.length > 0 && (
+      {chain.step === 'idle' && props.eventStack.length > 0 && props.lastActionLabel && (
         <button
           type="button"
           onClick={props.onUndoLast}
           className="rounded-lg border-2 border-ink-900 bg-white px-3 py-2 font-sans text-[12px] font-extrabold uppercase tracking-wider text-ink-900"
         >
-          ↶ Undo thao tác cuối
+          ↶ Undo {props.lastActionLabel}
         </button>
       )}
 
@@ -234,21 +219,6 @@ function canBack(chain: ChainState): boolean {
   return chain.step === 'pick_assist'
       || chain.step === 'pick_call_thrower'
       || chain.step === 'pick_block';
-}
-
-function describeStampPayload(payload: CommitPayload, roster: readonly RosterEntry[]): string {
-  const nameOf = (pid: string) => roster.find(r => r.player_id === pid)?.name ?? pid;
-  if (payload.kind === 'turnover') {
-    return payload.defender
-      ? `✓ TA · ${nameOf(payload.thrower)} · B: ${nameOf(payload.defender)}`
-      : `✓ TA · ${nameOf(payload.thrower)} (no B)`;
-  }
-  if (payload.kind === 'solo') {
-    return payload.action === 'dr'
-      ? `✓ DR · ${nameOf(payload.pid)}`
-      : `✓ ST · ${nameOf(payload.pid)}`;
-  }
-  return '';
 }
 
 function ScoreHeader({ green, red, pointNumber }: { green: number; red: number; pointNumber: number }) {
