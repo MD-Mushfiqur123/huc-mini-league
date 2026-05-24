@@ -3,7 +3,6 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import FaqPage from '../page';
 import { SCORE_FORMULA } from '@/lib/scoring';
-import { TIEBREAKER_REST } from '@/lib/tiebreakers';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/faq' }));
 vi.mock('next/link', () => ({ default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) => <a href={href} className={className}>{children}</a> }));
@@ -26,17 +25,17 @@ describe('FaqPage', () => {
     expect(container.textContent).toContain(SCORE_FORMULA);
   });
 
-  it('renders every TIEBREAKER_REST key in chain order', () => {
+  it('renders the canonical tiebreaker chain in order', () => {
     const { container } = render(<FaqPage />);
     const chain = container.querySelector('[data-tb-chain]');
     expect(chain).not.toBeNull();
     const text = chain!.textContent ?? '';
+    const sequence = ['Score', 'Nữ-first', 'W', 'PP', '(G+A+B)', 'TA+Dr', 'A→Z'];
     let cursor = 0;
-    for (const k of TIEBREAKER_REST) {
-      const upper = k.toUpperCase();
-      const found = text.indexOf(upper, cursor);
-      expect(found).toBeGreaterThanOrEqual(0);
-      cursor = found + upper.length;
+    for (const piece of sequence) {
+      const found = text.indexOf(piece, cursor);
+      expect(found, `expected "${piece}" after position ${cursor} in chain text "${text}"`).toBeGreaterThanOrEqual(0);
+      cursor = found + piece.length;
     }
   });
 

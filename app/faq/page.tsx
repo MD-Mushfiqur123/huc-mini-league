@@ -3,7 +3,6 @@ import NavBar from '@/components/NavBar';
 import Footer from '@/components/Footer';
 import { getActiveSeason } from '@/lib/db';
 import { SCORE_FORMULA } from '@/lib/scoring';
-import { TIEBREAKER_REST } from '@/lib/tiebreakers';
 import FaqToc, { FaqTocMobile } from './FaqToc';
 import ScoringExample from './ScoringExample';
 
@@ -123,18 +122,24 @@ export default function FaqPage() {
                 <ChainChip>Score</ChainChip>
                 <span className="text-ink-500">→</span>
                 <ChainChip>Nữ-first</ChainChip>
-                {TIEBREAKER_REST.map(k => (
-                  <span key={k} className="contents">
-                    <span className="text-ink-500">→</span>
-                    <ChainChip dimmed>{k.toUpperCase()}</ChainChip>
-                  </span>
-                ))}
+                <span className="text-ink-500">→</span>
+                <ChainChip dimmed>W</ChainChip>
+                <span className="text-ink-500">→</span>
+                <ChainChip dimmed>PP</ChainChip>
+                <span className="text-ink-500">→</span>
+                <ChainChip dimmed>(G+A+B)</ChainChip>
+                <span className="text-ink-500">→</span>
+                <ChainChip dimmed>TA+Dr ít hơn</ChainChip>
+                <span className="text-ink-500">→</span>
+                <ChainChip dimmed>A→Z</ChainChip>
               </div>
               <ul className="list-disc space-y-2 pl-5 font-sans text-base leading-relaxed text-ink-700">
                 <li><strong>Nữ-first</strong>: khi hai đĩa thủ cùng Score, đĩa thủ nữ xếp trên đĩa thủ nam.</li>
-                <li>Sau Score và Nữ-first, lần lượt xét: <strong>W</strong> (số trận thắng), <strong>PP</strong> (số điểm tham gia), <strong>G</strong>, <strong>A</strong>, <strong>B</strong>.</li>
+                <li>Sau đó xét theo thứ tự: <strong>W</strong> (trận thắng) → <strong>PP</strong> (điểm tham gia) → <strong>G+A+B</strong> (tổng đóng góp tấn công + phòng thủ).</li>
+                <li>Nếu vẫn hòa: <strong>ít TA+Dr hơn xếp trên</strong> (ưu tiên chơi sạch).</li>
+                <li>Cuối cùng: thứ tự bảng chữ cái theo tên (A→Z) — đảm bảo hạng luôn được phân định.</li>
                 <li><strong>King / Queen</strong>: cuối mùa, đĩa thủ nam có Score cao nhất được trao danh hiệu King, đĩa thủ nữ cao nhất là Queen. Danh hiệu được lưu lại khi mùa kết thúc.</li>
-                <li><strong>MVP của trận</strong>: đĩa thủ có Score cao nhất trong hai đội. Khi hòa, dùng chuỗi tiêu chí phụ tương tự (Nữ-first → W → PP → G → A → B).</li>
+                <li><strong>MVP của trận</strong>: đĩa thủ có Score cao nhất trong hai đội. Khi hòa, dùng chuỗi tiêu chí phụ tương tự (Nữ-first → W → PP → (G+A+B) → ít TA+Dr → A→Z).</li>
               </ul>
             </section>
 
@@ -164,7 +169,7 @@ export default function FaqPage() {
                     MVP của trận được tính thế nào?
                   </summary>
                   <p className="mt-2 font-sans text-base leading-relaxed text-ink-700">
-                    Cầu thủ có MatchScore cao nhất giữa hai đội trong trận đó. Khi hòa, áp dụng chuỗi tiêu chí phụ: Nữ-first → W → PP → G → A → B.
+                    Cầu thủ có MatchScore cao nhất giữa hai đội trong trận đó. Khi hòa, áp dụng chuỗi tiêu chí phụ: Nữ-first → W → PP → (G+A+B) → ít TA+Dr → A→Z.
                   </p>
                 </details>
 
