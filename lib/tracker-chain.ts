@@ -106,13 +106,6 @@ export function advance(chain: ChainState, input: ChainInput): ChainOutcome {
   }
 
   if (input.kind === 'skip') {
-    if (chain.step === 'pick_assist') {
-      return {
-        kind: 'commit',
-        payload: { kind: 'goal', scorer: chain.scorer, scorerTeam: chain.scorerTeam, assist: null },
-        chain: { step: 'idle' },
-      };
-    }
     if (chain.step === 'pick_block') {
       return {
         kind: 'commit',

@@ -27,6 +27,7 @@ Goal: shrink the active-point surface so the scorekeeper can record events with 
 | Chain handling | Guided wizard — armed action highlights, ineligible tiles dim, picked tiles show ✓ |
 | Mode persistence | Reset to IDLE chain step after each commit |
 | TA entry order | Thrower-first; block credit optional via SKIP tile |
+| SCORE flow | Requires assist; no SKIP tile — unassisted goals use Cal |
 | Callahan | Explicit `Cal` action, independent chain from `SCORE` |
 | Confirmation | Hybrid — blocking REVIEW_POINT for SCORE/Cal (point-closing), 3s inline toast with Undo for TA/DR/ST |
 | Cooldown lock (current 5s per-stat) | Dropped — action-first model makes accidental same-stat re-fire near-impossible |
@@ -142,7 +143,7 @@ Mapping `CommitPayload` → outbox `POST` op uses the existing `buildPairedStamp
 - Scorer tile becomes `selected` (solid black border, inverted fill).
 - Same-team teammates remain eligible.
 - Opposite team dims to 25% (`dim` variant). Taps on dim tiles silently ignored.
-- SKIP tile appears inline with eligible team grid (assist + block steps only). Dashed border, neutral fill, label "SKIP (no A)" or "SKIP (no B)".
+- SKIP tile appears inline with eligible team grid (block step only). Dashed border, neutral fill, label "SKIP (no B)".
 - Bottom row: `↶ Back` (rewinds one chain step) + `✕ Huỷ` (returns chain to `idle`, no commit).
 
 ### Commit
@@ -222,7 +223,7 @@ The current 5s per-`${pid}:${statKey}` lock exists to absorb double-taps on per-
 
 ### Pure layer
 
-- `lib/__tests__/tracker-chain.test.ts` — every transition: SCORE→scorer→assist, SCORE→scorer→skip-assist, Cal→scorer→thrower, TA→thrower→defender, TA→thrower→skip-block, DR solo, ST solo, Back rewinds correctly, Cancel returns to idle, ineligible inputs return `invalid`.
+- `lib/__tests__/tracker-chain.test.ts` — every transition: SCORE→scorer→assist, Cal→scorer→thrower, TA→thrower→defender, TA→thrower→skip-block, DR solo, ST solo, Back rewinds correctly, Cancel returns to idle, ineligible inputs return `invalid`. Skip from `pick_assist` returns `invalid` (assist mandatory; unassisted goal = Callahan).
 - `lib/__tests__/tracker-stamps.test.ts` — existing tests untouched.
 
 ### Component layer (jsdom)

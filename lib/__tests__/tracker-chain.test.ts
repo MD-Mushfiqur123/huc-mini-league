@@ -62,14 +62,10 @@ describe('SCORE flow', () => {
     expect(out).toEqual({ kind: 'invalid' });
   });
 
-  it('commits goal with no assist on skip', () => {
+  it('rejects skip from pick_assist (assist mandatory; unassisted goal = Callahan)', () => {
     const chain: ChainState = { step: 'pick_assist', scorer: 'g3', scorerTeam: 'green' };
     const out = advance(chain, { kind: 'skip' });
-    expect(out).toEqual({
-      kind: 'commit',
-      payload: { kind: 'goal', scorer: 'g3', scorerTeam: 'green', assist: null },
-      chain: { step: 'idle' },
-    });
+    expect(out).toEqual({ kind: 'invalid' });
   });
 
   it('back from pick_assist rewinds to pick_scorer', () => {

@@ -204,13 +204,11 @@ function pickDim(chain: ChainState, team: Team): boolean {
 }
 
 function pickShowSkip(chain: ChainState, team: Team): boolean {
-  if (chain.step === 'pick_assist') return chain.scorerTeam === team;
   if (chain.step === 'pick_block') return chain.throwerTeam !== team;
   return false;
 }
 
 function pickSkipLabel(chain: ChainState): string | undefined {
-  if (chain.step === 'pick_assist') return 'SKIP (no A)';
   if (chain.step === 'pick_block') return 'SKIP (no B)';
   return undefined;
 }
