@@ -18,11 +18,12 @@
  *   - IndexedDB on any scorekeeper device - clear that manually via the
  *     browser if a stale outbox would re-POST stale points.
  *
- * Plain Node (no tsx) so it runs in prod containers without devDeps.
+ * Uses Node 22+ built-in `node:sqlite` so it runs in prod containers
+ * without node_modules.
  */
 import path from 'node:path';
 import process from 'node:process';
-import Database from 'better-sqlite3';
+import { DatabaseSync } from 'node:sqlite';
 
 const DB_PATH = process.env.HUC_DB_PATH ?? path.join(process.cwd(), 'data', 'huc.db');
 
@@ -41,8 +42,8 @@ function main() {
     process.exit(1);
   }
 
-  const db = new Database(DB_PATH);
-  db.pragma('foreign_keys = ON');
+  const db = new DatabaseSync(DB_PATH);
+  db.exec('PRAGMA foreign_keys = ON');
 
   const match = db.prepare(`
     SELECT m.id, m.match_number, m.green_score, m.red_score, m.status,
@@ -67,11 +68,11 @@ function main() {
   console.log(`  ${pointCount} point_events · ${rosterCount} player_match rows`);
 
   if (pointCount === 0 && match.status === 'upcoming' && match.green_score === null && match.red_score === null) {
-    const allZero = db.prepare(`
+    const dirtyStats = db.prepare(`
       SELECT COUNT(*) AS n FROM player_match
       WHERE match_id = ? AND (g+a+b+ta+d+stl+pp+c) > 0
-    `).get(matchId).n === 0;
-    if (allZero) {
+    `).get(matchId).n;
+    if (dirtyStats === 0) {
       console.log('Already clean — nothing to wipe.');
       db.close();
       return;
@@ -84,7 +85,8 @@ function main() {
     return;
   }
 
-  const tx = db.transaction(() => {
+  db.exec('BEGIN');
+  try {
     db.prepare(`DELETE FROM point_events WHERE match_id = ?`).run(matchId);
     db.prepare(`
       UPDATE player_match
@@ -96,8 +98,11 @@ function main() {
       SET green_score = NULL, red_score = NULL, status = 'upcoming', has_point_log = 0
       WHERE id = ?
     `).run(matchId);
-  });
-  tx();
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
 
   console.log(`Wiped match ${matchId}.`);
   db.close();
