@@ -109,44 +109,46 @@ export default function ActivePoint(props: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-3 px-4 py-5">
+    <div className="flex min-h-[calc(100dvh-160px)] flex-col gap-3 px-4 py-5">
       <ScoreHeader green={props.greenScore} red={props.redScore} pointNumber={props.pointNumber} />
       <ChainSubtitle chain={chain} roster={props.roster} />
 
-      <div>
-        <h4 className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-green-700 mb-1">TURTLE</h4>
-        <TileGrid
-          team="green"
-          line={props.lineGreen}
-          roster={greenPool}
-          selected={greenSelected}
-          dim={greenDim}
-          subbedIn={subbedInGreen}
-          showSkip={showSkipGreen}
-          skipLabel={skipLabel}
-          onTap={(pid) => onTileTap(pid, 'green')}
-          onSkip={onSkip}
-          onLongPress={(pid) => onLongPress(pid, 'green')}
-        />
-      </div>
+      <div className="flex flex-1 flex-col justify-between gap-3">
+        <div>
+          <h4 className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-green-700 mb-1">TURTLE</h4>
+          <TileGrid
+            team="green"
+            line={props.lineGreen}
+            roster={greenPool}
+            selected={greenSelected}
+            dim={greenDim}
+            subbedIn={subbedInGreen}
+            showSkip={showSkipGreen}
+            skipLabel={skipLabel}
+            onTap={(pid) => onTileTap(pid, 'green')}
+            onSkip={onSkip}
+            onLongPress={(pid) => onLongPress(pid, 'green')}
+          />
+        </div>
 
-      <ActionBar armed={armedAction} onAction={onActionTap} />
+        <ActionBar armed={armedAction} onAction={onActionTap} />
 
-      <div>
-        <h4 className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-red-500 mb-1">DRAGON</h4>
-        <TileGrid
-          team="red"
-          line={props.lineRed}
-          roster={redPool}
-          selected={redSelected}
-          dim={redDim}
-          subbedIn={subbedInRed}
-          showSkip={showSkipRed}
-          skipLabel={skipLabel}
-          onTap={(pid) => onTileTap(pid, 'red')}
-          onSkip={onSkip}
-          onLongPress={(pid) => onLongPress(pid, 'red')}
-        />
+        <div>
+          <h4 className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-red-500 mb-1">DRAGON</h4>
+          <TileGrid
+            team="red"
+            line={props.lineRed}
+            roster={redPool}
+            selected={redSelected}
+            dim={redDim}
+            subbedIn={subbedInRed}
+            showSkip={showSkipRed}
+            skipLabel={skipLabel}
+            onTap={(pid) => onTileTap(pid, 'red')}
+            onSkip={onSkip}
+            onLongPress={(pid) => onLongPress(pid, 'red')}
+          />
+        </div>
       </div>
 
       {chain.step === 'idle' && props.eventStack.length > 0 && props.lastActionLabel && (
