@@ -314,9 +314,13 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
             setPhase(prev => {
               if (prev.kind !== 'ACTIVE_POINT') return prev;
               const reverted = stamps.reduce((acc, s) => applyTap(acc, s.pid, s.key, -1), prev.tallies);
-              const top = prev.eventStack[prev.eventStack.length - 1];
-              const newStack = (top && top.type === 'stamp' && top.stamps.length === stamps.length && top.stamps.every((t, i) => t.pid === stamps[i].pid && t.key === stamps[i].key))
-                ? prev.eventStack.slice(0, -1)
+              const matchIdx = prev.eventStack.findLastIndex(
+                e => e.type === 'stamp'
+                  && e.stamps.length === stamps.length
+                  && e.stamps.every((t, i) => t.pid === stamps[i].pid && t.key === stamps[i].key),
+              );
+              const newStack = matchIdx >= 0
+                ? prev.eventStack.filter((_, i) => i !== matchIdx)
                 : prev.eventStack;
               return { ...prev, tallies: reverted, eventStack: newStack };
             });
