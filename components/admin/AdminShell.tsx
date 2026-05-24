@@ -14,12 +14,13 @@ const TABS = [
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const isLogin = path === '/admin/login';
+  const isTracker = /^\/admin\/tran-dau\/[^/]+\/track$/.test(path);
 
   if (isLogin) return <>{children}</>;
 
   return (
     <div className="flex min-h-screen flex-col bg-paper">
-      <AdminTopBar path={path} />
+      {!isTracker && <AdminTopBar path={path} />}
       <div className="mx-auto w-full max-w-screen-xl flex-1 pb-20 lg:pb-0">
         {children}
       </div>
