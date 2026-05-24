@@ -1,4 +1,4 @@
-# HUC 5v5 — UI Kit · Leaderboard
+# Hanoi Ultimate Club — UI Kit · Leaderboard
 
 The leaderboard product is a **single web surface** with a top nav, the standings table as the hero, a matchday recap rail, and a player profile drawer. It's the only product in the design system right now.
 

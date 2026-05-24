@@ -57,8 +57,8 @@ describe('Tracker IDLE → LINE_SELECT → ACTIVE_POINT', () => {
 
     await user.click(screen.getByRole('button', { name: /Bắt đầu điểm 1/ }));
 
-    expect(screen.getByText(/TURTLE · chọn 5/i)).toBeInTheDocument();
-    expect(screen.getByText(/DRAGON · chọn 5/i)).toBeInTheDocument();
+    expect(screen.getByText(/TURTLE · chọn line/i)).toBeInTheDocument();
+    expect(screen.getByText(/DRAGON · chọn line/i)).toBeInTheDocument();
 
     await pickFullLine(user);
 

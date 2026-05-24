@@ -8,7 +8,7 @@ import FaqToc, { FaqTocMobile } from './FaqToc';
 import ScoringExample from './ScoringExample';
 
 export const metadata: Metadata = {
-  title: 'Gì Vậy? · HUC 5v5',
+  title: 'Gì Vậy? · Hanoi Ultimate Club',
   description: 'Hướng dẫn về thể thức giải, luật chơi, cách tính điểm và xếp hạng của Hanoi Ultimate Club - King and Queen League.',
 };
 
@@ -32,7 +32,7 @@ function ChainChip({ children, dimmed }: { children: React.ReactNode; dimmed?: b
 
 export default function FaqPage() {
   const season = getActiveSeason();
-  const seasonLabel = season ? `Mùa ${season.number}` : 'HUC 5v5';
+  const seasonLabel = season ? `Mùa ${season.number}` : 'Hanoi Ultimate Club';
 
   return (
     <>
@@ -66,7 +66,7 @@ export default function FaqPage() {
               <ul className="list-disc space-y-2 pl-5 font-sans text-base leading-relaxed text-ink-700">
                 <li><strong>Format</strong>:
                   <ul className="mt-1 list-[circle] space-y-1 pl-5">
-                    <li><strong>Thể thức</strong>: 5v5.</li>
+                    <li><strong>Thể thức</strong>: 6v6.</li>
                     <li><strong>Stall count</strong>: 7.</li>
                     <li><strong>Gender ratio</strong>: Ít nhất 1 nữ.</li>
                     <li>Sau khi ghi điểm, hai đội reset và pull để bắt đầu điểm mới. </li>
@@ -84,7 +84,7 @@ export default function FaqPage() {
                     <li><StatPill>A</StatPill> — Assist (kiến tạo)</li>
                     <li><StatPill>B</StatPill> — Block (chặn đĩa của đối thủ)</li>
                     <li><StatPill>TA</StatPill> — Throwaway (ném hỏng, đối thủ nhặt được)</li>
-                    <li><StatPill>D</StatPill> — Drop (rớt đĩa)</li>
+                    <li><StatPill>Dr</StatPill> — Drop (rớt đĩa)</li>
                     <li><StatPill>STL</StatPill> — Stall (bên phòng thủ đếm quá 7 mà đĩa vẫn chưa được ném)</li>
                     <li><StatPill>C</StatPill> — Callahan (block ngay trong end zone, ghi điểm trực tiếp)</li>
                     <li><StatPill>PP</StatPill> — Point Played (số điểm đã tham gia)</li>
@@ -173,7 +173,7 @@ export default function FaqPage() {
                     Nếu không đủ người ra sân thì sao?
                   </summary>
                   <p className="mt-2 font-sans text-base leading-relaxed text-ink-700">
-                    Trong trường hợp số người trên sân dưới <strong>12</strong> người (10 người trên sân và 2 người phụ trách hỗ trợ vận hành), trận đấu sẽ được hoãn đến tuần sau.
+                    Trong trường hợp số người trên sân dưới <strong>14</strong> người (12 người trên sân và 2 người phụ trách hỗ trợ vận hành), trận đấu sẽ được hoãn đến tuần sau.
                   </p>
                 </details>
 

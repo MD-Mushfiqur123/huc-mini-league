@@ -1,8 +1,8 @@
-# HUC 5v5 — Design System
+# Hanoi Ultimate Club — Design System
 
 > Hanoi Ultimate Club - King and Queen League · leaderboard & player stats
 
-This design system powers the screens, summaries, and shareable assets for the **Hanoi Ultimate Club - King and Queen League (HUC 5v5)** — a hat-style competition where players are drawn into a fresh team mix every matchday. The product is two surfaces:
+This design system powers the screens, summaries, and shareable assets for the **Hanoi Ultimate Club - King and Queen League** — a hat-style competition where players are drawn into a fresh team mix every matchday. The product is two surfaces:
 
 1. **Landing page** — league-wide leaderboard with individual player stats (G / A / D / T / Stalled / Points Played / Passes), sortable by any column, ranking everyone across the season.
 2. **Player profile page** — the centerpiece — heavy focus on game-by-game history. Hero stats, a goals+assists sparkline, and a card per game showing which team they were drafted to that week, the score, and their line.
@@ -17,7 +17,7 @@ The mood is **exciting, simple, and sharp** — bold typography, tight tabular n
 
 | Source | What it is |
 |---|---|
-| `uploads/HUC_TURTLE - Quang Nguyen Tran.pdf` | The **TURTLE team logo** (one of the 5v5 teams). Vector PDF authored in CorelDRAW X6. Extracted to `assets/turtle-logo.svg`. |
+| `uploads/HUC_TURTLE - Quang Nguyen Tran.pdf` | The **TURTLE team logo** (one of the Hanoi Ultimate Club teams). Vector PDF authored in CorelDRAW X6. Extracted to `assets/turtle-logo.svg`. |
 
 > **Note for the reader / future agent:** the user provided only the TURTLE logo and a brief. Other team logos, screenshots, and the canonical color picker were **not** supplied — every other token in this system (red, yellow, neutrals, type, spacing) is derived from the brief ("exciting, simple, sharp", primary light green, accents red & yellow) and the colors lifted directly from the logo. **Confirm with the user before treating these as final.**
 

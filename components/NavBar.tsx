@@ -26,10 +26,10 @@ export default function NavBar({ season, nextGame }: Props) {
         </div>
         <div className="flex flex-col leading-none">
           <span className="font-display text-lg font-black italic tracking-tight text-ink-900">
-            HUC<span className="text-green-500">.</span>5v5
+            Hanoi Ultimate Club
           </span>
           <span className="mt-0.5 font-sans text-[9px] font-bold uppercase tracking-widest text-ink-500">
-            KING & QUEEN · {season}
+            {season}
           </span>
         </div>
       </div>

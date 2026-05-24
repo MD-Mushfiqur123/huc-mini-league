@@ -27,7 +27,7 @@ export default async function LoginPage() {
 
       <div className="mt-auto pt-8 text-center">
         <span className="font-sans text-[11px] font-medium text-ink-500">
-          HUC<span className="text-green-500">.</span>5v5 · Admin Portal
+          Hanoi Ultimate Club · Admin Portal
         </span>
       </div>
     </div>

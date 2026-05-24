@@ -125,7 +125,7 @@ function TeamTable({ label, bg, textColor, roster, matchScores, mvpId }: {
             <div className="text-right">A</div>
             <div className="text-right">B</div>
             <div className="text-right">TA</div>
-            <div className="text-right">D</div>
+            <div className="text-right">Dr</div>
             <div className="text-right">STL</div>
             <div className="text-right">PP</div>
           </div>

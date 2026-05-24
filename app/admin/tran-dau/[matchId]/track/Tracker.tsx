@@ -10,6 +10,8 @@ import ActivePoint from './ActivePoint';
 import { payloadToStamps } from '@/lib/tracker-chain';
 import { swapAtSlot, sortByName } from '@/lib/tracker-line-order';
 
+const LINE_CAP = process.env.NEXT_PUBLIC_LIFT_LINE_CAP === '1' ? Infinity : 6;
+
 type RosterEntry = { player_id: string; name: string; team: 'green' | 'red' };
 
 type InitialProps = {
@@ -117,7 +119,9 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     setPhase(prev => {
       if (prev.kind !== 'LINE_SELECT') return prev;
       const arr = prev[team];
-      const next = arr.includes(pid) ? arr.filter(x => x !== pid) : [...arr, pid];
+      const next = arr.includes(pid)
+        ? arr.filter(x => x !== pid)
+        : (arr.length < LINE_CAP ? [...arr, pid] : arr);
       return { ...prev, [team]: next };
     });
   }
@@ -125,7 +129,8 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
   function takeField() {
     setPhase(prev => {
       if (prev.kind !== 'LINE_SELECT') return prev;
-      const ready = prev.green.length > 0 && prev.green.length === prev.red.length;
+      const withinCap = prev.green.length <= LINE_CAP && prev.red.length <= LINE_CAP;
+      const ready = withinCap && prev.green.length > 0 && prev.green.length === prev.red.length;
       if (!ready) return prev;
       const greenSorted = sortByName(prev.green, initial.roster);
       const redSorted   = sortByName(prev.red,   initial.roster);
@@ -243,10 +248,17 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
           <AdminButton
             fullWidth
             variant="primary"
-            disabled={!(phase.green.length > 0 && phase.green.length === phase.red.length)}
+            disabled={!(
+              phase.green.length > 0
+              && phase.green.length === phase.red.length
+              && phase.green.length <= LINE_CAP
+              && phase.red.length <= LINE_CAP
+            )}
             onClick={takeField}
           >
-            {`Vào sân (${phase.green.length} · ${phase.red.length})`}
+            {LINE_CAP === Infinity
+              ? `Vào sân (${phase.green.length} · ${phase.red.length})`
+              : `Vào sân (${phase.green.length}/${LINE_CAP} · ${phase.red.length}/${LINE_CAP})`}
           </AdminButton>
         </div>
       </div>

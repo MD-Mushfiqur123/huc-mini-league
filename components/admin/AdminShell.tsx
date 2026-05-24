@@ -38,7 +38,7 @@ function AdminTopBar({ path }: { path: string }) {
         </div>
         <div className="flex min-w-0 flex-col leading-none">
           <span className="font-display text-[17px] font-black italic tracking-tight text-ink-900">
-            HUC<span className="text-green-500">.</span>5v5
+            Hanoi Ultimate Club
           </span>
           <span className="mt-0.5 font-sans text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-500">
             ADMIN · PORTAL

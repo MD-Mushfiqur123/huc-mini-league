@@ -1,6 +1,6 @@
 ---
 name: huc-mini-league-design
-description: Use this skill to generate well-branded interfaces and assets for the Hanoi Ultimate Club (HUC) 5v5 mini-league leaderboard product, either for production or throwaway prototypes/mocks/etc. Contains essential design guidelines, colors, type, fonts, assets, and UI kit components for prototyping.
+description: Use this skill to generate well-branded interfaces and assets for the Hanoi Ultimate Club mini-league leaderboard product, either for production or throwaway prototypes/mocks/etc. Contains essential design guidelines, colors, type, fonts, assets, and UI kit components for prototyping.
 user-invocable: true
 ---
 
@@ -11,7 +11,7 @@ If creating visual artifacts (slides, mocks, throwaway prototypes, etc), copy as
 If the user invokes this skill without any other guidance, ask them what they want to build or design, ask some questions, and act as an expert designer who outputs HTML artifacts _or_ production code, depending on the need.
 
 ## Quick orientation
-- **Brand:** Hanoi Ultimate Club - King and Queen League (HUC 5v5). Leaderboards, player stats, matchday recaps.
+- **Brand:** Hanoi Ultimate Club - King and Queen League. Leaderboards, player stats, matchday recaps.
 - **Mood:** exciting, simple, sharp. Heavy italic display type. 2px ink borders. Flat offset drop shadows. No gradients, no blur.
 - **Primary:** light pitch green `#74BB01`. **Deep brand:** `#3C813D`. **Accents:** red `#E5342B` (loss/danger), yellow `#FFD11A` (MVP/highlight).
 - **Type:** Be Vietnam Pro (Google Fonts). Tabular numerals are core.
