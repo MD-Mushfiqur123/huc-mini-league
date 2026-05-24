@@ -26,3 +26,55 @@ describe('advance — cancel/back from idle', () => {
     expect(out).toEqual({ kind: 'invalid' });
   });
 });
+
+describe('SCORE flow', () => {
+  it('arms SCORE then picks a scorer (green)', () => {
+    const armed = advance({ step: 'idle' }, { kind: 'arm', action: 'score' });
+    expect(armed).toEqual({ kind: 'next', chain: { step: 'pick_scorer', action: 'score' } });
+
+    const out = advance(armed.kind === 'next' ? armed.chain : { step: 'idle' },
+      { kind: 'tile', pid: 'g3', team: 'green' });
+    expect(out).toEqual({
+      kind: 'next',
+      chain: { step: 'pick_assist', scorer: 'g3', scorerTeam: 'green' },
+    });
+  });
+
+  it('commits goal with an assist (teammate tap)', () => {
+    const chain: ChainState = { step: 'pick_assist', scorer: 'g3', scorerTeam: 'green' };
+    const out = advance(chain, { kind: 'tile', pid: 'g1', team: 'green' });
+    expect(out).toEqual({
+      kind: 'commit',
+      payload: { kind: 'goal', scorer: 'g3', scorerTeam: 'green', assist: 'g1' },
+      chain: { step: 'idle' },
+    });
+  });
+
+  it('rejects assist tap from the opposing team', () => {
+    const chain: ChainState = { step: 'pick_assist', scorer: 'g3', scorerTeam: 'green' };
+    const out = advance(chain, { kind: 'tile', pid: 'r1', team: 'red' });
+    expect(out).toEqual({ kind: 'invalid' });
+  });
+
+  it('rejects assist tap on the scorer themselves', () => {
+    const chain: ChainState = { step: 'pick_assist', scorer: 'g3', scorerTeam: 'green' };
+    const out = advance(chain, { kind: 'tile', pid: 'g3', team: 'green' });
+    expect(out).toEqual({ kind: 'invalid' });
+  });
+
+  it('commits goal with no assist on skip', () => {
+    const chain: ChainState = { step: 'pick_assist', scorer: 'g3', scorerTeam: 'green' };
+    const out = advance(chain, { kind: 'skip' });
+    expect(out).toEqual({
+      kind: 'commit',
+      payload: { kind: 'goal', scorer: 'g3', scorerTeam: 'green', assist: null },
+      chain: { step: 'idle' },
+    });
+  });
+
+  it('back from pick_assist rewinds to pick_scorer', () => {
+    const chain: ChainState = { step: 'pick_assist', scorer: 'g3', scorerTeam: 'green' };
+    const out = advance(chain, { kind: 'back' });
+    expect(out).toEqual({ kind: 'next', chain: { step: 'pick_scorer', action: 'score' } });
+  });
+});

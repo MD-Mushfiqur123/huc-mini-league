@@ -50,12 +50,42 @@ export function advance(chain: ChainState, input: ChainInput): ChainOutcome {
     return { kind: 'next', chain: { step: 'idle' } };
   }
 
-  if (input.kind === 'back') {
-    if (chain.step === 'idle') return { kind: 'invalid' };
-    // Step-specific back handlers added in later tasks.
+  if (input.kind === 'tile') {
+    if (chain.step === 'pick_scorer' && chain.action === 'score') {
+      return {
+        kind: 'next',
+        chain: { step: 'pick_assist', scorer: input.pid, scorerTeam: input.team },
+      };
+    }
+    if (chain.step === 'pick_assist') {
+      if (input.team !== chain.scorerTeam) return { kind: 'invalid' };
+      if (input.pid === chain.scorer) return { kind: 'invalid' };
+      return {
+        kind: 'commit',
+        payload: { kind: 'goal', scorer: chain.scorer, scorerTeam: chain.scorerTeam, assist: input.pid },
+        chain: { step: 'idle' },
+      };
+    }
+  }
+
+  if (input.kind === 'skip') {
+    if (chain.step === 'pick_assist') {
+      return {
+        kind: 'commit',
+        payload: { kind: 'goal', scorer: chain.scorer, scorerTeam: chain.scorerTeam, assist: null },
+        chain: { step: 'idle' },
+      };
+    }
     return { kind: 'invalid' };
   }
 
-  // tile / skip handlers added in later tasks
+  if (input.kind === 'back') {
+    if (chain.step === 'idle') return { kind: 'invalid' };
+    if (chain.step === 'pick_assist') {
+      return { kind: 'next', chain: { step: 'pick_scorer', action: 'score' } };
+    }
+    return { kind: 'invalid' };
+  }
+
   return { kind: 'invalid' };
 }
