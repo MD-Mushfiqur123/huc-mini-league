@@ -99,6 +99,13 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     return () => navigator.serviceWorker?.removeEventListener('message', onMsg);
   }, []);
 
+  useEffect(() => {
+    if (phase.kind === 'IDLE') return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [phase.kind]);
+
   const greenPool = initial.roster.filter(r => r.team === 'green');
   const redPool   = initial.roster.filter(r => r.team === 'red');
 
@@ -458,7 +465,7 @@ function LineGrid({ team, pool, chosen, onTap }: { team: 'green' | 'red'; pool: 
             key={p.player_id}
             type="button"
             onClick={() => onTap(p.player_id)}
-            className={`rounded-xl border-2 px-3 py-2.5 font-sans text-[13px] font-bold tracking-tight no-underline ${on ? onClass : 'border-ink-200 bg-white text-ink-900'}`}
+            className={`rounded-xl border-2 px-3 py-2.5 font-sans text-[15px] font-bold tracking-tight no-underline ${on ? onClass : 'border-ink-200 bg-white text-ink-900'}`}
           >
             {p.name}
           </button>

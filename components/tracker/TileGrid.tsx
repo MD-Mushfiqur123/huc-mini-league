@@ -70,7 +70,7 @@ export function TileGrid({
             onPointerUp={() => cancelPress(pid)}
             onPointerLeave={() => cancelPress(pid)}
             onClick={() => handleClick(pid)}
-            className={`relative rounded-xl border-2 px-3 py-2.5 font-sans text-[13px] font-bold tracking-tight ${
+            className={`relative rounded-xl border-2 px-3 py-2.5 font-sans text-[15px] font-bold tracking-tight ${
               isSelected
                 ? 'border-ink-900 bg-ink-900 text-white shadow-[0_2px_0_var(--color-ink-900)]'
                 : palette
@@ -93,7 +93,7 @@ export function TileGrid({
         <button
           type="button"
           onClick={onSkip}
-          className="rounded-xl border-2 border-dashed border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold tracking-tight text-ink-900"
+          className="rounded-xl border-2 border-dashed border-ink-900 bg-white px-3 py-2.5 font-sans text-[15px] font-bold tracking-tight text-ink-900"
         >
           {skipLabel ?? 'SKIP'}
         </button>
