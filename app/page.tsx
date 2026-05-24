@@ -37,14 +37,15 @@ export default function HomePage() {
     female: r.gender === 'female',
     w: r.w,
     pp: r.pp,
-    g: r.g,
-    a: r.a,
-    b: r.b,
+    gab: r.g + r.a + r.b,
+    taDrop: r.ta + r.d,
+    name: r.name,
   });
 
   const topBy = (key: 'g' | 'a' | 'b' | 'w') => {
+    const skipKey: TiebreakerStatKey = key === 'w' ? 'w' : 'gab';
     const sorted = [...rowsRaw].sort((a, b) =>
-      compareTiebreaker(toTbRow(a, a[key]), toTbRow(b, b[key]), [key as TiebreakerStatKey]),
+      compareTiebreaker(toTbRow(a, a[key]), toTbRow(b, b[key]), [skipKey]),
     );
     return sorted[0] && sorted[0][key] > 0 ? sorted[0] : null;
   };
