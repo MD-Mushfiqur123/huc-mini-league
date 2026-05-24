@@ -169,7 +169,7 @@ export default function FaqPage() {
                     MVP của trận được tính thế nào?
                   </summary>
                   <p className="mt-2 font-sans text-base leading-relaxed text-ink-700">
-                    Cầu thủ có MatchScore cao nhất giữa hai đội trong trận đó. Khi hòa, áp dụng chuỗi tiêu chí phụ: Nữ-first → W → PP → (G+A+B) → ít TA+Dr → A→Z.
+                    Đĩa thủ có điểm Score cao nhất giữa hai đội trong trận đó. Khi hòa, luật xếp hạng được áp dụng. Xem <a href="#xep-hang" className="font-bold text-green-700 underline">Xếp hạng</a> để rõ hơn chi tiết.
                   </p>
                 </details>
 
