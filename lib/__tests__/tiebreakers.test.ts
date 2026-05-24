@@ -36,7 +36,7 @@ describe('compareTiebreaker', () => {
     expect(compareTiebreaker(high, low)).toBeLessThan(0);
   });
 
-  it('falls through to TA+Dr (taDrop) after gab — fewer wins (ASC)', () => {
+  it('falls through to TA+Dr (taDrop) after gab — fewer turnovers (ASC)', () => {
     const clean  = row({ primary: 5, w: 1, pp: 1, gab: 3, taDrop: 0 });
     const sloppy = row({ primary: 5, w: 1, pp: 1, gab: 3, taDrop: 4 });
     expect(compareTiebreaker(clean, sloppy)).toBeLessThan(0);
@@ -55,6 +55,13 @@ describe('compareTiebreaker', () => {
     const dung  = row({ primary: 5, name: 'Dũng' });
     // 'D' before 'Đ' in Vietnamese ordering
     expect(compareTiebreaker(dung, dang)).toBeLessThan(0);
+  });
+
+  it('distinguishes tone-only name differences (no collation collapse)', () => {
+    const linh   = row({ primary: 5, name: 'Linh' });
+    const linhTilde = row({ primary: 5, name: 'Lĩnh' });
+    expect(compareTiebreaker(linh, linhTilde)).not.toBe(0);
+    expect(compareTiebreaker(linhTilde, linh)).not.toBe(0);
   });
 
   it('returns 0 only when every field including name is equal', () => {

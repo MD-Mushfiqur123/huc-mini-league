@@ -52,7 +52,7 @@ export type TiebreakerStatKey = 'w' | 'pp' | 'gab';
 
 export const TIEBREAKER_REST: readonly TiebreakerStatKey[] = ['w', 'pp', 'gab'];
 
-const nameCollator = new Intl.Collator('vi', { sensitivity: 'base' });
+const nameCollator = new Intl.Collator('vi', { sensitivity: 'variant' });
 
 export function compareTiebreaker(
   a: TiebreakerRow,
