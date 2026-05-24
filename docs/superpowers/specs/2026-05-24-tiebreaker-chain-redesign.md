@@ -29,7 +29,7 @@ Score → Female-first → W → PP → (G+A+B) → -(TA+Dr) → Alpha(name)
 | PP | DESC | Attendance signal. Existing. |
 | **G + A + B** | DESC | New combined "impact" step. Simple sum, no weighting. Replaces three separate G/A/B levels. |
 | **-(TA + Dr)** | ASC | New. Cleaner play ranks higher. STL deliberately excluded — already in Score formula and too rare to add signal here. |
-| **Alpha(name)** | ASC | New deterministic finalizer. Uses `Intl.Collator('vi', { sensitivity: 'base' })` for Vietnamese ordering. |
+| **Alpha(name)** | ASC | New deterministic finalizer. Uses `Intl.Collator('vi', { sensitivity: 'variant' })` for Vietnamese ordering — `variant` distinguishes tone-only differences (e.g. `Linh` vs `Lĩnh`) so no two players collate equal. |
 
 Removed from chain: separate G, A, B levels (subsumed by sum). STL and Callahans stay out — both already affect Score, and adding them at the tail would amplify their weight twice.
 
