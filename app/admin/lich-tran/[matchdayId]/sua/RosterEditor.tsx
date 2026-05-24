@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { AdminButton } from '@/components/admin/AdminShell';
+import ResetMatchButton from './ResetMatchButton';
 
 type Player = { id: string; name: string; gender: 'male' | 'female'; role: string };
 type Match  = { id: number; match_number: number; status: string };
@@ -10,7 +11,7 @@ type RosterBlock = { match: Match; roster: { player_id: string; team: 'green' | 
 export default function RosterEditor({
   matchday, rosters, allPlayers,
 }: {
-  matchday: { id: number; week_number: number };
+  matchday: { id: number; week_number: number; status: string };
   rosters: RosterBlock[];
   allPlayers: Player[];
 }) {
@@ -119,6 +120,15 @@ export default function RosterEditor({
                 </div>
               );
             })()}
+            {matchday.status === 'upcoming' && (
+              <div className="mt-3 border-t-2 border-dashed border-ink-200 pt-3">
+                <ResetMatchButton
+                  matchId={match.id}
+                  weekNumber={matchday.week_number}
+                  matchNumber={match.match_number}
+                />
+              </div>
+            )}
           </section>
         ))}
       </div>

@@ -649,3 +649,26 @@ export function finishMatch(matchId: number): void {
   getDb().prepare(`UPDATE matches SET status = 'completed' WHERE id = ?`).run(matchId);
   // Seam: future auto-draft hook subscribes here.
 }
+
+/**
+ * Wipe one match back to a clean upcoming state. Deletes point_events,
+ * zeros player_match stat counters (roster + team kept), nulls scores,
+ * resets status to 'upcoming', clears has_point_log. Single transaction.
+ */
+export function resetMatch(matchId: number): void {
+  const db = getDb();
+  const tx = db.transaction(() => {
+    db.prepare(`DELETE FROM point_events WHERE match_id = ?`).run(matchId);
+    db.prepare(`
+      UPDATE player_match
+      SET g = 0, a = 0, b = 0, ta = 0, d = 0, stl = 0, pp = 0, c = 0
+      WHERE match_id = ?
+    `).run(matchId);
+    db.prepare(`
+      UPDATE matches
+      SET green_score = NULL, red_score = NULL, status = 'upcoming', has_point_log = 0
+      WHERE id = ?
+    `).run(matchId);
+  });
+  tx();
+}
