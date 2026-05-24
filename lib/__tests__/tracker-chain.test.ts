@@ -158,3 +158,51 @@ describe('TA flow', () => {
     expect(out).toEqual({ kind: 'next', chain: { step: 'pick_thrower' } });
   });
 });
+
+describe('DR / ST solo flow', () => {
+  it('arms DR then commits on tile tap', () => {
+    const armed = advance({ step: 'idle' }, { kind: 'arm', action: 'dr' });
+    expect(armed).toEqual({ kind: 'next', chain: { step: 'pick_solo', action: 'dr' } });
+
+    const out = advance({ step: 'pick_solo', action: 'dr' }, { kind: 'tile', pid: 'g1', team: 'green' });
+    expect(out).toEqual({
+      kind: 'commit',
+      payload: { kind: 'solo', action: 'dr', pid: 'g1' },
+      chain: { step: 'idle' },
+    });
+  });
+
+  it('arms ST then commits on tile tap', () => {
+    const out = advance({ step: 'pick_solo', action: 'st' }, { kind: 'tile', pid: 'r3', team: 'red' });
+    expect(out).toEqual({
+      kind: 'commit',
+      payload: { kind: 'solo', action: 'st', pid: 'r3' },
+      chain: { step: 'idle' },
+    });
+  });
+
+  it('rejects skip from pick_solo', () => {
+    const out = advance({ step: 'pick_solo', action: 'dr' }, { kind: 'skip' });
+    expect(out).toEqual({ kind: 'invalid' });
+  });
+
+  it('back from pick_solo returns to idle (no prior step to rewind to)', () => {
+    const out = advance({ step: 'pick_solo', action: 'dr' }, { kind: 'back' });
+    expect(out).toEqual({ kind: 'next', chain: { step: 'idle' } });
+  });
+
+  it('back from pick_scorer (step 1 of SCORE) returns to idle', () => {
+    const out = advance({ step: 'pick_scorer', action: 'score' }, { kind: 'back' });
+    expect(out).toEqual({ kind: 'next', chain: { step: 'idle' } });
+  });
+
+  it('back from pick_call_scorer returns to idle', () => {
+    const out = advance({ step: 'pick_call_scorer' }, { kind: 'back' });
+    expect(out).toEqual({ kind: 'next', chain: { step: 'idle' } });
+  });
+
+  it('back from pick_thrower (step 1 of TA) returns to idle', () => {
+    const out = advance({ step: 'pick_thrower' }, { kind: 'back' });
+    expect(out).toEqual({ kind: 'next', chain: { step: 'idle' } });
+  });
+});

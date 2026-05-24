@@ -94,6 +94,13 @@ export function advance(chain: ChainState, input: ChainInput): ChainOutcome {
         chain: { step: 'idle' },
       };
     }
+    if (chain.step === 'pick_solo') {
+      return {
+        kind: 'commit',
+        payload: { kind: 'solo', action: chain.action, pid: input.pid },
+        chain: { step: 'idle' },
+      };
+    }
   }
 
   if (input.kind === 'skip') {
@@ -124,6 +131,9 @@ export function advance(chain: ChainState, input: ChainInput): ChainOutcome {
     }
     if (chain.step === 'pick_block') {
       return { kind: 'next', chain: { step: 'pick_thrower' } };
+    }
+    if (chain.step === 'pick_solo' || chain.step === 'pick_scorer' || chain.step === 'pick_call_scorer' || chain.step === 'pick_thrower') {
+      return { kind: 'next', chain: { step: 'idle' } };
     }
     return { kind: 'invalid' };
   }
