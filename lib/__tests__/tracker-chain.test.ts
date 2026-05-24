@@ -78,3 +78,41 @@ describe('SCORE flow', () => {
     expect(out).toEqual({ kind: 'next', chain: { step: 'pick_scorer', action: 'score' } });
   });
 });
+
+describe('Cal flow', () => {
+  it('arms Cal then picks a scorer (green)', () => {
+    const out = advance({ step: 'pick_call_scorer' }, { kind: 'tile', pid: 'g3', team: 'green' });
+    expect(out).toEqual({
+      kind: 'next',
+      chain: { step: 'pick_call_thrower', scorer: 'g3', scorerTeam: 'green' },
+    });
+  });
+
+  it('commits callahan when an opposing-team thrower is tapped', () => {
+    const chain: ChainState = { step: 'pick_call_thrower', scorer: 'g3', scorerTeam: 'green' };
+    const out = advance(chain, { kind: 'tile', pid: 'r2', team: 'red' });
+    expect(out).toEqual({
+      kind: 'commit',
+      payload: { kind: 'callahan', scorer: 'g3', scorerTeam: 'green', thrower: 'r2' },
+      chain: { step: 'idle' },
+    });
+  });
+
+  it('rejects thrower tap on the scoring team', () => {
+    const chain: ChainState = { step: 'pick_call_thrower', scorer: 'g3', scorerTeam: 'green' };
+    const out = advance(chain, { kind: 'tile', pid: 'g1', team: 'green' });
+    expect(out).toEqual({ kind: 'invalid' });
+  });
+
+  it('rejects skip from pick_call_thrower (thrower is mandatory)', () => {
+    const chain: ChainState = { step: 'pick_call_thrower', scorer: 'g3', scorerTeam: 'green' };
+    const out = advance(chain, { kind: 'skip' });
+    expect(out).toEqual({ kind: 'invalid' });
+  });
+
+  it('back from pick_call_thrower rewinds to pick_call_scorer', () => {
+    const chain: ChainState = { step: 'pick_call_thrower', scorer: 'g3', scorerTeam: 'green' };
+    const out = advance(chain, { kind: 'back' });
+    expect(out).toEqual({ kind: 'next', chain: { step: 'pick_call_scorer' } });
+  });
+});

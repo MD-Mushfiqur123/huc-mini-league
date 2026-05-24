@@ -66,6 +66,20 @@ export function advance(chain: ChainState, input: ChainInput): ChainOutcome {
         chain: { step: 'idle' },
       };
     }
+    if (chain.step === 'pick_call_scorer') {
+      return {
+        kind: 'next',
+        chain: { step: 'pick_call_thrower', scorer: input.pid, scorerTeam: input.team },
+      };
+    }
+    if (chain.step === 'pick_call_thrower') {
+      if (input.team === chain.scorerTeam) return { kind: 'invalid' };
+      return {
+        kind: 'commit',
+        payload: { kind: 'callahan', scorer: chain.scorer, scorerTeam: chain.scorerTeam, thrower: input.pid },
+        chain: { step: 'idle' },
+      };
+    }
   }
 
   if (input.kind === 'skip') {
@@ -83,6 +97,9 @@ export function advance(chain: ChainState, input: ChainInput): ChainOutcome {
     if (chain.step === 'idle') return { kind: 'invalid' };
     if (chain.step === 'pick_assist') {
       return { kind: 'next', chain: { step: 'pick_scorer', action: 'score' } };
+    }
+    if (chain.step === 'pick_call_thrower') {
+      return { kind: 'next', chain: { step: 'pick_call_scorer' } };
     }
     return { kind: 'invalid' };
   }
