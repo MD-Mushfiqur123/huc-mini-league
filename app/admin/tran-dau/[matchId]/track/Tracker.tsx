@@ -1,11 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { trackerDb, newClientUuid, type CachedPoint, type OutboxRow } from '@/lib/idb/db';
 import { enqueue, flushOutbox, retryFailed } from '@/lib/idb/outbox';
 import { AdminButton, AdminChip } from '@/components/admin/AdminShell';
 import { derivePointSummary } from '@/lib/tracker-summary';
-import { applyTap, applyStamps, emptyTally, buildPairedStamps, type Tally, type StampEvent } from '@/lib/tracker-stamps';
+import { applyTap, type Tally, type StampEvent } from '@/lib/tracker-stamps';
+import ActivePoint from './ActivePoint';
+import { payloadToStamps } from '@/lib/tracker-chain';
+import { swapAtSlot, sortByName } from '@/lib/tracker-line-order';
+import { TileGrid } from '@/components/tracker/TileGrid';
 
 const LINE_CAP: number = process.env.NEXT_PUBLIC_LIFT_LINE_CAP === '1' ? Infinity : 5;
 
@@ -27,7 +31,7 @@ type TallyEvent =
   | { type: 'stamp'; stamps: StampEvent[] }
   | { type: 'sub'; team: 'green' | 'red'; prevLine: string[]; prevParticipants: string[] };
 
-type ActivePoint = {
+type ActivePointPhase = {
   kind: 'ACTIVE_POINT';
   lineGreen: string[];
   lineRed: string[];
@@ -40,17 +44,12 @@ type ActivePoint = {
 type Phase =
   | { kind: 'IDLE' }
   | { kind: 'LINE_SELECT'; green: string[]; red: string[] }
-  | ActivePoint
-  | { kind: 'GOAL_PROMPT'; scorer: string; activePoint: ActivePoint }
-  | { kind: 'CALLAHAN_PROMPT'; scorer: string; scorerTeam: 'green' | 'red'; activePoint: ActivePoint }
-  | { kind: 'ASSIST_PROMPT'; assister: string; activePoint: ActivePoint }
-  | { kind: 'BLOCK_PROMPT'; defender: string; activePoint: ActivePoint }
-  | { kind: 'THROWAWAY_PROMPT'; thrower: string; activePoint: ActivePoint }
+  | ActivePointPhase
   | {
       kind: 'REVIEW_POINT';
       committedPointNumber: number;
       scorerTeam: 'green' | 'red';
-      activePointSnapshot: ActivePoint;
+      activePointSnapshot: ActivePointPhase;
       pairedStamps: StampEvent[];
     };
 
@@ -59,60 +58,9 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
   const [points, setPoints] = useState<CachedPoint[]>(initial.points);
   const [greenScore, setGreenScore] = useState(initial.greenScore);
   const [redScore, setRedScore] = useState(initial.redScore);
-  const [subFor, setSubFor] = useState<{ pid: string; team: 'green' | 'red' } | null>(null);
-  const [editingPointNumber, setEditingPointNumber] = useState<number | null>(null);
   const [finishState, setFinishState] = useState<'idle' | 'pending' | 'done'>('idle');
   const [failedOps, setFailedOps] = useState<OutboxRow[]>([]);
   const [retrying, setRetrying] = useState(false);
-
-  const [recentBumps, setRecentBumps] = useState<Record<string, { delta: 1 | -1; nonce: number }>>({});
-  const bumpTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
-
-  type BumpKey = keyof Tally | 'name';
-  const bumpRecent = useCallback((pid: string, key: BumpKey, delta: 1 | -1) => {
-    const k = `${pid}:${key}`;
-    setRecentBumps(prev => {
-      const prevNonce = prev[k]?.nonce ?? 0;
-      return { ...prev, [k]: { delta, nonce: prevNonce + 1 } };
-    });
-    const existing = bumpTimers.current.get(k);
-    if (existing) clearTimeout(existing);
-    const t = setTimeout(() => {
-      setRecentBumps(prev => {
-        if (!(k in prev)) return prev;
-        const rest = { ...prev };
-        delete rest[k];
-        return rest;
-      });
-      bumpTimers.current.delete(k);
-    }, 1200);
-    bumpTimers.current.set(k, t);
-  }, []);
-
-  useEffect(() => {
-    const timers = bumpTimers.current;
-    return () => {
-      timers.forEach(t => clearTimeout(t));
-      timers.clear();
-    };
-  }, []);
-
-  const cooldowns = useRef<Map<string, number>>(new Map());
-
-  const COOLDOWN_MS = 5000;
-
-  const setCooldown = useCallback((pid: string, key: keyof Tally) => {
-    cooldowns.current.set(`${pid}:${key}`, Date.now() + COOLDOWN_MS);
-  }, []);
-
-  const isLocked = useCallback((pid: string, key: keyof Tally) => {
-    const expiry = cooldowns.current.get(`${pid}:${key}`);
-    return !!(expiry && expiry > Date.now());
-  }, []);
-
-  const clearCooldown = useCallback((pid: string, key: keyof Tally) => {
-    cooldowns.current.delete(`${pid}:${key}`);
-  }, []);
 
   const refreshFailed = async () => {
     const rows = await trackerDb().outbox
@@ -177,104 +125,17 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         ? prev.green.length > 0 && prev.red.length > 0
         : prev.green.length === LINE_CAP && prev.red.length === LINE_CAP;
       if (!ready) return prev;
+      const greenSorted = sortByName(prev.green, initial.roster);
+      const redSorted   = sortByName(prev.red,   initial.roster);
       return {
         kind: 'ACTIVE_POINT',
-        lineGreen: prev.green,
-        lineRed: prev.red,
-        participantsGreen: [...prev.green],
-        participantsRed:   [...prev.red],
+        lineGreen: greenSorted,
+        lineRed: redSorted,
+        participantsGreen: [...greenSorted],
+        participantsRed:   [...redSorted],
         tallies: {},
         eventStack: [],
       };
-    });
-    cooldowns.current.clear();
-  }
-
-  function commitPoint(
-    activePoint: ActivePoint,
-    scorer: string,
-    scorerTeam: 'green' | 'red',
-    assist: string | null,
-    callahan: boolean,
-    callahanThrower: string | null,
-  ) {
-    const withScore = applyTap(activePoint.tallies, scorer, 'g', +1);
-    const withAssist = assist ? applyTap(withScore, assist, 'a', +1) : withScore;
-    const withCallahan = callahan ? applyTap(withAssist, scorer, 'c', +1) : withAssist;
-    const withCallahanTA = (callahan && callahanThrower)
-      ? applyTap(withCallahan, callahanThrower, 'ta', +1)
-      : withCallahan;
-
-    if (editingPointNumber !== null) {
-      const existing = points.find(p => p.point_number === editingPointNumber);
-      if (!existing) {
-        setEditingPointNumber(null);
-        setPhase({ kind: 'IDLE' });
-        return;
-      }
-      const updated: CachedPoint = {
-        point_number: editingPointNumber,
-        scoring_team: scorerTeam,
-        is_callahan: callahan ? 1 : 0,
-        participants_green: activePoint.participantsGreen,
-        participants_red:   activePoint.participantsRed,
-        tallies: withCallahanTA,
-        client_uuid: existing.client_uuid,
-      };
-      const newPoints = points.map(p => p.point_number === editingPointNumber ? updated : p);
-      setPoints(newPoints);
-      setGreenScore(newPoints.filter(p => p.scoring_team === 'green').length);
-      setRedScore(newPoints.filter(p => p.scoring_team === 'red').length);
-      void trackerDb().matchCache.update(initial.matchId, { points: newPoints });
-      void enqueue({
-        matchId: initial.matchId,
-        op: { op: 'PATCH', pointNumber: editingPointNumber, payload: updated },
-        client_uuid: newClientUuid(),
-      });
-      void requestBackgroundSync(initial.matchId);
-      void flushOutbox(initial.matchId);
-      setEditingPointNumber(null);
-      setPhase({ kind: 'IDLE' });
-      return;
-    }
-
-    const point: CachedPoint = {
-      point_number: points.length + 1,
-      scoring_team: scorerTeam,
-      is_callahan: callahan ? 1 : 0,
-      participants_green: activePoint.participantsGreen,
-      participants_red:   activePoint.participantsRed,
-      tallies: withCallahanTA,
-      client_uuid: newClientUuid(),
-    };
-
-    const newPoints = [...points, point];
-    setPoints(newPoints);
-    setGreenScore(newPoints.filter(p => p.scoring_team === 'green').length);
-    setRedScore(newPoints.filter(p => p.scoring_team === 'red').length);
-
-    void trackerDb().matchCache.update(initial.matchId, { points: newPoints });
-    void enqueue({ matchId: initial.matchId, op: { op: 'POST', payload: point }, client_uuid: point.client_uuid });
-    void requestBackgroundSync(initial.matchId);
-    void flushOutbox(initial.matchId);
-
-    const pairedStamps = buildPairedStamps({
-      scorer,
-      assist,
-      callahan,
-      callahanThrower,
-    });
-    pairedStamps.forEach(s => {
-      bumpRecent(s.pid, s.key, +1);
-      setCooldown(s.pid, s.key);
-    });
-
-    setPhase({
-      kind: 'REVIEW_POINT',
-      committedPointNumber: point.point_number,
-      scorerTeam,
-      activePointSnapshot: activePoint,
-      pairedStamps,
     });
   }
 
@@ -331,7 +192,6 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
           </div>
         )}
         <History points={points} roster={initial.roster} onPopLast={() => {
-          cooldowns.current.clear();
           void popLast(initial.matchId, setPoints, setGreenScore, setRedScore);
         }} />
       </div>
@@ -390,381 +250,104 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
 
   if (phase.kind === 'ACTIVE_POINT') {
     const ap = phase;
+    return (
+      <ActivePoint
+        key={`pt-${points.length + 1}`}
+        pointNumber={points.length + 1}
+        greenScore={greenScore}
+        redScore={redScore}
+        lineGreen={ap.lineGreen}
+        lineRed={ap.lineRed}
+        participantsGreen={ap.participantsGreen}
+        participantsRed={ap.participantsRed}
+        tallies={ap.tallies}
+        roster={initial.roster}
+        onCommit={(payload) => {
+          if (payload.kind !== 'goal' && payload.kind !== 'callahan') return;
+          const pairedStamps = payloadToStamps(payload);
+          const scorerTeam = payload.scorerTeam;
+          const isCallahan = payload.kind === 'callahan';
+          const withScore  = applyTap(ap.tallies, payload.scorer, 'g', +1);
+          const withAssist = (payload.kind === 'goal' && payload.assist)
+            ? applyTap(withScore, payload.assist, 'a', +1)
+            : withScore;
+          const withCal    = isCallahan
+            ? applyTap(applyTap(withAssist, payload.scorer, 'c', +1), payload.thrower, 'ta', +1)
+            : withAssist;
 
-    // Sub picker takes precedence when activated mid-point.
-    if (subFor) {
-      const teamPool = subFor.team === 'green'
-        ? initial.roster.filter(r => r.team === 'green').filter(r => !ap.lineGreen.includes(r.player_id))
-        : initial.roster.filter(r => r.team === 'red').filter(r => !ap.lineRed.includes(r.player_id));
-      const swap = (newPid: string) => {
-        const isGreen = subFor.team === 'green';
-        const prevLine = isGreen ? ap.lineGreen : ap.lineRed;
-        const prevParticipants = isGreen ? ap.participantsGreen : ap.participantsRed;
-        const nextLine = prevLine.map(x => x === subFor.pid ? newPid : x);
-        const nextParticipants = prevParticipants.includes(newPid)
-          ? prevParticipants
-          : [...prevParticipants, newPid];
-        const subEvent: TallyEvent = {
-          type: 'sub',
-          team: subFor.team,
-          prevLine,
-          prevParticipants,
-        };
-        if (isGreen) {
+          const point: CachedPoint = {
+            point_number: points.length + 1,
+            scoring_team: scorerTeam,
+            is_callahan: isCallahan ? 1 : 0,
+            participants_green: ap.participantsGreen,
+            participants_red:   ap.participantsRed,
+            tallies: withCal,
+            client_uuid: newClientUuid(),
+          };
+          const newPoints = [...points, point];
+          setPoints(newPoints);
+          setGreenScore(newPoints.filter(p => p.scoring_team === 'green').length);
+          setRedScore(newPoints.filter(p => p.scoring_team === 'red').length);
+
+          void trackerDb().matchCache.update(initial.matchId, { points: newPoints });
+          void enqueue({ matchId: initial.matchId, op: { op: 'POST', payload: point }, client_uuid: point.client_uuid });
+          void requestBackgroundSync(initial.matchId);
+          void flushOutbox(initial.matchId);
+
           setPhase({
-            ...ap,
-            lineGreen: nextLine,
-            participantsGreen: nextParticipants,
-            eventStack: [...ap.eventStack, subEvent],
+            kind: 'REVIEW_POINT',
+            committedPointNumber: point.point_number,
+            scorerTeam,
+            activePointSnapshot: ap,
+            pairedStamps,
           });
-        } else {
-          setPhase({
-            ...ap,
-            lineRed: nextLine,
-            participantsRed: nextParticipants,
-            eventStack: [...ap.eventStack, subEvent],
+        }}
+        onStampOnly={(payload, registerUndo) => {
+          const stamps = payloadToStamps(payload);
+          setPhase(prev => {
+            if (prev.kind !== 'ACTIVE_POINT') return prev;
+            const nextTallies = stamps.reduce((acc, s) => applyTap(acc, s.pid, s.key, +1), prev.tallies);
+            const nextStack: TallyEvent[] = [...prev.eventStack, { type: 'stamp', stamps }];
+            return { ...prev, tallies: nextTallies, eventStack: nextStack };
           });
-        }
-        bumpRecent(newPid, 'name', +1);
-        setSubFor(null);
-      };
-      return (
-        <div className="flex flex-col gap-3 px-4 py-5">
-          <h3 className="font-sans text-[12px] font-extrabold uppercase tracking-wider text-ink-500">Thay người vào</h3>
-          <div className="grid grid-cols-2 gap-2">
-            {teamPool.map(p => (
-              <button key={p.player_id} type="button" onClick={() => swap(p.player_id)} className="rounded-xl border-2 border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]">
-                {p.name}
-              </button>
-            ))}
-          </div>
-          <AdminButton variant="ghost" onClick={() => setSubFor(null)}>Huỷ</AdminButton>
-        </div>
-      );
-    }
-
-    const tap = (pid: string, key: keyof Tally) => {
-      if (isLocked(pid, key)) return;
-      if (key === 'g') {
-        setPhase({ kind: 'GOAL_PROMPT', scorer: pid, activePoint: ap });
-        return;
-      }
-      if (key === 'a') {
-        setPhase({ kind: 'ASSIST_PROMPT', assister: pid, activePoint: ap });
-        return;
-      }
-      if (key === 'b') {
-        setPhase({ kind: 'BLOCK_PROMPT', defender: pid, activePoint: ap });
-        return;
-      }
-      if (key === 'ta') {
-        setPhase({ kind: 'THROWAWAY_PROMPT', thrower: pid, activePoint: ap });
-        return;
-      }
-      setPhase({
-        ...ap,
-        tallies: applyTap(ap.tallies, pid, key, +1),
-        eventStack: [...ap.eventStack, { type: 'stamp', stamps: [{ pid, key }] }],
-      });
-      bumpRecent(pid, key, +1);
-      setCooldown(pid, key);
-    };
-    const undoTap = () => {
-      if (ap.eventStack.length === 0) return;
-      const last = ap.eventStack[ap.eventStack.length - 1];
-      const remaining = ap.eventStack.slice(0, -1);
-      if (last.type === 'stamp') {
-        let nextTallies = ap.tallies;
-        last.stamps.forEach(s => {
-          nextTallies = applyTap(nextTallies, s.pid, s.key, -1);
-          bumpRecent(s.pid, s.key, -1);
-          clearCooldown(s.pid, s.key);
-        });
-        setPhase({
-          ...ap,
-          tallies: nextTallies,
-          eventStack: remaining,
-        });
-        return;
-      }
-      // sub — pulse the player returning to the line (subbed-out being restored),
-      // since the subbed-in player's row unmounts on undo and would never render its pulse.
-      const currentLine = last.team === 'green' ? ap.lineGreen : ap.lineRed;
-      const subbedOutPid = last.prevLine.find(pid => !currentLine.includes(pid));
-      if (subbedOutPid) bumpRecent(subbedOutPid, 'name', -1);
-      if (last.team === 'green') {
-        setPhase({
-          ...ap,
-          lineGreen: last.prevLine,
-          participantsGreen: last.prevParticipants,
-          eventStack: remaining,
-        });
-      } else {
-        setPhase({
-          ...ap,
-          lineRed: last.prevLine,
-          participantsRed: last.prevParticipants,
-          eventStack: remaining,
-        });
-      }
-    };
-    const onSub = (pid: string) => {
-      const team = ap.lineGreen.includes(pid) ? 'green' : 'red';
-      setSubFor({ pid, team });
-    };
-    return (
-      <div className="flex flex-col gap-3 px-4 py-5">
-        <ScoreHeader green={greenScore} red={redScore} />
-        <div className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">
-          Điểm {points.length + 1} · Đang diễn
-        </div>
-        <PlayerRows team="green" line={ap.lineGreen} tallies={ap.tallies} roster={initial.roster} onTap={tap} onSub={onSub} recentBumps={recentBumps} />
-        <PlayerRows team="red"   line={ap.lineRed}   tallies={ap.tallies} roster={initial.roster} onTap={tap} onSub={onSub} recentBumps={recentBumps} />
-        <div className="flex gap-2">
-          <AdminButton fullWidth variant="ghost" onClick={undoTap} disabled={ap.eventStack.length === 0}>↶ Undo thao tác cuối</AdminButton>
-        </div>
-      </div>
-    );
-  }
-
-  if (phase.kind === 'GOAL_PROMPT') {
-    const gp = phase;
-    const scorerTeam: 'green' | 'red' = gp.activePoint.lineGreen.includes(gp.scorer) ? 'green' : 'red';
-    const teammates = (scorerTeam === 'green' ? gp.activePoint.lineGreen : gp.activePoint.lineRed)
-      .filter(p => p !== gp.scorer);
-
-    const commit = (assist: string | null) =>
-      commitPoint(gp.activePoint, gp.scorer, scorerTeam, assist, false, null);
-
-    const scorerName = initial.roster.find(r => r.player_id === gp.scorer)?.name ?? gp.scorer;
-    return (
-      <div className="flex flex-col gap-3 px-4 py-5">
-        <ScoreHeader green={greenScore} red={redScore} />
-        <div className="rounded-xl border-2 border-ink-900 bg-yellow-500 px-4 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
-          <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">GOAL</span>
-          <div className="font-display text-xl font-black italic">{scorerName} ({scorerTeam === 'green' ? 'TURTLE' : 'DRAGON'})</div>
-        </div>
-        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">Ai chuyền cuối?</h3>
-        <div className="grid grid-cols-2 gap-2">
-          {teammates.map(pid => {
-            const name = initial.roster.find(r => r.player_id === pid)?.name ?? pid;
-            return (
-              <button
-                key={pid}
-                type="button"
-                onClick={() => commit(pid)}
-                className="rounded-xl border-2 border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]"
-              >
-                {name}
-              </button>
-            );
-          })}
-        </div>
-        <AdminButton
-          fullWidth
-          variant="danger"
-          onClick={() => setPhase({ kind: 'CALLAHAN_PROMPT', scorer: gp.scorer, scorerTeam, activePoint: gp.activePoint })}
-        >
-          ⚡ Callahan
-        </AdminButton>
-        <AdminButton variant="ghost" onClick={() => setPhase(gp.activePoint)}>Quay lại điểm</AdminButton>
-      </div>
-    );
-  }
-
-  if (phase.kind === 'CALLAHAN_PROMPT') {
-    const cp = phase;
-    const opposingLine = cp.scorerTeam === 'green' ? cp.activePoint.lineRed : cp.activePoint.lineGreen;
-    const scorerName = initial.roster.find(r => r.player_id === cp.scorer)?.name ?? cp.scorer;
-
-    const pickThrower = (thrower: string) => {
-      commitPoint(cp.activePoint, cp.scorer, cp.scorerTeam, null, true, thrower);
-    };
-
-    return (
-      <div className="flex flex-col gap-3 px-4 py-5">
-        <ScoreHeader green={greenScore} red={redScore} />
-        <div className="rounded-xl border-2 border-ink-900 bg-yellow-500 px-4 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
-          <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">CALLAHAN</span>
-          <div className="font-display text-xl font-black italic">{scorerName} ({cp.scorerTeam === 'green' ? 'TURTLE' : 'DRAGON'})</div>
-        </div>
-        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">Ai mất đĩa?</h3>
-        <div className="grid grid-cols-2 gap-2">
-          {opposingLine.map(pid => {
-            const name = initial.roster.find(r => r.player_id === pid)?.name ?? pid;
-            return (
-              <button
-                key={pid}
-                type="button"
-                onClick={() => pickThrower(pid)}
-                className="rounded-xl border-2 border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]"
-              >
-                {name}
-              </button>
-            );
-          })}
-        </div>
-        <AdminButton variant="ghost" onClick={() => setPhase(cp.activePoint)}>Quay lại điểm</AdminButton>
-      </div>
-    );
-  }
-
-  if (phase.kind === 'ASSIST_PROMPT') {
-    const ap = phase;
-    const assisterTeam: 'green' | 'red' = ap.activePoint.lineGreen.includes(ap.assister) ? 'green' : 'red';
-    const teammates = (assisterTeam === 'green' ? ap.activePoint.lineGreen : ap.activePoint.lineRed)
-      .filter(p => p !== ap.assister);
-
-    const pickScorer = (scorer: string) =>
-      commitPoint(ap.activePoint, scorer, assisterTeam, ap.assister, false, null);
-
-    const assisterName = initial.roster.find(r => r.player_id === ap.assister)?.name ?? ap.assister;
-    return (
-      <div className="flex flex-col gap-3 px-4 py-5">
-        <ScoreHeader green={greenScore} red={redScore} />
-        <div className="rounded-xl border-2 border-ink-900 bg-yellow-500 px-4 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
-          <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">ASSIST</span>
-          <div className="font-display text-xl font-black italic">{assisterName} ({assisterTeam === 'green' ? 'TURTLE' : 'DRAGON'})</div>
-        </div>
-        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">Ai ghi bàn?</h3>
-        <div className="grid grid-cols-2 gap-2">
-          {teammates.map(pid => {
-            const name = initial.roster.find(r => r.player_id === pid)?.name ?? pid;
-            return (
-              <button
-                key={pid}
-                type="button"
-                onClick={() => pickScorer(pid)}
-                className="rounded-xl border-2 border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]"
-              >
-                {name}
-              </button>
-            );
-          })}
-        </div>
-        <AdminButton variant="ghost" onClick={() => setPhase(ap.activePoint)}>Quay lại điểm</AdminButton>
-      </div>
-    );
-  }
-
-  if (phase.kind === 'BLOCK_PROMPT') {
-    const bp = phase;
-    const defenderTeam: 'green' | 'red' = bp.activePoint.lineGreen.includes(bp.defender) ? 'green' : 'red';
-    const opposingLine = defenderTeam === 'green' ? bp.activePoint.lineRed : bp.activePoint.lineGreen;
-    const defenderName = initial.roster.find(r => r.player_id === bp.defender)?.name ?? bp.defender;
-
-    const pickThrower = (thrower: string) => {
-      const t1 = applyTap(bp.activePoint.tallies, bp.defender, 'b', +1);
-      const t2 = applyTap(t1, thrower, 'ta', +1);
-      bumpRecent(bp.defender, 'b', +1);
-      bumpRecent(thrower, 'ta', +1);
-      setCooldown(bp.defender, 'b');
-      setCooldown(thrower, 'ta');
-      setPhase({
-        ...bp.activePoint,
-        tallies: t2,
-        eventStack: [...bp.activePoint.eventStack, { type: 'stamp', stamps: [{ pid: bp.defender, key: 'b' }, { pid: thrower, key: 'ta' }] }],
-      });
-    };
-
-    return (
-      <div className="flex flex-col gap-3 px-4 py-5">
-        <ScoreHeader green={greenScore} red={redScore} />
-        <div className="rounded-xl border-2 border-ink-900 bg-yellow-500 px-4 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
-          <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">BLOCK</span>
-          <div className="font-display text-xl font-black italic">{defenderName} ({defenderTeam === 'green' ? 'TURTLE' : 'DRAGON'})</div>
-        </div>
-        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">Ai mất đĩa?</h3>
-        <div className="grid grid-cols-2 gap-2">
-          {opposingLine.map(pid => {
-            const name = initial.roster.find(r => r.player_id === pid)?.name ?? pid;
-            return (
-              <button
-                key={pid}
-                type="button"
-                onClick={() => pickThrower(pid)}
-                className="rounded-xl border-2 border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]"
-              >
-                {name}
-              </button>
-            );
-          })}
-        </div>
-        <AdminButton variant="ghost" onClick={() => setPhase(bp.activePoint)}>Quay lại điểm</AdminButton>
-      </div>
-    );
-  }
-
-  if (phase.kind === 'THROWAWAY_PROMPT') {
-    const tp = phase;
-    const throwerTeam: 'green' | 'red' = tp.activePoint.lineGreen.includes(tp.thrower) ? 'green' : 'red';
-    const opposingLine = throwerTeam === 'green' ? tp.activePoint.lineRed : tp.activePoint.lineGreen;
-    const throwerName = initial.roster.find(r => r.player_id === tp.thrower)?.name ?? tp.thrower;
-
-    const pickDefender = (defender: string) => {
-      const t1 = applyTap(tp.activePoint.tallies, tp.thrower, 'ta', +1);
-      const t2 = applyTap(t1, defender, 'b', +1);
-      bumpRecent(tp.thrower, 'ta', +1);
-      bumpRecent(defender, 'b', +1);
-      setCooldown(tp.thrower, 'ta');
-      setCooldown(defender, 'b');
-      setPhase({
-        ...tp.activePoint,
-        tallies: t2,
-        eventStack: [...tp.activePoint.eventStack, { type: 'stamp', stamps: [{ pid: tp.thrower, key: 'ta' }, { pid: defender, key: 'b' }] }],
-      });
-    };
-    const skip = () => {
-      const t1 = applyTap(tp.activePoint.tallies, tp.thrower, 'ta', +1);
-      bumpRecent(tp.thrower, 'ta', +1);
-      setCooldown(tp.thrower, 'ta');
-      setPhase({
-        ...tp.activePoint,
-        tallies: t1,
-        eventStack: [...tp.activePoint.eventStack, { type: 'stamp', stamps: [{ pid: tp.thrower, key: 'ta' }] }],
-      });
-    };
-
-    return (
-      <div className="flex flex-col gap-3 px-4 py-5">
-        <ScoreHeader green={greenScore} red={redScore} />
-        <div className="rounded-xl border-2 border-ink-900 bg-yellow-500 px-4 py-3 shadow-[0_2px_0_var(--color-ink-900)]">
-          <span className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-ink-900">THROWAWAY</span>
-          <div className="font-display text-xl font-black italic">{throwerName} ({throwerTeam === 'green' ? 'TURTLE' : 'DRAGON'})</div>
-        </div>
-        <h3 className="font-sans text-[11px] font-extrabold uppercase tracking-wider text-ink-500">Ai chặn được?</h3>
-        <div className="grid grid-cols-2 gap-2">
-          {opposingLine.map(pid => {
-            const name = initial.roster.find(r => r.player_id === pid)?.name ?? pid;
-            return (
-              <button
-                key={pid}
-                type="button"
-                onClick={() => pickDefender(pid)}
-                className="rounded-xl border-2 border-ink-900 bg-white px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]"
-              >
-                {name}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={skip}
-            className="rounded-xl border-2 border-ink-900 bg-ink-100 px-3 py-2.5 font-sans text-[13px] font-bold text-ink-900 shadow-[0_2px_0_var(--color-ink-900)]"
-          >
-            Bỏ qua (không B)
-          </button>
-        </div>
-        <AdminButton variant="ghost" onClick={() => setPhase(tp.activePoint)}>Quay lại điểm</AdminButton>
-      </div>
+          registerUndo(() => {
+            setPhase(prev => {
+              if (prev.kind !== 'ACTIVE_POINT') return prev;
+              const reverted = stamps.reduce((acc, s) => applyTap(acc, s.pid, s.key, -1), prev.tallies);
+              const top = prev.eventStack[prev.eventStack.length - 1];
+              const newStack = (top && top.type === 'stamp' && top.stamps.length === stamps.length && top.stamps.every((t, i) => t.pid === stamps[i].pid && t.key === stamps[i].key))
+                ? prev.eventStack.slice(0, -1)
+                : prev.eventStack;
+              return { ...prev, tallies: reverted, eventStack: newStack };
+            });
+          });
+        }}
+        onSub={(team, outgoing, incoming) => {
+          setPhase(prev => {
+            if (prev.kind !== 'ACTIVE_POINT') return prev;
+            const subEvent: TallyEvent = {
+              type: 'sub',
+              team,
+              prevLine: team === 'green' ? prev.lineGreen : prev.lineRed,
+              prevParticipants: team === 'green' ? prev.participantsGreen : prev.participantsRed,
+            };
+            if (team === 'green') {
+              const nextLine = swapAtSlot(prev.lineGreen, outgoing, incoming);
+              const nextParts = prev.participantsGreen.includes(incoming) ? prev.participantsGreen : [...prev.participantsGreen, incoming];
+              return { ...prev, lineGreen: nextLine, participantsGreen: nextParts, eventStack: [...prev.eventStack, subEvent] };
+            }
+            const nextLine = swapAtSlot(prev.lineRed, outgoing, incoming);
+            const nextParts = prev.participantsRed.includes(incoming) ? prev.participantsRed : [...prev.participantsRed, incoming];
+            return { ...prev, lineRed: nextLine, participantsRed: nextParts, eventStack: [...prev.eventStack, subEvent] };
+          });
+        }}
+      />
     );
   }
 
   if (phase.kind === 'REVIEW_POINT') {
     const rp = phase;
     const committedPoint = points.find(p => p.point_number === rp.committedPointNumber);
-
-    const displayTallies = applyStamps(rp.activePointSnapshot.tallies, rp.pairedStamps, +1);
 
     const scorerStamp = rp.pairedStamps.find(s => s.key === 'g');
     const assistStamp = rp.pairedStamps.find(s => s.key === 'a');
@@ -779,10 +362,6 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
     const throwerName = nameOf(callahanThrowerStamp?.pid);
 
     const onUndo = () => {
-      rp.pairedStamps.forEach(s => {
-        bumpRecent(s.pid, s.key, -1);
-        clearCooldown(s.pid, s.key);
-      });
       const newPoints = points.filter(p => p.point_number !== rp.committedPointNumber);
       setPoints(newPoints);
       setGreenScore(newPoints.filter(p => p.scoring_team === 'green').length);
@@ -826,26 +405,34 @@ export default function Tracker({ initial }: { initial: InitialProps }) {
         </div>
         {committedPoint && (
           <>
-            <PlayerRows
-              team="green"
-              line={LINE_CAP === Infinity ? committedPoint.participants_green : committedPoint.participants_green.slice(0, 5)}
-              tallies={displayTallies}
-              roster={initial.roster}
-              onTap={() => {}}
-              onSub={() => {}}
-              recentBumps={recentBumps}
-              interactive={false}
-            />
-            <PlayerRows
-              team="red"
-              line={LINE_CAP === Infinity ? committedPoint.participants_red : committedPoint.participants_red.slice(0, 5)}
-              tallies={displayTallies}
-              roster={initial.roster}
-              onTap={() => {}}
-              onSub={() => {}}
-              recentBumps={recentBumps}
-              interactive={false}
-            />
+            <div>
+              <h4 className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-green-700 mb-1">TURTLE</h4>
+              <TileGrid
+                team="green"
+                line={committedPoint.participants_green}
+                roster={initial.roster.filter(r => r.team === 'green')}
+                selected={null}
+                dim={false}
+                subbedIn={new Set()}
+                showSkip={false}
+                onTap={() => {}}
+                onLongPress={() => {}}
+              />
+            </div>
+            <div>
+              <h4 className="font-sans text-[10px] font-extrabold uppercase tracking-wider text-red-500 mb-1">DRAGON</h4>
+              <TileGrid
+                team="red"
+                line={committedPoint.participants_red}
+                roster={initial.roster.filter(r => r.team === 'red')}
+                selected={null}
+                dim={false}
+                subbedIn={new Set()}
+                showSkip={false}
+                onTap={() => {}}
+                onLongPress={() => {}}
+              />
+            </div>
           </>
         )}
         <div className="flex gap-2">
@@ -886,74 +473,6 @@ function LineGrid({ team, pool, chosen, onTap }: { team: 'green' | 'red'; pool: 
           >
             {p.name}
           </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function PlayerRows({
-  team, line, tallies, roster, onTap, onSub, recentBumps, interactive = true,
-}: {
-  team: 'green' | 'red';
-  line: string[];
-  tallies: Record<string, Tally>;
-  roster: RosterEntry[];
-  onTap: (pid: string, key: keyof Tally) => void;
-  onSub: (pid: string) => void;
-  recentBumps: Record<string, { delta: 1 | -1; nonce: number }>;
-  interactive?: boolean;
-}) {
-  const KEYS: Array<{ k: keyof Tally; label: string }> = [
-    { k: 'g',   label: 'G' },
-    { k: 'a',   label: 'A' },
-    { k: 'b',   label: 'B' },
-    { k: 'ta',  label: 'TA' },
-    { k: 'd',   label: 'Dr' },
-    { k: 'stl', label: 'STL' },
-  ];
-  return (
-    <div className="flex flex-col gap-1.5">
-      <h4 className={`font-sans text-[10px] font-extrabold uppercase tracking-wider ${team === 'green' ? 'text-green-700' : 'text-red-500'}`}>
-        {team === 'green' ? 'TURTLE' : 'DRAGON'}
-      </h4>
-      {line.map(pid => {
-        const name = roster.find(r => r.player_id === pid)?.name ?? pid;
-        const t = tallies[pid] ?? emptyTally();
-        const nameBump = recentBumps[`${pid}:name`];
-        const namePulseClass = nameBump
-          ? (nameBump.delta === 1 ? 'huc-pulse-green' : 'huc-pulse-red')
-          : '';
-        return (
-          <div key={pid} className="flex items-center gap-1 rounded-lg border border-ink-200 bg-white px-2 py-1.5">
-            <button
-              type="button"
-              onClick={() => onSub(pid)}
-              disabled={!interactive}
-              className="rounded-md border border-ink-900 bg-white px-1.5 py-1 font-sans text-[10px] font-extrabold uppercase text-ink-700 disabled:opacity-60"
-            >
-              ↔
-            </button>
-            <span key={`name:${nameBump?.nonce ?? 0}`} className={`flex-1 truncate font-sans text-[12px] font-bold text-ink-900 rounded ${namePulseClass}`}>{name}</span>
-            {KEYS.map(({ k, label }) => {
-              const bump = recentBumps[`${pid}:${k}`];
-              const pulseClass = bump
-                ? (bump.delta === 1 ? 'huc-pulse-green' : 'huc-pulse-red')
-                : '';
-              return (
-                <button
-                  key={`${k}:${bump?.nonce ?? 0}`}
-                  type="button"
-                  onClick={() => onTap(pid, k)}
-                  disabled={!interactive}
-                  aria-disabled={!interactive}
-                  className={`min-w-[34px] rounded-md border border-ink-900 bg-white px-1.5 py-1 font-sans text-[11px] font-extrabold text-ink-900 ${pulseClass} disabled:cursor-default`}
-                >
-                  {label}{t[k] > 0 ? ` ${t[k]}` : ''}
-                </button>
-              );
-            })}
-          </div>
         );
       })}
     </div>
