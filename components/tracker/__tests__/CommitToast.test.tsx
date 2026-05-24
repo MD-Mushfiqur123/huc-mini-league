@@ -31,4 +31,11 @@ describe('CommitToast', () => {
     expect(onUndo).toHaveBeenCalled();
     vi.useRealTimers();
   });
+
+  it('renders a countdown progress bar', () => {
+    render(<CommitToast tone="ta" body="..." onUndo={() => {}} onDismiss={() => {}} />);
+    const bar = document.querySelector('[aria-hidden="true"]');
+    expect(bar).not.toBeNull();
+    expect(bar?.getAttribute('style')).toContain('huc-toast-countdown');
+  });
 });

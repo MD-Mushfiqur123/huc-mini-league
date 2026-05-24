@@ -83,3 +83,8 @@ a:focus-visible {
 
 .huc-pulse-green { animation: huc-pulse-green-fade 1s ease-out; }
 .huc-pulse-red   { animation: huc-pulse-red-fade   1s ease-out; }
+
+@keyframes huc-toast-countdown {
+  from { width: 100%; }
+  to   { width: 0%; }
+}
