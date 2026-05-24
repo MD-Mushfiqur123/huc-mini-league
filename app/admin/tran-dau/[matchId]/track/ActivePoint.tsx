@@ -211,6 +211,7 @@ function pickSelected(chain: ChainState, team: Team): string | null {
 }
 
 function pickDim(chain: ChainState, team: Team): boolean {
+  if (chain.step === 'idle') return true;
   if (chain.step === 'pick_assist') return chain.scorerTeam !== team;
   if (chain.step === 'pick_call_thrower') return chain.scorerTeam === team;
   if (chain.step === 'pick_block') return chain.throwerTeam === team;
