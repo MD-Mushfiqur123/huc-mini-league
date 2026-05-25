@@ -3,7 +3,7 @@
 > Captured: 2026-05-15.
 > Scope: Season 1.
 > Replaces: CSV upload at `/admin/ket-qua` (will be deleted).
-> Companion: `docs/superpowers/plans/draft.md` (auto-draft, parked).
+> Companion: `docs/superpowers/plans/auto-draft.md` (auto-draft, parked).
 
 ## Goal
 
@@ -13,7 +13,7 @@ UltiAnalytics is the vocabulary reference (G / A / B / TA / D / STL, plus Callah
 
 ## Non-goals (Season 1)
 
-- Auto-draft roster generation (parked → `docs/superpowers/plans/draft.md`).
+- Auto-draft roster generation (parked → `docs/superpowers/plans/auto-draft.md`).
 - Per-event timeline / possession chains / per-pass records.
 - Attendance / RSVP model.
 - Gender quota enforcement.
@@ -379,7 +379,7 @@ Legacy matches keep `has_point_log = 0` and their hand-entered aggregates. The t
 
 ## Auto-draft seams (preserved, not implemented)
 
-This spec deliberately reserves three extension points so the parked auto-draft (see `docs/superpowers/plans/draft.md`) can land later without rework:
+This spec deliberately reserves three extension points so the parked auto-draft (see `docs/superpowers/plans/auto-draft.md`) can land later without rework:
 
 1. **`POST /api/matches/[id]/finish` is a real, single endpoint.** Future auto-draft subscribes here.
 2. **Leaderboard recompute runs inside the finish transaction.** A hooked auto-draft reads fresh ranks.

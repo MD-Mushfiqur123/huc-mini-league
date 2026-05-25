@@ -1,6 +1,6 @@
 # Hanoi Ultimate Club
 
-Season manager for the Hanoi Ultimate Club - King and Queen League (6v6 hat-format Ultimate Frisbee). Tracks players, weekly matchdays, per-match stats, leaderboard ranking, and a live offline-first event tracker.
+Season manager for the Hanoi Ultimate Club - King and Queen League (5v5 hat-format Ultimate Frisbee). Tracks players, weekly matchdays, per-match stats, leaderboard ranking, and a live offline-first event tracker.
 
 ## Stack
 

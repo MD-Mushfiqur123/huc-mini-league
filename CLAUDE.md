@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Hanoi Ultimate Club — King and Queen League (6v6 hat-format Ultimate Frisbee) manager. Next.js 16 + SQLite (better-sqlite3) + Tailwind v4 + Dexie (IndexedDB for offline live tracker). Vietnamese UI strings.
+Hanoi Ultimate Club — King and Queen League (5v5 hat-format Ultimate Frisbee) manager. Next.js 16 + SQLite (better-sqlite3) + Tailwind v4 + Dexie (IndexedDB for offline live tracker). Vietnamese UI strings.
 
 ## Commands
 
@@ -146,7 +146,7 @@ The stack survives REVIEW_POINT undo: when the goal is reverted, ACTIVE_POINT re
 
 ### LINE_SELECT validation
 
-`Vào sân` button is disabled until both teams have equal, non-zero counts within `LINE_CAP` (module-scope const at top of `Tracker.tsx`). Default cap is 6; setting `NEXT_PUBLIC_LIFT_LINE_CAP=1` at build time flips it to `Infinity` for ad-hoc testing (rebuild required because `NEXT_PUBLIC_*` is inlined into the client bundle). Toggle in `LineGrid` rejects taps past the cap; `Y hệt điểm trước` copies all previous participants (no cap re-check — relies on the prior point already being valid). Asymmetric counts (e.g. 5v6) are not allowed: both sides must match.
+`Vào sân` button is disabled until both teams have equal, non-zero counts within `LINE_CAP` (module-scope const at top of `Tracker.tsx`). Default cap is 6; setting `NEXT_PUBLIC_LIFT_LINE_CAP=1` at build time flips it to `Infinity` for ad hoc testing (rebuild required because `NEXT_PUBLIC_*` is inlined into the client bundle). Toggle in `LineGrid` rejects taps past the cap; `Y hệt điểm trước` copies all previous participants (no cap re-check — relies on the prior point already being valid). Asymmetric counts (e.g. 5v6) are not allowed: both sides must match.
 
 ## Vietnamese routes (gloss)
 

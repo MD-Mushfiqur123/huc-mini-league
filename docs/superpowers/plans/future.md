@@ -7,7 +7,7 @@ Each entry is a candidate for its own brainstorming session and spec when its ti
 
 ## Parked elsewhere (have their own file)
 
-- **Auto-draft roster generation** — see `docs/superpowers/plans/draft.md`.
+- **Auto-draft roster generation** — see `docs/superpowers/plans/auto-draft.md`.
 
 ## Deferred
 
